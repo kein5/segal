@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="280" viewBox="0 0 900 280" role="img" aria-labelledby="title desc">
+<title id="title">Dark Studio — Brand / Neutral</title>
+<desc id="desc">50: #eee8fe / #fafafc. 100: #e2d9fe / #cfc4d6. 200: #d9c8fc / #aba0b5. 300: #c8b0fa / #877a94. 400: #b797f8 / #4e3d5d. 500: #a47af5 / #3f2f4e. 600: #9a70ea / #332341. 700: #7551be / #261633. 800: #6644ad / #1c0f27. 900: #4e2888 / #12081a.</desc>
+<rect width="900" height="280" rx="14" fill="#261633"/>
+<g transform="translate(20 10)" font-family="sans-serif" fill="#fafafc">
+<text x="4" y="27" font-size="18" font-weight="bold">Brand</text>
+<g transform="translate(0 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#eee8fe"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">50</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#eee8fe</text></g>
+<g transform="translate(86 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#e2d9fe"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">100</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#e2d9fe</text></g>
+<g transform="translate(172 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#d9c8fc"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">200</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#d9c8fc</text></g>
+<g transform="translate(258 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#c8b0fa"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">300</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#c8b0fa</text></g>
+<g transform="translate(344 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#b797f8"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">400</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#b797f8</text></g>
+<g transform="translate(430 0)" text-anchor="middle">
+<rect x="1" y="38" width="84" height="54" rx="8" fill="none" stroke="#fafafc" stroke-width="2"/>
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#a47af5"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">500</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#a47af5</text></g>
+<g transform="translate(516 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#9a70ea"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">600</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#9a70ea</text></g>
+<g transform="translate(602 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#7551be"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">700</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#7551be</text></g>
+<g transform="translate(688 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#6644ad"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">800</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#6644ad</text></g>
+<g transform="translate(774 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#4e2888"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">900</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#4e2888</text></g>
+</g>
+<g transform="translate(20 138)" font-family="sans-serif" fill="#fafafc">
+<text x="4" y="27" font-size="18" font-weight="bold">Neutral</text>
+<g transform="translate(0 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#fafafc"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">50</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#fafafc</text></g>
+<g transform="translate(86 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#cfc4d6"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">100</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#cfc4d6</text></g>
+<g transform="translate(172 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#aba0b5"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">200</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#aba0b5</text></g>
+<g transform="translate(258 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#877a94"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#12081a">300</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#877a94</text></g>
+<g transform="translate(344 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#4e3d5d"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">400</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#4e3d5d</text></g>
+<g transform="translate(430 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#3f2f4e"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">500</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#3f2f4e</text></g>
+<g transform="translate(516 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#332341"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">600</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#332341</text></g>
+<g transform="translate(602 0)" text-anchor="middle">
+<rect x="1" y="38" width="84" height="54" rx="8" fill="none" stroke="#fafafc" stroke-width="2"/>
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#261633"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">700</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#261633</text></g>
+<g transform="translate(688 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#1c0f27"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">800</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#1c0f27</text></g>
+<g transform="translate(774 0)" text-anchor="middle">
+<rect x="4" y="41" width="78" height="48" rx="5" fill="#12081a"/>
+<text x="43" y="71" font-size="16" font-weight="bold" fill="#fafafc">900</text>
+<text x="43" y="112" font-family="monospace" font-size="14" fill="#cfc4d6">#12081a</text></g>
+</g>
+</svg>
