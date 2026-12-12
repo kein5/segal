@@ -51,3 +51,7 @@ SEGAL は **ASTAROT のデザインシステム**です。アプリ全体で共�
 ## ASTAROT 内の資料
 
 [テーマと配色規則](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [部品一覧と実装状況](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md) · [Rust 実装](https://github.com/kein5/astarot/tree/main/native/segal-cpui)
+
+## ライセンス
+
+このリポジトリには [MIT ライセンス](LICENSE) が適用されます。
