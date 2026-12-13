@@ -607,7 +607,8 @@ fn the_widgets_make_no_color_of_their_own() {
         ("widgets.rs", include_str!("widgets.rs")),
         ("title_bar.rs", include_str!("title_bar.rs")),
     ] {
-        let code = source.split("#[cfg(test)]\nmod tests").next().expect("code before the tests");
+        let source = source.replace("\r\n", "\n");
+        let (code, _) = source.split_once("#[cfg(test)]\nmod tests").expect("test module");
         assert!(!code.contains("Color::hex("), "{file} writes a color of its own");
         for line in code.lines().filter(|line| line.contains(".mix(")) {
             assert!(line.contains("strength)"), "{file} mixes a color: {}", line.trim());
