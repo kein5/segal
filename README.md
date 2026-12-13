@@ -2,7 +2,7 @@
 
 SEGAL は **ASTAROT のデザインシステム**です。アプリ全体で共有する規則と部品をまとめています。画面の配色や文字、余白に加えてボタンを押したときの変化や設定画面のレイアウトも定めています。
 
-現在は ASTAROT 内で開発中です。**ASTAROT 0.10.0** に合わせてこのリポジトリへ切り出す予定です。ここではネイティブ UI 向けの実装 `segal-cpui` を紹介します。
+ネイティブ UI 向けの [segal-cpui](src/lib.rs) はこのリポジトリで開発します。ASTAROT の React 版は引き続き [packages/segal](https://github.com/kein5/astarot/tree/main/packages/segal) にあります。
 
 ## 色の体系
 
@@ -48,9 +48,15 @@ SEGAL は **ASTAROT のデザインシステム**です。アプリ全体で共�
 | 操作部品と通知 | サイドバー、ダイアログ、進捗バー、通知などの色や寸法を調整 |
 | ウィンドウ枠 | タイトルバー、枠線、最小化・最大化・閉じるボタンを描画 |
 
+## テスト
+
+`cargo test --locked` で配色規則と部品の描画や操作を検査できます。CPUI は 0.2.0 に固定しています。
+
+[テーマの照合データ](tests/data/theme_tokens.txt) は ASTAROT の [themes.test.ts](https://github.com/kein5/astarot/blob/main/src-ui/logics/theme/themes.test.ts) で生成します。テーマの計算方法を変えるときは、生成したファイルをここにもコピーしてテストしてください。ソース内の `DESIGN.md` や `src-ui/` などのパスは ASTAROT を基準にしています。
+
 ## ASTAROT 内の資料
 
-[テーマと配色規則](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [部品一覧と実装状況](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md) · [Rust 実装](https://github.com/kein5/astarot/tree/main/native/segal-cpui)
+[テーマと配色規則](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [部品一覧と実装状況](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md)
 
 ## ライセンス
 
