@@ -122,17 +122,12 @@ pub fn tabs<V: PartialEq + Clone, T: Display>(
     // tabs start where the row does, and the ring stays in sight. Where the bar runs past the
     // window's edge, CPUI draws the ring inside it instead.
     ui.row().w_fill().h(scoped.control_height).children(|ui| {
-        ui.scroll()
-            .flex_row()
-            .w_fill()
-            .p(FOCUS_RING)
-            .offset(-FOCUS_RING, -FOCUS_RING)
-            .children(|ui| {
-                ui.row()
-                    .border(1.0, theme.palette.border)
-                    .rounded(theme.radii.control)
-                    .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
-            })
+        ui.scroll().flex_row().w_fill().p(FOCUS_RING).offset(-FOCUS_RING, -FOCUS_RING).children(|ui| {
+            ui.row()
+                .border(1.0, theme.palette.border)
+                .rounded(theme.radii.control)
+                .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
+        })
     })
 }
 
@@ -176,11 +171,7 @@ pub fn sidebar<R>(
 ) -> R {
     let style = Style::column().w(width.max(0.0)).h_fill().bg(theme.palette.rail);
     region(ui, style, Role::Navigation, label, |ui| {
-        ui.scroll()
-            .fill()
-            .p(theme.spacing.small)
-            .gap(theme.spacing.small + theme.spacing.xsmall)
-            .children(body)
+        ui.scroll().fill().p(theme.spacing.small).gap(theme.spacing.small + theme.spacing.xsmall).children(body)
     })
 }
 
@@ -244,17 +235,19 @@ pub fn sidebar_compact_width(theme: &SegalTheme) -> f32 {
 /// A group of sidebar items in the icon rail, which has no room for the group's name: a hairline
 /// stands where [`sidebar_group`] has the name, as high as it, so the items do not move when the
 /// rail widens. Assistive technology still reads the group by its name.
-pub fn sidebar_group_rule<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: impl FnOnce(&mut Ui<'_>) -> R) -> R {
+pub fn sidebar_group_rule<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> R {
     let style = Style::column().w_fill().gap(theme.spacing.xsmall);
     region(ui, style, Role::Group, label, |ui| {
-        ui.row()
-            .w_fill()
-            .h((GROUP_LABEL_HEIGHT_BASE * scale(theme)).round())
-            .px(ITEM_PADDING)
-            .items_center()
-            .children(|ui| {
+        ui.row().w_fill().h((GROUP_LABEL_HEIGHT_BASE * scale(theme)).round()).px(ITEM_PADDING).items_center().children(
+            |ui| {
                 ui.row().w_fill().h(1.0).bg(theme.palette.border).children(|_| {});
-            });
+            },
+        );
         body(ui)
     })
 }
@@ -308,7 +301,8 @@ pub fn sidebar_action(ui: &mut Ui<'_>, theme: &SegalTheme, entry: SidebarEntry<'
         // CPUI's row sets its value when pressed: a value it never holds makes every press count.
         let mut pressed = false;
         let shown = if entry.compact { "" } else { entry.label };
-        let item = ui.sidebar_item(&mut pressed, true, shown).aria_role(Role::Button).aria_label(entry.name).tooltip(tooltip);
+        let item =
+            ui.sidebar_item(&mut pressed, true, shown).aria_role(Role::Button).aria_label(entry.name).tooltip(tooltip);
         let response = match entry.icon {
             Some(icon) => item.icon(icon).response(),
             None => item.response(),
@@ -539,13 +533,7 @@ pub enum ToastPlacement {
 /// and of bars `bars_height` high at the top, in logical px. Call it every frame.
 ///
 /// A window too narrow for a readable notice beside the rail lets the notice slide over the rail.
-pub fn place_toasts(
-    ui: &mut Ui<'_>,
-    theme: &SegalTheme,
-    placement: ToastPlacement,
-    rail_width: f32,
-    bars_height: f32,
-) {
+pub fn place_toasts(ui: &mut Ui<'_>, theme: &SegalTheme, placement: ToastPlacement, rail_width: f32, bars_height: f32) {
     let (window, _) = ui.window_size();
     let readable = TOAST_READABLE_BASE * scale(theme) + 2.0 * TOAST_MARGIN;
     let left = rail_width.min(window - readable).max(0.0);
@@ -553,11 +541,7 @@ pub fn place_toasts(
         ToastPlacement::Conversation => ToastPosition::TopLeft,
         ToastPlacement::Settings => ToastPosition::BottomLeft,
     });
-    ui.set_toast_insets(Edges {
-        left,
-        top: bars_height.max(0.0),
-        ..Edges::default()
-    });
+    ui.set_toast_insets(Edges { left, top: bars_height.max(0.0), ..Edges::default() });
 }
 
 /// A hairline across its container between two parts of a page: the quiet line between regions
@@ -669,16 +653,18 @@ pub struct SwitchOptions<'a> {
 ///
 /// Returns the switch's response; `changed()` says whether `on` was toggled this frame, by the
 /// switch or by its target.
-pub fn scaled_switch(ui: &mut Ui<'_>, theme: &SegalTheme, on: &mut bool, text: impl Display, options: SwitchOptions<'_>) -> Response {
+pub fn scaled_switch(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    on: &mut bool,
+    text: impl Display,
+    options: SwitchOptions<'_>,
+) -> Response {
     let factor = theme.ui_scaling_percent as f32 / 100.0;
     let (width, height) = (SWITCH_TRACK.0 * factor, SWITCH_TRACK.1 * factor);
     let row = if options.at_row_end { ui.row().justify_end() } else { ui.row() };
-    let (mut response, target) = row
-        .min_w(width)
-        .min_h(height)
-        .items_center()
-        .disabled(options.disabled)
-        .children_with_response(|ui| {
+    let (mut response, target) =
+        row.min_w(width).min_h(height).items_center().disabled(options.disabled).children_with_response(|ui| {
             let mut element = ui.switch(on, text);
             if let Some(name) = options.name {
                 element = element.aria_label(name);
@@ -726,11 +712,7 @@ pub fn scaled_switch(ui: &mut Ui<'_>, theme: &SegalTheme, on: &mut bool, text: i
 /// The theme CPUI's progress bar is drawn with: the bars' groove, and the value in the tone's
 /// color.
 fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme {
-    Theme {
-        muted: theme.palette.track,
-        accent: progress_fill(theme, tone),
-        ..*base
-    }
+    Theme { muted: theme.palette.track, accent: progress_fill(theme, tone), ..*base }
 }
 
 /// The value of a progress bar: work under way takes the active state's color, the lighter step
@@ -775,17 +757,14 @@ fn indeterminate_progress(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone
         ui.request_repaint();
         turn.fract() * (1.0 + PROGRESS_SEGMENT) - PROGRESS_SEGMENT
     };
-    ui.canvas(Sizing::FILL, PROGRESS_HEIGHT)
-        .aria_role(Role::ProgressIndicator)
-        .aria_label(label)
-        .paint(|painter| {
-            let (w, h) = painter.size();
-            painter.rounded(Rect::new(0.0, 0.0, w, h), h / 2.0, track);
-            let (left, right) = ((start * w).max(0.0), ((start + PROGRESS_SEGMENT) * w).min(w));
-            if right - left >= h {
-                painter.rounded(Rect::new(left, 0.0, right - left, h), h / 2.0, fill);
-            }
-        })
+    ui.canvas(Sizing::FILL, PROGRESS_HEIGHT).aria_role(Role::ProgressIndicator).aria_label(label).paint(|painter| {
+        let (w, h) = painter.size();
+        painter.rounded(Rect::new(0.0, 0.0, w, h), h / 2.0, track);
+        let (left, right) = ((start * w).max(0.0), ((start + PROGRESS_SEGMENT) * w).min(w));
+        if right - left >= h {
+            painter.rounded(Rect::new(left, 0.0, right - left, h), h / 2.0, fill);
+        }
+    })
 }
 
 #[cfg(test)]
@@ -874,7 +853,8 @@ mod tests {
                 ui.column().fill().p(16.0).gap(12.0).children(|ui| {
                     tabs(ui, &theme, TABS_LABEL, &mut self.page, pages);
                     tab_panel(ui, &theme, pages[self.page as usize].1, |ui| {
-                        self.field = combobox(ui, &theme, ENGINE_LABEL, "エンジンを選択", &mut self.engine, &ENGINES).rect();
+                        self.field =
+                            combobox(ui, &theme, ENGINE_LABEL, "エンジンを選択", &mut self.engine, &ENGINES).rect();
                         progress(ui, &theme, ReadoutTone::Active, DOWNLOAD_LABEL, Some(0.4));
                         progress(ui, &theme, ReadoutTone::Warning, START_LABEL, None);
                         if ui.button(OPEN).clicked() {
@@ -1120,7 +1100,10 @@ mod tests {
         assert!(stage.find(Role::Group, ENGINE_LABEL).is_none());
 
         let download = stage.node(Role::ProgressIndicator, DOWNLOAD_LABEL);
-        assert_eq!((download.numeric_value(), download.min_numeric_value(), download.max_numeric_value()), (Some(0.4), Some(0.0), Some(1.0)));
+        assert_eq!(
+            (download.numeric_value(), download.min_numeric_value(), download.max_numeric_value()),
+            (Some(0.4), Some(0.0), Some(1.0))
+        );
         // Work of unknown length has no value.
         assert_eq!(stage.node(Role::ProgressIndicator, START_LABEL).numeric_value(), None);
 
@@ -1262,7 +1245,12 @@ mod tests {
             // Under the pointer, CPUI shows the same fill at half strength.
             stage.ctx.input.pointer = Some((second.x + second.w / 2.0, second.y + second.h / 2.0));
             stage.frames(3);
-            assert_pixel(&stage, left_of(second, 3.0), p.rail.mix(p.selected, 0.5), &format!("{name}: under the pointer"));
+            assert_pixel(
+                &stage,
+                left_of(second, 3.0),
+                p.rail.mix(p.selected, 0.5),
+                &format!("{name}: under the pointer"),
+            );
             stage.ctx.input.pointer = None;
             stage.frames(2);
 
@@ -1434,7 +1422,11 @@ mod tests {
         let title = "モデルを削除しますか";
         let question = stage.node(Role::Dialog, title);
         assert!(question.is_modal());
-        assert!(stage.is_focused(Role::Button, CANCEL), "what cannot be undone starts on cancel: {:?}", stage.focused());
+        assert!(
+            stage.is_focused(Role::Button, CANCEL),
+            "what cannot be undone starts on cancel: {:?}",
+            stage.focused()
+        );
         stage.key(Key::Tab);
         assert!(stage.is_focused(Role::Button, CONFIRM));
         stage.key(Key::Tab);
@@ -1482,7 +1474,10 @@ mod tests {
             let notice = stage.rect(Role::Status, NOTICE);
             assert_eq!(notice.x, 208.0 + 16.0, "{name}: beside the rail");
             // Its height follows the font's.
-            assert!((notice.y + notice.h - (600.0 - 16.0)).abs() < 0.01, "{name}: at the bottom of the content: {notice:?}");
+            assert!(
+                (notice.y + notice.h - (600.0 - 16.0)).abs() < 0.01,
+                "{name}: at the bottom of the content: {notice:?}"
+            );
             assert_eq!(notice.w, 360.0, "{name}");
             // CPUI draws a notice with the app's theme: the surface, the field border, the
             // control radius.
@@ -1644,7 +1639,10 @@ mod tests {
                     let check = |stage: &Stage, role: Role, label: &str| {
                         let r = stage.rect(role, label);
                         assert!(r.w >= 1.0 && r.h >= 1.0, "{at}: {role:?} {label} collapsed: {r:?}");
-                        assert!(r.x >= -0.5 && r.x + r.w <= width + 0.5, "{at}: {role:?} {label} leaves the window: {r:?}");
+                        assert!(
+                            r.x >= -0.5 && r.x + r.w <= width + 0.5,
+                            "{at}: {role:?} {label} leaves the window: {r:?}"
+                        );
                     };
                     check(&stage, Role::Navigation, NAV_LABEL);
                     let rail = stage.rect(Role::Navigation, NAV_LABEL);
@@ -1802,9 +1800,11 @@ mod tests {
             ui.row().fill().bg(theme.palette.canvas).children(|ui| {
                 ui.column().w(width).h_fill().p(8.0).bg(theme.palette.rail).children(|ui| {
                     let mut rows = |ui: &mut Ui<'_>| {
-                        let tts = SidebarEntry { label: TTS_LABEL, name: TTS_NAME, icon: Some(IconName::Settings), compact };
+                        let tts =
+                            SidebarEntry { label: TTS_LABEL, name: TTS_NAME, icon: Some(IconName::Settings), compact };
                         sidebar_entry(ui, &theme, &mut self.page, 0, tts);
-                        let plain = SidebarEntry { label: NAV[0], name: NAV[0], icon: Some(IconName::Settings), compact };
+                        let plain =
+                            SidebarEntry { label: NAV[0], name: NAV[0], icon: Some(IconName::Settings), compact };
                         sidebar_entry(ui, &theme, &mut self.page, 1, plain);
                     };
                     if compact {
@@ -2116,7 +2116,13 @@ mod tests {
                     ui.button(AFTER_BARE);
                 });
                 ui.column().w(200.0).gap(12.0).children(|ui| {
-                    scaled_switch(ui, &theme, segal, "", SwitchOptions { name: Some(AUTO), ..SwitchOptions::default() });
+                    scaled_switch(
+                        ui,
+                        &theme,
+                        segal,
+                        "",
+                        SwitchOptions { name: Some(AUTO), ..SwitchOptions::default() },
+                    );
                     ui.button(CLOSE);
                 });
             });
@@ -2232,22 +2238,30 @@ mod tests {
             ("nothing", &|_| {}, Some(&switch)),
             ("a press elsewhere", &|bench| bench.click(Role::Button, CLOSE), Some(&close)),
             ("Tab", &|bench| bench.key(Key::Tab), None),
-            ("typed text", &|bench| {
-                bench.ctx.input.text.push('a');
-                bench.frames(2);
-            }, Some(&switch)),
-            ("assistive technology", &|bench| {
-                let tree = bench.ctx.accessibility();
-                let found = tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(CLOSE));
-                let request = ActionRequest {
-                    action: Action::Focus,
-                    target_tree: TreeId::ROOT,
-                    target_node: found.expect("close button").0,
-                    data: None,
-                };
-                assert!(bench.ctx.accessibility_action(request));
-                bench.frames(2);
-            }, Some(&close)),
+            (
+                "typed text",
+                &|bench| {
+                    bench.ctx.input.text.push('a');
+                    bench.frames(2);
+                },
+                Some(&switch),
+            ),
+            (
+                "assistive technology",
+                &|bench| {
+                    let tree = bench.ctx.accessibility();
+                    let found = tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(CLOSE));
+                    let request = ActionRequest {
+                        action: Action::Focus,
+                        target_tree: TreeId::ROOT,
+                        target_node: found.expect("close button").0,
+                        data: None,
+                    };
+                    assert!(bench.ctx.accessibility_action(request));
+                    bench.frames(2);
+                },
+                Some(&close),
+            ),
         ];
         for (what, meanwhile, expected) in cases {
             let beside = after_saving(false, meanwhile);
@@ -2276,7 +2290,8 @@ mod tests {
             let theme = SegalTheme::dark_studio().with_ui_scaling(percent).with_reduced_motion(true);
             let bench = Bench::new(theme, BesideBare { theme, values: [false; 2] });
             let (bare, segal) = (rect_of(&bench.node(Role::Switch, BARE)), rect_of(&bench.node(Role::Switch, AUTO)));
-            let (after_bare, after) = (rect_of(&bench.node(Role::Button, AFTER_BARE)), rect_of(&bench.node(Role::Button, CLOSE)));
+            let (after_bare, after) =
+                (rect_of(&bench.node(Role::Button, AFTER_BARE)), rect_of(&bench.node(Role::Button, CLOSE)));
             assert_eq!((segal.y, segal.w, segal.h), (bare.y, bare.w, bare.h), "{percent}%: the switch");
             assert_eq!(after.y, after_bare.y, "{percent}%: what follows it");
         }
@@ -2316,11 +2331,19 @@ mod tests {
             let theme = SegalTheme::dark_studio().with_ui_scaling(percent).with_reduced_motion(true);
             let mut bench = Bench::new(theme, AtRowEnd { theme, values: [false; 2], changed: 0 });
             let (bare, own) = (rect_of(&bench.node(Role::Switch, BARE)), rect_of(&bench.node(Role::Switch, AUTO)));
-            assert_eq!((own.x, own.w, own.h), (bare.x, bare.w, bare.h), "{percent}%: the switch stands where CPUI's does");
+            assert_eq!(
+                (own.x, own.w, own.h),
+                (bare.x, bare.w, bare.h),
+                "{percent}%: the switch stands where CPUI's does"
+            );
             let width = 36.0 * percent as f32 / 100.0;
             let start = own.x + own.w - width.max(own.w);
             bench.click_at(start + 1.0, own.y + own.h / 2.0);
-            assert_eq!((bench.app.values[1], bench.app.changed), (true, 1), "{percent}%: a press at the target's start");
+            assert_eq!(
+                (bench.app.values[1], bench.app.changed),
+                (true, 1),
+                "{percent}%: a press at the target's start"
+            );
             bench.click_at(start - 2.0, own.y + own.h / 2.0);
             assert_eq!((bench.app.values[1], bench.app.changed), (true, 1), "{percent}%: a press before it");
         }

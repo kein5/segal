@@ -1,0 +1,37 @@
+[graph]
+targets = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
+
+[advisories]
+# Revisit these maintenance notices when CPUI updates its font and accessibility stacks.
+ignore = [
+    { id = "RUSTSEC-2026-0192", reason = "ab_glyph uses ttf-parser via owned_ttf_parser" },
+    { id = "RUSTSEC-2026-0371", reason = "Linux AT-SPI still uses standalone zbus_names" },
+    { id = "RUSTSEC-2026-0370", reason = "AccessKit AT-SPI still uses standalone zvariant" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant 5.15.1 requires its matching derive crate" },
+]
+
+[licenses]
+allow = [
+    "MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0",
+    "Unlicense",
+]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# Skip only the older locked versions. A new duplicate needs a fresh review.
+skip = [
+    { crate = "getrandom@=0.3.4", reason = "ahash uses 0.3 while tempfile uses 0.4" },
+    { crate = "rustix@=0.38.44", reason = "calloop uses 0.38 while async-io uses 1.x" },
+    { crate = "linux-raw-sys@=0.4.15", reason = "rustix 0.38 uses 0.4 while rustix 1.x uses 0.12" },
+    { crate = "linux-raw-sys@=0.9.4", reason = "drm-sys requires 0.9" },
+    { crate = "syn@=2.0.119", reason = "enumflags2_derive uses 2.x while async-recursion uses 3.x" },
+    { crate = "windows-sys@=0.52.0", reason = "winit uses 0.52 while async-io uses 0.61" },
+    { crate = "windows-sys@=0.59.0", reason = "CPUI 0.2.0 uses 0.59" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

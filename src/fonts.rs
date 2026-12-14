@@ -17,45 +17,24 @@ use std::path::{Path, PathBuf};
 use cpui::{FontSet, FontSpec};
 
 /// Default Japanese UI font stack on Windows.
-pub const DEFAULT_WINDOWS_UI_FONTS: &[&str] = &[
-    "Yu Gothic UI",
-    "BIZ UDGothic",
-    "Meiryo",
-    "Segoe UI",
-];
+pub const DEFAULT_WINDOWS_UI_FONTS: &[&str] = &["Yu Gothic UI", "BIZ UDGothic", "Meiryo", "Segoe UI"];
 
 /// Default Japanese UI font stack on Linux.
-pub const DEFAULT_LINUX_UI_FONTS: &[&str] = &[
-    "Noto Sans CJK JP",
-    "IBM Plex Sans JP",
-    "IPAexGothic",
-    "Noto Sans",
-];
+pub const DEFAULT_LINUX_UI_FONTS: &[&str] = &["Noto Sans CJK JP", "IBM Plex Sans JP", "IPAexGothic", "Noto Sans"];
 
 /// Default Japanese UI font stack on macOS.
 pub const DEFAULT_MACOS_UI_FONTS: &[&str] = &["Hiragino Sans", "YuGothic"];
 
 /// Monospace stack matching `src-ui/views/app/_index_css/variables.css`, with `Consolas`
 /// first so Windows resolves `consola.ttf` directly without scanning the Fonts directory.
-pub const DEFAULT_MONO_FONTS: &[&str] = &[
-    "Consolas",
-    "Cascadia Mono",
-    "DejaVu Sans Mono",
-    "Noto Sans Mono",
-    "Liberation Mono",
-];
+pub const DEFAULT_MONO_FONTS: &[&str] =
+    &["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono"];
 
 /// Preset Japanese-capable font choices offered in the settings UI so the strategy can be tested
 /// and swapped without recompiling: the values of `FONT_FAMILY`, the empty one for the default.
 /// The screen that offers them names them in the user's language.
-pub const PRESET_JAPANESE_FAMILIES: &[&str] = &[
-    "",
-    "Yu Gothic UI",
-    "BIZ UDGothic",
-    "Meiryo",
-    "IBM Plex Sans JP",
-    "Noto Sans CJK JP",
-];
+pub const PRESET_JAPANESE_FAMILIES: &[&str] =
+    &["", "Yu Gothic UI", "BIZ UDGothic", "Meiryo", "IBM Plex Sans JP", "Noto Sans CJK JP"];
 
 /// Candidate filenames probed inside `<app_dir>/fonts/` or `<data_dir>/fonts/` when locating a
 /// bundled Japanese UI typeface at startup.
@@ -87,9 +66,8 @@ const WINDOWS_KNOWN_FONT_FILES: &[(&str, &str)] = &[
 fn font_spec_for_name(name: &str, is_windows: bool) -> FontSpec {
     #[cfg(windows)]
     if is_windows
-        && let Some((_, file_name)) = WINDOWS_KNOWN_FONT_FILES
-            .iter()
-            .find(|(family, _)| family.eq_ignore_ascii_case(name))
+        && let Some((_, file_name)) =
+            WINDOWS_KNOWN_FONT_FILES.iter().find(|(family, _)| family.eq_ignore_ascii_case(name))
     {
         let root = std::env::var_os("SystemRoot")
             .or_else(|| std::env::var_os("windir"))
@@ -110,17 +88,10 @@ pub enum FontStrategy {
     OsJapanese,
     /// Use bundled font bytes compiled into the binary (`FontSpec::Bytes`), optionally falling
     /// back to OS Japanese fonts for missing glyphs.
-    BundledBytes {
-        ui: &'static [u8],
-        mono: Option<&'static [u8]>,
-        fallback_os: bool,
-    },
+    BundledBytes { ui: &'static [u8], mono: Option<&'static [u8]>, fallback_os: bool },
     /// Load a font file from disk (`FontSpec::Path`), optionally falling back to OS Japanese
     /// fonts.
-    FontFile {
-        path: PathBuf,
-        fallback_os: bool,
-    },
+    FontFile { path: PathBuf, fallback_os: bool },
 }
 
 impl FontStrategy {
@@ -133,10 +104,7 @@ impl FontStrategy {
                 for &name in BUNDLED_FONT_CANDIDATES {
                     let candidate = fonts_dir.join(name);
                     if candidate.is_file() {
-                        return Self::FontFile {
-                            path: candidate,
-                            fallback_os: true,
-                        };
+                        return Self::FontFile { path: candidate, fallback_os: true };
                     }
                 }
             }
@@ -176,9 +144,8 @@ pub fn packaged_font(strategy: &FontStrategy) -> Option<PackagedFont> {
         FontStrategy::OsJapanese => None,
         FontStrategy::BundledBytes { .. } => Some(PackagedFont::Embedded),
         FontStrategy::FontFile { path, .. } => {
-            let file_name = path
-                .file_name()
-                .map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().into_owned());
+            let file_name =
+                path.file_name().map_or_else(|| path.display().to_string(), |name| name.to_string_lossy().into_owned());
             let file = path.file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
             // The variable font is NotoSansJP[wght].ttf; the alternates carry a weight's name.
             let family = if file.starts_with("NotoSansJP") {
@@ -207,11 +174,7 @@ pub struct FontConfig {
 
 impl Default for FontConfig {
     fn default() -> Self {
-        Self {
-            strategy: FontStrategy::OsJapanese,
-            user_family: None,
-            cjk_language: "ja".to_string(),
-        }
+        Self { strategy: FontStrategy::OsJapanese, user_family: None, cjk_language: "ja".to_string() }
     }
 }
 
@@ -219,15 +182,8 @@ impl FontConfig {
     /// Builds a [`FontConfig`] from ASTAROT's saved `FONT_FAMILY` setting.
     pub fn from_user_family(family: &str) -> Self {
         let trimmed = family.trim();
-        let user_family = if trimmed.is_empty() {
-            None
-        } else {
-            Some(trimmed.to_string())
-        };
-        Self {
-            user_family,
-            ..Self::default()
-        }
+        let user_family = if trimmed.is_empty() { None } else { Some(trimmed.to_string()) };
+        Self { user_family, ..Self::default() }
     }
 
     /// Builds a [`FontConfig`] from the saved `FONT_FAMILY`, where `built_in` is the value the
@@ -270,11 +226,7 @@ impl FontConfig {
 
         let include_os_fallback = match &self.strategy {
             FontStrategy::OsJapanese => true,
-            FontStrategy::BundledBytes {
-                ui,
-                mono,
-                fallback_os,
-            } => {
+            FontStrategy::BundledBytes { ui, mono, fallback_os } => {
                 ui_specs.push(FontSpec::Bytes(ui));
                 if let Some(mono_bytes) = mono {
                     mono_specs.push(FontSpec::Bytes(mono_bytes));
@@ -361,11 +313,7 @@ mod tests {
     fn bundled_bytes_and_file_strategies_are_swappable() {
         static DUMMY: &[u8] = b"font-bytes";
         let bundled = FontConfig::default()
-            .with_strategy(FontStrategy::BundledBytes {
-                ui: DUMMY,
-                mono: None,
-                fallback_os: true,
-            })
+            .with_strategy(FontStrategy::BundledBytes { ui: DUMMY, mono: None, fallback_os: true })
             .to_cpui_font_set_for_platform(true, false);
         assert_eq!(bundled.ui[0], FontSpec::Bytes(DUMMY));
         let second_debug = format!("{:?}", bundled.ui[1]).to_ascii_lowercase();
@@ -380,10 +328,7 @@ mod tests {
                 fallback_os: false,
             })
             .to_cpui_font_set_for_platform(true, false);
-        assert_eq!(
-            file.ui,
-            vec![FontSpec::Path(PathBuf::from("fonts/IBMPlexSansJP-Regular.ttf"))]
-        );
+        assert_eq!(file.ui, vec![FontSpec::Path(PathBuf::from("fonts/IBMPlexSansJP-Regular.ttf"))]);
     }
 
     #[test]
@@ -417,7 +362,8 @@ mod tests {
         assert_eq!(chosen_family("", "Yu Gothic UI"), "");
         assert_eq!(chosen_family("Meiryo", "Yu Gothic UI"), "Meiryo");
 
-        let file = FontStrategy::FontFile { path: PathBuf::from("fonts").join("NotoSansJP[wght].ttf"), fallback_os: true };
+        let file =
+            FontStrategy::FontFile { path: PathBuf::from("fonts").join("NotoSansJP[wght].ttf"), fallback_os: true };
         // Not chosen: the packaged file is drawn first, and the system's fonts fill in after it.
         let not_chosen = FontConfig::from_saved_family("Yu Gothic UI", "Yu Gothic UI").with_strategy(file.clone());
         assert_eq!(not_chosen.user_family, None);
@@ -453,38 +399,23 @@ mod tests {
     fn discover_bundled_in_finds_packaged_font_or_falls_back_to_os() {
         let empty = std::env::temp_dir().join("segal-cpui-no-bundled-font-dir");
         let _ = std::fs::remove_dir_all(&empty);
-        assert_eq!(
-            FontStrategy::discover_bundled_in(&[empty.as_path()]),
-            FontStrategy::OsJapanese
-        );
+        assert_eq!(FontStrategy::discover_bundled_in(&[empty.as_path()]), FontStrategy::OsJapanese);
 
-        let root = std::env::temp_dir().join(format!(
-            "segal-cpui-bundled-font-test-{}",
-            std::process::id()
-        ));
+        let root = std::env::temp_dir().join(format!("segal-cpui-bundled-font-test-{}", std::process::id()));
         let fonts_dir = root.join("fonts");
         std::fs::create_dir_all(&fonts_dir).expect("create fonts dir");
         let bundled = fonts_dir.join("NotoSansJP[wght].ttf");
         std::fs::write(&bundled, b"dummy").expect("write dummy font");
 
         let strategy = FontStrategy::discover_bundled_in(&[root.as_path()]);
-        assert_eq!(
-            strategy,
-            FontStrategy::FontFile {
-                path: bundled,
-                fallback_os: true,
-            }
-        );
+        assert_eq!(strategy, FontStrategy::FontFile { path: bundled, fallback_os: true });
 
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn discover_bundled_in_finds_packaged_font_inside_internal_folder() {
-        let root = std::env::temp_dir().join(format!(
-            "segal-cpui-internal-font-{}",
-            std::process::id()
-        ));
+        let root = std::env::temp_dir().join(format!("segal-cpui-internal-font-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let fonts_dir = root.join("_internal").join("fonts");
         std::fs::create_dir_all(&fonts_dir).expect("create _internal/fonts");

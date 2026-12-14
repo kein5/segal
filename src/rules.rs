@@ -5,9 +5,11 @@
 use cpui::{Color, Theme};
 
 use crate::color::{Oklch, Rgb, hue_apart, to_oklch};
-use crate::themes::{PRESETS, ThemeColors, sample_themes};
-use crate::tokens::{FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, SegalTheme, Step, contrast_ratio, tint_over};
 use crate::components::ReadoutTone;
+use crate::themes::{PRESETS, ThemeColors, sample_themes};
+use crate::tokens::{
+    FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, SegalTheme, Step, contrast_ratio, tint_over,
+};
 use crate::widgets::{danger_theme, progress_fill};
 
 /// The knob of CPUI's switch while it is off, white whatever the theme (`cpui` 0.2.0,
@@ -50,9 +52,16 @@ struct Case {
 
 /// The presets, then the sweep of the user's own colors.
 fn cases() -> Vec<Case> {
-    let case = |name: String, colors: ThemeColors, preset: bool| Case { name, colors, theme: SegalTheme::from_colors(colors), preset };
+    let case = |name: String, colors: ThemeColors, preset: bool| Case {
+        name,
+        colors,
+        theme: SegalTheme::from_colors(colors),
+        preset,
+    };
     let presets = PRESETS.iter().map(|preset| case(preset.id.to_owned(), preset.colors, true));
-    let sweep = sample_themes().into_iter().map(|colors| case(format!("{} {}", colors.base_hex(), colors.accent_hex()), colors, false));
+    let sweep = sample_themes()
+        .into_iter()
+        .map(|colors| case(format!("{} {}", colors.base_hex(), colors.accent_hex()), colors, false));
     presets.chain(sweep).collect()
 }
 
@@ -312,7 +321,16 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
     let mut found = Findings::default();
     for case in cases() {
         let p = case.theme.palette;
-        let kept = [p.state_warning, p.state_failed, p.danger, p.danger_active, p.speaker_a, p.speaker_b, p.speaker_c, p.speaker_d];
+        let kept = [
+            p.state_warning,
+            p.state_failed,
+            p.danger,
+            p.danger_active,
+            p.speaker_a,
+            p.speaker_b,
+            p.speaker_c,
+            p.speaker_d,
+        ];
         for (name, color, origin) in roles(&p) {
             let holds = match origin {
                 Origin::Brand => in_scale(p.brand, color),
@@ -341,7 +359,9 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
             same.speaker_c,
             same.speaker_d,
         ]) {
-            found.expect(hue_apart(oklch(speaker).hue, oklch(default).hue) <= 3.0, || format!("{}: a speaker's hue", case.name));
+            found.expect(hue_apart(oklch(speaker).hue, oklch(default).hue) <= 3.0, || {
+                format!("{}: a speaker's hue", case.name)
+            });
         }
     }
     found.assert_none();
@@ -374,8 +394,17 @@ fn every_color_cpui_draws_is_a_role() {
 #[test]
 fn the_brand_color_is_one_and_it_is_the_one_clicked() {
     const CPUI_BRAND: [&str; 5] = ["accent", "accent_hover", "accent_active", "ring", "selection"];
-    const PALETTE_BRAND: [&str; 9] =
-        ["primary", "primary_hover", "primary_active", "selected", "focus", "state_active", "readout_rule", "highlight_tint", "selection"];
+    const PALETTE_BRAND: [&str; 9] = [
+        "primary",
+        "primary_hover",
+        "primary_active",
+        "selected",
+        "focus",
+        "state_active",
+        "readout_rule",
+        "highlight_tint",
+        "selection",
+    ];
     let mut found = Findings::default();
     for case in cases() {
         let p = case.theme.palette;
@@ -390,7 +419,9 @@ fn the_brand_color_is_one_and_it_is_the_one_clicked() {
             // One hue: every step that has a hue has the accent's, and none is more vivid.
             let accent = oklch(case.colors.accent());
             for step in p.brand.steps().map(oklch) {
-                found.expect(step.chroma <= accent.chroma + 0.002, || format!("{}: a brand step is more vivid", case.name));
+                found.expect(step.chroma <= accent.chroma + 0.002, || {
+                    format!("{}: a brand step is more vivid", case.name)
+                });
                 found.expect(step.chroma <= 0.02 || hue_apart(step.hue, accent.hue) <= 3.0, || {
                     format!("{}: a brand step's hue {:.0}", case.name, step.hue)
                 });
@@ -409,9 +440,13 @@ fn the_grounds_are_quiet_beside_the_accent() {
     for case in cases().into_iter().filter(|case| case.preset) {
         let p = case.theme.palette;
         let accent = oklch(p.primary).chroma;
-        for (name, ground) in [("canvas", p.canvas), ("rail", p.rail), ("surface", p.surface), ("surface_elevated", p.surface_elevated)] {
+        for (name, ground) in
+            [("canvas", p.canvas), ("rail", p.rail), ("surface", p.surface), ("surface_elevated", p.surface_elevated)]
+        {
             let chroma = oklch(ground).chroma;
-            found.expect(chroma <= accent / 2.0, || format!("{}: {name} chroma {chroma:.3} beside {accent:.3}", case.name));
+            found.expect(chroma <= accent / 2.0, || {
+                format!("{}: {name} chroma {chroma:.3} beside {accent:.3}", case.name)
+            });
         }
     }
     found.assert_none();
@@ -421,8 +456,8 @@ fn the_grounds_are_quiet_beside_the_accent() {
 #[test]
 fn every_role_is_named_for_what_it_does() {
     const LOOKS: [&str; 16] = [
-        "lilac", "plum", "white", "black", "red", "green", "blue", "amber", "purple", "violet", "pink", "grey", "gray", "salmon",
-        "dark", "light",
+        "lilac", "plum", "white", "black", "red", "green", "blue", "amber", "purple", "violet", "pink", "grey", "gray",
+        "salmon", "dark", "light",
     ];
     let names: Vec<&str> = roles(&SegalPalette::dark_studio()).into_iter().map(|(name, ..)| name).collect();
     for name in &names {
@@ -432,7 +467,11 @@ fn every_role_is_named_for_what_it_does() {
     }
     // The palette's fields are the roles above and the two scales.
     let source = include_str!("tokens.rs");
-    let body = source.split("pub struct SegalPalette {").nth(1).and_then(|rest| rest.split("\n}").next()).expect("SegalPalette");
+    let body = source
+        .split("pub struct SegalPalette {")
+        .nth(1)
+        .and_then(|rest| rest.split("\n}").next())
+        .expect("SegalPalette");
     let fields: Vec<&str> = body
         .lines()
         .filter_map(|line| line.trim().strip_prefix("pub ")?.split(':').next())
@@ -468,10 +507,14 @@ fn every_state_has_its_own_look() {
         ] {
             found.expect(holds, || what);
         }
-        found.expect(t.danger == t.danger_hover && t.danger == t.danger_active, || format!("{}: the danger trio", case.name));
+        found.expect(t.danger == t.danger_hover && t.danger == t.danger_active, || {
+            format!("{}: the danger trio", case.name)
+        });
         // The destructive confirmation: at rest on the dialog, the surface under the pointer, the
         // canvas pressed.
-        found.expect(p.dialog != p.surface && p.surface != p.canvas, || format!("{}: the confirmation's states", case.name));
+        found.expect(p.dialog != p.surface && p.surface != p.canvas, || {
+            format!("{}: the confirmation's states", case.name)
+        });
         found.expect(t.disabled_opacity == 0.5, || format!("{}: disabled", case.name));
     }
     found.assert_none();
@@ -488,10 +531,16 @@ fn every_theme_is_dark_and_its_layers_rise_toward_the_light() {
         found.expect(t.is_dark(), || format!("{}: not dark", case.name));
         let layers = [("rail", p.rail), ("canvas", p.canvas), ("surface", p.surface), ("raised", p.surface_elevated)];
         for pair in layers.windows(2) {
-            found.expect(luminance(pair[1].1) > luminance(pair[0].1), || format!("{}: {} under {}", case.name, pair[1].0, pair[0].0));
+            found.expect(luminance(pair[1].1) > luminance(pair[0].1), || {
+                format!("{}: {} under {}", case.name, pair[1].0, pair[0].0)
+            });
         }
-        found.expect(luminance(p.dialog) >= luminance(p.surface), || format!("{}: the dialog under the surface", case.name));
-        found.expect(luminance(opaque(p.shadow)) < luminance(p.rail), || format!("{}: the shadow is not the darkest", case.name));
+        found.expect(luminance(p.dialog) >= luminance(p.surface), || {
+            format!("{}: the dialog under the surface", case.name)
+        });
+        found.expect(luminance(opaque(p.shadow)) < luminance(p.rail), || {
+            format!("{}: the shadow is not the darkest", case.name)
+        });
         found.expect(rgb(p.canvas) != [0, 0, 0], || format!("{}: a black canvas", case.name));
         if case.preset {
             found.expect(rgb(p.text) != [255, 255, 255], || format!("{}: pure white text", case.name));
@@ -513,12 +562,18 @@ fn text_reaches_4_5_on_every_ground_it_stands_on() {
         let (p, t) = (case.theme.palette, case.theme.to_cpui_theme());
         let name = case.name.as_str();
         let pressed = t.muted.mix(t.foreground, OUTLINE_PRESS);
-        for (what, ground) in
-            [("canvas", t.background), ("surface", t.surface), ("raised fill", t.secondary), ("hover", t.muted), ("pressed fill", pressed)]
-        {
+        for (what, ground) in [
+            ("canvas", t.background),
+            ("surface", t.surface),
+            ("raised fill", t.secondary),
+            ("hover", t.muted),
+            ("pressed fill", pressed),
+        ] {
             found.reaches(name, &format!("text on the {what}"), (t.foreground, ground), 4.5);
         }
-        for (what, ground) in [("canvas", t.background), ("surface", t.surface), ("raised fill", t.secondary), ("dialog", p.dialog)] {
+        for (what, ground) in
+            [("canvas", t.background), ("surface", t.surface), ("raised fill", t.secondary), ("dialog", p.dialog)]
+        {
             found.reaches(name, &format!("descriptions on the {what}"), (t.muted_foreground, ground), 4.5);
             found.reaches(name, &format!("errors on the {what}"), (t.danger, ground), 4.5);
         }
@@ -567,7 +622,9 @@ fn edges_marks_and_the_focus_reach_3_on_what_is_beside_them() {
     for case in cases() {
         let (p, t) = (case.theme.palette, case.theme.to_cpui_theme());
         let name = case.name.as_str();
-        for (what, ground) in [("canvas", t.background), ("surface", t.surface), ("raised fill", t.secondary), ("rail", p.rail)] {
+        for (what, ground) in
+            [("canvas", t.background), ("surface", t.surface), ("raised fill", t.secondary), ("rail", p.rail)]
+        {
             found.reaches(name, &format!("a field's edge on the {what}"), (t.border, ground), 3.0);
             found.reaches(name, &format!("an outline's edge on the {what}"), (t.border_strong, ground), 3.0);
             found.reaches(name, &format!("the focus ring on the {what}"), (tint_over(t.ring, ground), ground), 3.0);
@@ -580,10 +637,20 @@ fn edges_marks_and_the_focus_reach_3_on_what_is_beside_them() {
         found.reaches(name, "an off switch's knob on its track under the pointer", (SWITCH_KNOB_OFF, hovered), 3.0);
         // A switch that is on: the knob in the accent's text color on the accent.
         found.reaches(name, "an on switch's knob on its track", (t.accent_foreground, t.accent), 3.0);
-        found.reaches(name, "an on switch's knob on its track under the pointer", (t.accent_foreground, t.accent_hover), 3.0);
+        found.reaches(
+            name,
+            "an on switch's knob on its track under the pointer",
+            (t.accent_foreground, t.accent_hover),
+            3.0,
+        );
         found.reaches(name, "a check on the primary fill", (t.accent_foreground, t.accent), 3.0);
         for tone in [ReadoutTone::Info, ReadoutTone::Active, ReadoutTone::Warning, ReadoutTone::Failed] {
-            found.reaches(name, &format!("a {tone:?} progress bar's value on its groove"), (progress_fill(&case.theme, tone), p.track), 3.0);
+            found.reaches(
+                name,
+                &format!("a {tone:?} progress bar's value on its groove"),
+                (progress_fill(&case.theme, tone), p.track),
+                3.0,
+            );
         }
     }
     found.assert_none();
@@ -598,14 +665,22 @@ fn the_greys_and_the_shadows_carry_the_base_hue() {
     for case in cases() {
         let p = case.theme.palette;
         for (what, color) in [("shadow", p.shadow), ("scrim", p.scrim)] {
-            found.expect(opaque(color) == p.neutral.get(Step::S900), || format!("{}: the {what} is not neutral 900", case.name));
+            found.expect(opaque(color) == p.neutral.get(Step::S900), || {
+                format!("{}: the {what} is not neutral 900", case.name)
+            });
         }
         if case.preset {
             let base = oklch(case.colors.base());
             for (at, step) in p.neutral.steps().map(oklch).into_iter().enumerate() {
                 // The default theme's steps are the stylesheet's own, within 5 degrees.
                 found.expect(step.chroma <= 0.02 || hue_apart(step.hue, base.hue) <= 6.0, || {
-                    format!("{}: neutral {} hue {:.0} beside {:.0}", case.name, Step::ALL[at].number(), step.hue, base.hue)
+                    format!(
+                        "{}: neutral {} hue {:.0} beside {:.0}",
+                        case.name,
+                        Step::ALL[at].number(),
+                        step.hue,
+                        base.hue
+                    )
                 });
             }
             let accent = oklch(case.colors.accent());

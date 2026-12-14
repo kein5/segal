@@ -263,7 +263,8 @@ impl ThemeTokens {
 
     /// Every token moved to a theme's two colors, before its contrasts are reached.
     fn moved_to(colors: ThemeColors) -> Self {
-        let mut tokens = Self(TOKENS.iter().map(|&(_, value, _, source)| derive(from_u32(value), source, colors)).collect());
+        let mut tokens =
+            Self(TOKENS.iter().map(|&(_, value, _, source)| derive(from_u32(value), source, colors)).collect());
         // Text on a fill is the canvas, as Dark Plum is on Lilac.
         let canvas = tokens.rgb("--vox_canvas");
         tokens.0[index("--vox_on_primary")] = canvas;
@@ -391,7 +392,9 @@ impl SegalTheme {
 #[cfg(test)]
 pub(crate) fn sample_seeds() -> Vec<Rgb> {
     let mut seeds: Vec<Rgb> =
-        [0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff, 0xff00ff, 0x808080].map(from_u32).to_vec();
+        [0x000000, 0xffffff, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ffff, 0xff00ff, 0x808080]
+            .map(from_u32)
+            .to_vec();
     for hue in (0..360).step_by(45) {
         for lightness in [0.2, 0.5, 0.85] {
             seeds.push(from_oklch(Oklch { lightness, chroma: 0.2, hue: f64::from(hue) }));
@@ -658,7 +661,10 @@ mod tests {
         let midnight = PRESETS[1].colors;
         assert_eq!(PRESETS[1].id, "midnight");
         assert_eq!(ThemeColors::for_setting("midnight", "#10272B", "#3fc8c2"), midnight);
-        assert_eq!(ThemeColors::for_setting(CUSTOM_PRESET, "#10272B", "#3fc8c2"), ThemeColors::from_rgb(0x10272b, 0x3fc8c2));
+        assert_eq!(
+            ThemeColors::for_setting(CUSTOM_PRESET, "#10272B", "#3fc8c2"),
+            ThemeColors::from_rgb(0x10272b, 0x3fc8c2)
+        );
         // A preset a newer version saved.
         assert_eq!(ThemeColors::for_setting("a_newer_preset", "#10272b", "#3fc8c2"), ThemeColors::DEFAULT);
         assert_eq!(ThemeColors::for_setting("", "#10272b", "#3fc8c2"), ThemeColors::DEFAULT);
