@@ -1895,6 +1895,54 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_restart_is_offered_as_a_status_and_only_requested_by_its_button() {
+        const BADGE: &str = "再起動が必要です";
+        const BUTTON: &str = "再起動";
+        const HINT: &str = "変更を反映します";
+
+        struct Restart {
+            theme: SegalTheme,
+            disabled: bool,
+            requests: usize,
+        }
+
+        impl App for Restart {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().disabled(self.disabled).children(|ui| {
+                    let response = crate::restart_offer(ui, &self.theme, BADGE, BUTTON, Some(HINT));
+                    if response.clicked() {
+                        self.requests += 1;
+                    }
+                });
+            }
+        }
+
+        for percent in [40, 100, 200] {
+            let theme = SegalTheme::dark_studio().with_ui_scaling(percent).with_reduced_motion(true);
+            let mut bench = Bench::new(theme, Restart { theme, disabled: false, requests: 0 });
+            let badge = rect_of(&bench.node(Role::Status, BADGE));
+            let button = bench.node(Role::Button, BUTTON);
+            assert_eq!(button.description(), Some(HINT));
+            assert!(badge.y + badge.h <= rect_of(&button).y);
+            bench.click(Role::Status, BADGE);
+            assert_eq!(bench.app.requests, 0);
+            bench.tab_to(Role::Button, BUTTON);
+            bench.key(Key::Enter);
+            assert_eq!(bench.app.requests, 1);
+            bench.click(Role::Button, BUTTON);
+            assert_eq!(bench.app.requests, 2);
+
+            bench.app.disabled = true;
+            bench.frames(2);
+            assert!(bench.node(Role::Button, BUTTON).is_disabled());
+            bench.key(Key::Tab);
+            bench.key(Key::Enter);
+            bench.click(Role::Button, BUTTON);
+            assert_eq!(bench.app.requests, 2);
+        }
+    }
+
     fn rail_and_fold(compact: bool, reduced_motion: bool) -> Bench<RailAndFold> {
         let theme = SegalTheme::dark_studio().with_reduced_motion(reduced_motion);
         Bench::new(theme, RailAndFold { theme, compact, page: 1, pressed: 0, open: false, fold_returned: None })

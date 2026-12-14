@@ -601,14 +601,17 @@ pub fn restart_offer(ui: &mut Ui<'_>, theme: &SegalTheme, badge: &str, button: &
     let mut response = None;
     ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
         ui.row()
+            .items_center()
+            .gap(theme.spacing.xsmall)
             .px(theme.spacing.small)
             .py(2.0)
             .bg(tint_over(theme.palette.warning_tint, theme.palette.surface))
             .border(1.0, theme.palette.state_warning)
             .rounded(theme.radii.control)
             .children(|ui| {
-                // Words, not only a color: the amber repeats what the badge says.
+                ui.icon(IconName::Warning).size(theme.typography.body).text_color(theme.palette.state_warning);
                 ui.text(badge)
+                    .aria_role(Role::Status).aria_label(badge)
                     .text_size(theme.typography.description)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(theme.palette.state_warning);
