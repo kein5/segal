@@ -22,6 +22,23 @@ Start independent work from `main`. When changes depend on one another, put the 
 
 Record the decision, the reason, alternatives considered, affected behavior and verification results in the PR body. Use `unslop` to remove vague claims and point reviewers to the code or test that supports each conclusion.
 
+### Commit subjects
+
+Use Conventional Commits for every non-merge commit. Write `type(scope): description`
+with a nonempty description after the space. Choose `feat`, `fix`, `docs`, `test`,
+`refactor`, `perf`, `build`, `ci`, `chore`, `style` or `revert`. The scope is optional.
+Keep it to one nonempty token, such as `fonts`. Place `!` immediately before the
+colon for a breaking change.
+
+- `docs: clarify the settings layout`
+- `fix(fonts): preserve the family name`
+- `feat(motion)!: change the sampling API`
+
+Run `scripts/check-commits.sh origin/main` before pushing. For a stacked PR,
+substitute its base branch. The [commit-conventions job](../.github/workflows/commit-conventions.yml)
+checks every non-merge commit in `base..head` on every PR and reports each invalid
+subject with its commit ID.
+
 ## 5. Verify and maintain the checks
 
 Use the `create-verification-skill` approach to write each acceptance criterion as a starting state, an action and an observable result. Include a repeatable way to check it.
