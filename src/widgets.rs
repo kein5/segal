@@ -501,7 +501,7 @@ pub fn focus_when_shown(ui: &mut Ui<'_>, response: &Response) {
 /// What a [`toast`] tells.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToastTone {
-    /// Something to know: no mark.
+    /// Something to know: an information mark in the text color.
     Info,
     /// Something worked: a check in the accent color.
     Success,
@@ -519,7 +519,7 @@ pub enum ToastTone {
 pub fn toast<'u, 'a>(ui: &'u mut Ui<'a>, tone: ToastTone, text: impl Display) -> Toast<'u, 'a> {
     let toast = ui.toast(text);
     match tone {
-        ToastTone::Info => toast,
+        ToastTone::Info => toast.icon(IconName::Info),
         ToastTone::Success => toast.primary().icon(IconName::Success),
         ToastTone::Warning => toast.warning(),
         ToastTone::Failed => toast.danger(),
@@ -1137,11 +1137,36 @@ mod tests {
     }
 
     #[test]
-    fn a_notice_of_a_failure_is_announced_at_once() {
-        let mut stage = Stage::new();
-        stage.app.notice = ToastTone::Failed;
-        stage.click(Role::Button, NOTIFY);
-        assert_eq!(stage.node(Role::Status, NOTICE).live(), Some(Live::Assertive));
+    fn notices_have_distinct_marks_even_without_color_and_keep_their_urgency() {
+        let mut marks = Vec::new();
+        for tone in [ToastTone::Info, ToastTone::Success, ToastTone::Warning, ToastTone::Failed] {
+            let mut stage = Stage::new();
+            stage.app.notice = tone;
+            stage.click(Role::Button, NOTIFY);
+            let notice = stage.node(Role::Status, NOTICE);
+            let live = if tone == ToastTone::Failed { Live::Assertive } else { Live::Polite };
+            assert_eq!(notice.live(), Some(live), "{tone:?}");
+            assert_eq!(notice.description(), Some("設定を書き込みました"));
+
+            // CPUI centers the icon before the words. Compare silhouettes, ignoring the ink.
+            let card = rect_of(&notice);
+            let theme = stage.ctx.theme();
+            let size = (theme.font_size + 2.0) as usize;
+            let pad = (theme.spacing * 1.5) as usize;
+            let x = card.x as usize + pad;
+            let y = (card.y + (card.h - size as f32) / 2.0).floor() as usize;
+            let shot = stage.target.snapshot();
+            let mut mark = Vec::new();
+            for row in y..y + size {
+                let start = row * shot.width as usize + x;
+                let ink = |pixel: &u32| !close(*pixel, rgb(theme.surface), 2);
+                mark.extend(shot.pixels[start..start + size].iter().map(ink));
+                assert!(!shot.pixels[start + size..start + size + pad - 1].iter().any(ink), "{tone:?}: no gap");
+            }
+            assert!(mark.contains(&true), "{tone:?}: missing icon");
+            assert!(!marks.contains(&mark), "{tone:?}: repeated icon");
+            marks.push(mark);
+        }
     }
 
     #[test]
