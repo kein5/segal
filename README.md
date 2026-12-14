@@ -43,10 +43,30 @@ Buttons, input fields, switches, and the like are standard CPUI components. SEGA
 | Component | Main role |
 | --- | --- |
 | Design tokens and themes | Define colors, font sizes, spacing, corner radii, and motion. Support six presets plus custom themes that specify a base color and an accent color |
+| [Motion presets](#motion-presets) | Resolve eight intents from the motion tokens and sample their curves |
 | Fonts | Prioritize the bundled Noto Sans JP and fonts chosen by the user, and render Japanese glyphs |
 | Layout | Provide settings groups, settings rows that stack vertically when the width is narrow, status displays, and restart prompts |
 | Interactive components and notifications | Adjust the colors and dimensions of sidebars, dialogs, progress bars, notifications, and more |
 | Window frame | Draw the title bar, borders, and the minimize, maximize, and close buttons |
+
+## Motion presets
+
+Use `theme.motion.preset(MotionPreset::OpenDialog)` to get a [motion specification](src/motion.rs). Segal evaluates one cycle with `spec.sample(fraction)`. The screen tracks time, requests frames, draws the result and decides when to stop a repeating cue. Apply a zero-duration result immediately without dividing by its duration. Add new timings and curves to the preset collection so widgets can share them.
+
+The default fast and normal tokens are 120 and 220 ms. The last column applies when the theme uses `with_reduced_motion(true)`. Fades use the fast token. Existing CPUI widgets keep their own reduced-motion behavior.
+
+| Preset | Intent | Default motion | Usage note | Reduced motion |
+| --- | --- | --- | --- | --- |
+| `Enter` | Reveal content in place | 120 ms ease-out, opacity 0 to 1 | Keep layout stable during the fade | Fade in |
+| `EnterForeground` | Introduce a new foreground element | 220 ms ease-out, scale 0.90 to 1 and opacity 0 to 1 | Scale around the center | Fade in |
+| `Exit` | Remove content from view | 120 ms ease-in, opacity 1 to 0 | Stop accepting input when dismissal starts | Fade out |
+| `ConfirmPress` | Acknowledge a press | 120 ms ease-in-out, scale 1 to 0.96 and back | Keep the hit area fixed | Immediate rest |
+| `DrawAttention` | Draw attention to a target | 1,100 ms repeating ease-out, scale 1 to 1.5 and opacity 1 to 0 | Apply to a separate ring and stop when acknowledged | Hide ring immediately |
+| `ShowNotification` | Bring a notification into view | 220 ms ease-out, horizontal offset −24 to 0 logical px and opacity 0 to 1 | Leave room on the left for the entry | Fade in |
+| `OpenDialog` | Establish a dialog above its owner | 220 ms ease-out, scale 0.96 to 1 and opacity 0 to 1 | Keep the backdrop stationary | Fade in |
+| `AnnounceArrival` | Announce a new arrival | 440 ms damped spring, scale 0.90 past 1 and back to 1 | Reserve the overshoot for occasional arrivals | Fade in |
+
+Ease-in and ease-out are cubic. Ease-in-out uses smoothstep on each half of the press. The spring starts at zero velocity with unit mass, stiffness 225 and damping 12 in normalized time. Its cycle lasts twice the normal token. A ring takes five normal tokens per cycle.
 
 ## Tests
 
