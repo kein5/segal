@@ -78,27 +78,29 @@ The screen tracks elapsed time, requests frames, draws the sampled values and st
 
 The default **fast** token is **120 ms** and **normal** is **220 ms**. With `with_reduced_motion(true)`, fades use the fast token. Existing CPUI widgets keep their own reduced-motion behavior.
 
-### Showing and hiding content
+**Showing and hiding content**
 
-| Preset | Default motion | Reduced motion |
-| --- | --- | --- |
-| `Enter` | 120 ms ease-out · opacity 0 → 1 | Fade in |
-| `EnterForeground` | 220 ms ease-out · scale 0.90 → 1 and opacity 0 → 1 | Fade in |
-| `Exit` | 120 ms ease-in · opacity 1 → 0 | Fade out |
-| `ShowNotification` | 220 ms ease-out · horizontal offset −24 → 0 logical px and opacity 0 → 1 | Fade in |
-| `OpenDialog` | 220 ms ease-out · scale 0.96 → 1 and opacity 0 → 1 | Fade in |
+| Preset | Intent | Default motion | Reduced motion |
+| --- | --- | --- | --- |
+| `Enter` | Reveal content in place | 120 ms ease-out · opacity 0 → 1 | Fade in |
+| `EnterForeground` | Introduce a new foreground element | 220 ms ease-out · scale 0.90 → 1 and opacity 0 → 1 | Fade in |
+| `Exit` | Remove content from view | 120 ms ease-in · opacity 1 → 0 | Fade out |
 
-Keep the layout stable as content fades in. Scale foreground elements around their center and leave the backdrop still when a dialog opens. Allow space on the left for notifications. Stop accepting input as soon as dismissal starts.
+Keep the layout stable as content fades in. Scale foreground elements around their center. Stop accepting input as soon as dismissal starts.
 
-### Feedback and attention
+**Feedback, notifications and dialogs**
 
-| Preset | Default motion | Reduced motion |
-| --- | --- | --- |
-| `ConfirmPress` | 120 ms ease-in-out · scale 1 → 0.96 → 1 | Rest immediately |
-| `DrawAttention` | 1,100 ms repeating ease-out · scale 1 → 1.5 and opacity 1 → 0 | Hide the ring immediately |
-| `AnnounceArrival` | 440 ms damped spring · scale from 0.90 past 1, then settle at 1 | Fade in |
+| Preset | Intent | Default motion | Reduced motion |
+| --- | --- | --- | --- |
+| `ConfirmPress` | Acknowledge a press | 120 ms ease-in-out · scale 1 → 0.96 → 1 | Rest immediately |
+| `DrawAttention` | Draw attention to a target | 1,100 ms repeating ease-out · scale 1 → 1.5 and opacity 1 → 0 | Hide the ring immediately |
+| `ShowNotification` | Bring a notification into view | 220 ms ease-out · horizontal offset −24 → 0 logical px and opacity 0 → 1 | Fade in |
+| `OpenDialog` | Establish a dialog above its owner | 220 ms ease-out · scale 0.96 → 1 and opacity 0 → 1 | Fade in |
+| `AnnounceArrival` | Announce a new arrival | 440 ms damped spring · scale from 0.90 past 1, then settle at 1 | Fade in |
 
-Keep the hit area fixed during a press. Draw the repeating cue on a separate ring and stop it when the user acknowledges it. Save the spring's overshoot for occasional arrivals.
+Keep the hit area fixed during a press. Draw the repeating cue on a separate ring and stop it when the user acknowledges it.
+
+Allow space on the left for notifications. Keep the backdrop still when a dialog opens. Save the spring's overshoot for occasional arrivals.
 
 <details><summary>Curve and timing details</summary>
 
