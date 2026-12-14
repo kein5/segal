@@ -22,6 +22,35 @@ Start independent work from `main`. When changes depend on one another, put the 
 
 Record the decision, the reason, alternatives considered, affected behavior and verification results in the PR body. Use `unslop` to remove vague claims and point reviewers to the code or test that supports each conclusion.
 
+### Commit subjects
+
+Use Conventional Commits for every non-merge commit. Write `type(scope): description`
+with a nonempty description after the space. Choose `feat`, `fix`, `docs`, `test`,
+`refactor`, `perf`, `build`, `ci`, `chore`, `style` or `revert`. The scope is optional.
+Keep it to one nonempty token, such as `fonts`. Place `!` immediately before the
+colon for a breaking change.
+
+- `docs: clarify the settings layout`
+- `fix(fonts): preserve the family name`
+- `feat(motion)!: change the sampling API`
+
+Install [Cocogitto 7.0.0](https://github.com/cocogitto/cocogitto/releases/tag/7.0.0)
+for your platform and put `cog` on your PATH. From the repository root, run the
+same check as the [commit-conventions job](../.github/workflows/commit-conventions.yml)
+before pushing. Substitute the PR base branch for `main` on a stacked PR.
+
+```sh
+cog --version
+git fetch origin main
+cog check origin/main..HEAD
+```
+
+CI uses the PR base and head SHAs. [cog.toml](../cog.toml) keeps the eleven default
+types and skips merge commits. To reject invalid messages at commit time too, run
+`cog install-hook commit-msg` once in your clone. This optional hook runs
+`cog verify --file "$1"`. If you already have a commit-msg hook, add that command
+to it and propagate failures.
+
 ## 5. Verify and maintain the checks
 
 Use the `create-verification-skill` approach to write each acceptance criterion as a starting state, an action and an observable result. Include a repeatable way to check it.
