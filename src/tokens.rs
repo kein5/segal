@@ -37,8 +37,18 @@ pub enum Step {
 
 impl Step {
     /// The ten steps, from the lightest to the darkest.
-    pub const ALL: [Step; 10] =
-        [Step::S50, Step::S100, Step::S200, Step::S300, Step::S400, Step::S500, Step::S600, Step::S700, Step::S800, Step::S900];
+    pub const ALL: [Step; 10] = [
+        Step::S50,
+        Step::S100,
+        Step::S200,
+        Step::S300,
+        Step::S400,
+        Step::S500,
+        Step::S600,
+        Step::S700,
+        Step::S800,
+        Step::S900,
+    ];
 
     /// The step's number: 50, 100, 200 and so on to 900.
     pub const fn number(self) -> u16 {
@@ -264,7 +274,12 @@ impl SegalPalette {
 
     /// Gives every role its step. `on_primary` is the text on the brand fills, neutral 700 unless
     /// a theme's fills need it darker.
-    pub(crate) const fn from_scales(brand: SegalScale, neutral: SegalScale, on_primary: Color, kept: KeptColors) -> Self {
+    pub(crate) const fn from_scales(
+        brand: SegalScale,
+        neutral: SegalScale,
+        on_primary: Color,
+        kept: KeptColors,
+    ) -> Self {
         use Step::*;
         Self {
             brand,
@@ -351,13 +366,7 @@ pub struct SegalSpacing {
 
 impl SegalSpacing {
     pub const fn default_scale() -> Self {
-        Self {
-            xsmall: 4.0,
-            small: 8.0,
-            medium: 16.0,
-            large: 24.0,
-            section: 40.0,
-        }
+        Self { xsmall: 4.0, small: 8.0, medium: 16.0, large: 24.0, section: 40.0 }
     }
 
     pub fn scaled(self, factor: f32) -> Self {
@@ -383,13 +392,7 @@ pub struct SegalRadii {
 
 impl SegalRadii {
     pub const fn default_scale() -> Self {
-        Self {
-            hairline: 2.0,
-            small: 4.0,
-            control: 8.0,
-            dialog: 12.0,
-            group: 12.0,
-        }
+        Self { hairline: 2.0, small: 4.0, control: 8.0, dialog: 12.0, group: 12.0 }
     }
 }
 
@@ -444,11 +447,7 @@ pub struct SegalMotion {
 
 impl SegalMotion {
     pub const fn default_motion() -> Self {
-        Self {
-            fast: 0.12,
-            normal: 0.22,
-            reduced: false,
-        }
+        Self { fast: 0.12, normal: 0.22, reduced: false }
     }
 
     /// Effective transition duration in seconds (`0.0` when reduced motion is active).
@@ -595,11 +594,7 @@ impl SegalTheme {
 pub fn contrast_ratio(a: Color, b: Color) -> f32 {
     fn relative_luminance(c: Color) -> f32 {
         let linear = |v: f32| {
-            if v <= 0.04045 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
+            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
         };
         0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
     }

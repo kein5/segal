@@ -375,29 +375,16 @@ fn draw_icon(
 
 fn window_button(ui: &mut Ui<'_>, theme: &SegalTheme, spec: ButtonSpec<'_>) -> ButtonResult {
     let p = theme.palette;
-    let ButtonSpec {
-        button,
-        label,
-        width: w,
-        height: h,
-        maximized,
-        resting,
-        hover,
-        native_pointer,
-        window_focused,
-    } = spec;
+    let ButtonSpec { button, label, width: w, height: h, maximized, resting, hover, native_pointer, window_focused } =
+        spec;
     let pixels = ui.scale_factor().max(0.25);
     let close = button == TitleBarButton::Close;
     let mut result = ButtonResult::default();
 
     // The box keeps CPUI's focus ring within the button: see the module comment.
     ui.row().w(w).h(h).overflow_hidden().children(|ui| {
-        let response = ui
-            .canvas(w, h)
-            .keys(&[Key::Enter, Key::Space])
-            .aria_role(Role::Button)
-            .aria_label(label)
-            .paint(|painter| {
+        let response = ui.canvas(w, h).keys(&[Key::Enter, Key::Space]).aria_role(Role::Button).aria_label(label).paint(
+            |painter| {
                 let r = painter.response();
                 let (hovered, pressed) = match native_pointer {
                     Some(pointer) => (pointer.hovered == Some(button), pointer.pressed == Some(button)),
@@ -420,7 +407,8 @@ fn window_button(ui: &mut Ui<'_>, theme: &SegalTheme, spec: ButtonSpec<'_>) -> B
                 let ink = resting.mix(lit, strength);
                 let origin = (r.rect().x, r.rect().y);
                 draw_icon(painter, button, maximized, origin, (w, h), pixels, ink);
-            });
+            },
+        );
         let (hovered, pressed) = match native_pointer {
             Some(pointer) => (pointer.hovered == Some(button), pointer.pressed == Some(button)),
             None => (response.hovered(), response.pressed()),
@@ -448,9 +436,8 @@ fn show_tooltip(
     window_focused: bool,
 ) {
     let now = ui.elapsed();
-    let find = |test: fn(&ButtonResult) -> bool| {
-        TitleBarButton::ALL.into_iter().find(|button| test(&buttons[button.index()]))
-    };
+    let find =
+        |test: fn(&ButtonResult) -> bool| TitleBarButton::ALL.into_iter().find(|button| test(&buttons[button.index()]));
     let hovered = find(|b| b.hovered);
     let keyboard = find(|b| b.keyboard);
 
@@ -496,11 +483,7 @@ fn show_tooltip(
     let width = ui.font_system().measure(font, text).ceil();
     let height = (size * 1.5).ceil();
     // Ends where the button ends: the close button's stays inside the window.
-    let place = Place::Anchored {
-        anchor,
-        side: Side::Bottom,
-        align: Align::End,
-    };
+    let place = Place::Anchored { anchor, side: Side::Bottom, align: Align::End };
     ui.overlay(place)
         .px(theme.spacing.small)
         .py(theme.spacing.xsmall)
@@ -561,9 +544,8 @@ mod tests {
                 corner_radius: self.corner_radius,
             };
             let theme = self.theme;
-            let (clicked, actions) = window_frame(ui, &theme, config, &mut self.state, |ui| {
-                ui.button("Content").clicked()
-            });
+            let (clicked, actions) =
+                window_frame(ui, &theme, config, &mut self.state, |ui| ui.button("Content").clicked());
             self.content_clicks += u32::from(clicked);
             // A frame may declare the interface more than once: keep what any pass reported.
             self.actions.minimize |= actions.minimize;
@@ -705,7 +687,11 @@ mod tests {
             let (x, y) = middle(TitleBarButton::Minimize);
             let (x, y) = (x as u32, y as u32);
             let green = |x, y| (stage.pixel(x, y) >> 8) & 0xff;
-            (x - 6..x + 6).flat_map(|x| (y - 6..y + 6).map(move |y| (x, y))).map(|(x, y)| green(x, y)).max().unwrap_or(0)
+            (x - 6..x + 6)
+                .flat_map(|x| (y - 6..y + 6).map(move |y| (x, y)))
+                .map(|(x, y)| green(x, y))
+                .max()
+                .unwrap_or(0)
         };
         let active = ink(&stage);
         assert!(active > (rgb(p.rail) >> 8) & 0xff, "the icon shows on the bar");
@@ -826,16 +812,11 @@ mod tests {
             let (x, y) = middle(button);
             stage.pixel(x as u32 - 18, y as u32 - 13)
         };
-        stage.app.native_pointer = Some(TitleBarPointer {
-            hovered: Some(TitleBarButton::Close),
-            pressed: None,
-        });
+        stage.app.native_pointer = Some(TitleBarPointer { hovered: Some(TitleBarButton::Close), pressed: None });
         stage.frames(3);
         assert_eq!(corner(&stage, TitleBarButton::Close), rgb(p.danger));
-        stage.app.native_pointer = Some(TitleBarPointer {
-            hovered: Some(TitleBarButton::Minimize),
-            pressed: Some(TitleBarButton::Minimize),
-        });
+        stage.app.native_pointer =
+            Some(TitleBarPointer { hovered: Some(TitleBarButton::Minimize), pressed: Some(TitleBarButton::Minimize) });
         stage.frames(3);
         assert_eq!(corner(&stage, TitleBarButton::Minimize), rgb(p.surface));
         assert_eq!(corner(&stage, TitleBarButton::Close), rgb(p.rail));
@@ -965,12 +946,8 @@ mod tests {
 
         // A screen reader's default action presses the button.
         let (close, _) = named(LABELS.close).expect("close button");
-        let request = ActionRequest {
-            action: Action::Click,
-            target_tree: TreeId::ROOT,
-            target_node: close,
-            data: None,
-        };
+        let request =
+            ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: close, data: None };
         assert!(stage.ctx.accessibility_action(request));
         stage.frames(1);
         assert!(stage.app.actions.close);
@@ -987,7 +964,8 @@ mod tests {
                 // Minimize and maximize, inside the border and above the hairline: nothing but
                 // the bar's fill and the ink, so no line lies between two pixels.
                 let inset = if maximized { 0.0 } else { 1.0 };
-                let x = ((860.0 - inset - 132.0 + 1.0) * scale).ceil() as u32..((860.0 - inset - 44.0 - 1.0) * scale) as u32;
+                let x = ((860.0 - inset - 132.0 + 1.0) * scale).ceil() as u32
+                    ..((860.0 - inset - 44.0 - 1.0) * scale) as u32;
                 let y = ((inset + 2.0) * scale).ceil() as u32..((inset + 32.0) * scale) as u32;
                 let mut inked = 0;
                 for (x, y) in x.flat_map(|x| y.clone().map(move |y| (x, y))) {
@@ -1010,7 +988,8 @@ mod tests {
         for scale in [1.0_f32, 1.25, 1.5, 1.75, 2.0] {
             let mut stage = Stage::at_scale(860.0, 640.0, scale);
             let p = stage.app.theme.palette;
-            let (inset, button, bar) = (scale.round() as u32, (44.0 * scale).round() as u32, (34.0 * scale).round() as u32);
+            let (inset, button, bar) =
+                (scale.round() as u32, (44.0 * scale).round() as u32, (34.0 * scale).round() as u32);
             let width = (860.0 * scale).round() as u32;
             stage.key(Key::Tab);
             for from_right in [3, 2, 1] {
@@ -1022,11 +1001,19 @@ mod tests {
                 for y in rows {
                     assert_eq!(stage.pixel(left + inset, y), ring_on_rail(&stage), "the ring inside, scale {scale}");
                     for x in [left - 1, left - 2, left - 3] {
-                        assert_eq!(stage.pixel(x, y), rgb(p.rail), "ring left of button {from_right} at ({x}, {y}), scale {scale}");
+                        assert_eq!(
+                            stage.pixel(x, y),
+                            rgb(p.rail),
+                            "ring left of button {from_right} at ({x}, {y}), scale {scale}"
+                        );
                     }
                     if from_right > 1 {
                         for x in [right, right + 1, right + 2] {
-                            assert_eq!(stage.pixel(x, y), rgb(p.rail), "ring right of button {from_right} at ({x}, {y}), scale {scale}");
+                            assert_eq!(
+                                stage.pixel(x, y),
+                                rgb(p.rail),
+                                "ring right of button {from_right} at ({x}, {y}), scale {scale}"
+                            );
                         }
                     }
                 }

@@ -57,11 +57,7 @@ fn two_column_label_width(available_width: f32, theme: &SegalTheme) -> Option<f3
         return None;
     }
     let max_for_row = (available_width - gap - min_control).min(max_label);
-    Some(
-        (available_width * LABEL_WIDTH_RATIO)
-            .clamp(min_label, max_for_row)
-            .round(),
-    )
+    Some((available_width * LABEL_WIDTH_RATIO).clamp(min_label, max_for_row).round())
 }
 
 /// Shows a tooltip bubble anchored to `anchor` when triggered by keyboard focus.
@@ -72,47 +68,25 @@ fn two_column_label_width(available_width: f32, theme: &SegalTheme) -> Option<f3
 /// Mirrors CPUI's built-in hover tooltip styling (`Theme::tooltip` / `tooltip_foreground`) and
 /// exposes `Role::Tooltip` to AccessKit so keyboard users get the same explanation as pointer hover.
 /// Opens above the anchor in stacked narrow layouts (`DESIGN.md`: does not cover the control below).
-fn show_focus_tooltip(
-    ui: &mut Ui<'_>,
-    anchor: Rect,
-    text: &str,
-    max_width: Option<f32>,
-    above: bool,
-) {
+fn show_focus_tooltip(ui: &mut Ui<'_>, anchor: Rect, text: &str, max_width: Option<f32>, above: bool) {
     if anchor.w <= 0.0 || anchor.h <= 0.0 {
         return;
     }
     let t = ui.theme();
-    let place = if above {
-        Place::Anchored {
-            anchor,
-            side: Side::Top,
-            align: Align::Start,
-        }
-    } else {
-        Place::Below(anchor)
-    };
+    let place =
+        if above { Place::Anchored { anchor, side: Side::Top, align: Align::Start } } else { Place::Below(anchor) };
     const PAD_X: f32 = 8.0;
     let constrained_text_w = max_width.and_then(|limit| {
         let inner = (limit - PAD_X * 2.0).max(0.0);
         let natural = ui.font_system().measure(Font::ui(t.font_size_sm), text).ceil();
         (natural > inner).then_some(inner)
     });
-    let mut overlay = ui
-        .overlay(place)
-        .px(PAD_X)
-        .py(4.0)
-        .bg(t.tooltip)
-        .rounded(t.radius_sm);
+    let mut overlay = ui.overlay(place).px(PAD_X).py(4.0).bg(t.tooltip).rounded(t.radius_sm);
     if let Some(limit) = max_width {
         overlay = overlay.max_w(limit);
     }
     overlay.children(|ui| {
-        let mut tip = ui
-            .text(text)
-            .text_sm()
-            .text_color(t.tooltip_foreground)
-            .aria_role(Role::Tooltip);
+        let mut tip = ui.text(text).text_sm().text_color(t.tooltip_foreground).aria_role(Role::Tooltip);
         if let Some(w) = constrained_text_w {
             tip = tip.w(w);
         }
@@ -187,11 +161,8 @@ impl Widget for TooltipLabel<'_> {
         let row = if self.mark_after_last_line { row.items_end() } else { row.items_center() };
 
         let (_, response) = row.children_with_response(|ui| {
-            let mut label_el = ui
-                .text(self.text)
-                .text_size(self.text_size)
-                .font_weight(self.font_weight)
-                .text_color(self.text_color);
+            let mut label_el =
+                ui.text(self.text).text_size(self.text_size).font_weight(self.font_weight).text_color(self.text_color);
             if self.heading {
                 label_el = label_el.aria_role(Role::Heading).aria_label(self.text);
             }
@@ -213,16 +184,9 @@ impl Widget for TooltipLabel<'_> {
                 icon
             };
             let icon_resp = icon.paint(|p| {
-                let color = if p.response().focused() || p.response().hovered() {
-                    p.theme().foreground
-                } else {
-                    icon_color
-                };
-                p.icon(
-                    IconName::Info,
-                    Rect::new(0.0, 0.0, icon_size, icon_size),
-                    color,
-                );
+                let color =
+                    if p.response().focused() || p.response().hovered() { p.theme().foreground } else { icon_color };
+                p.icon(IconName::Info, Rect::new(0.0, 0.0, icon_size, icon_size), color);
             });
             if let Some(slot) = self.icon.as_deref_mut() {
                 *slot = Some(icon_resp);
@@ -270,7 +234,9 @@ pub fn section_header(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle
             info_mark_tooltip(ui, info, &label_resp, sub);
         }
         None => {
-            ui.text(title).aria_role(Role::Heading).aria_label(title)
+            ui.text(title)
+                .aria_role(Role::Heading)
+                .aria_label(title)
                 .text_size(theme.typography.heading)
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.palette.text);
@@ -279,12 +245,7 @@ pub fn section_header(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle
 }
 
 /// Raised Dark Studio setting group card with a section title and hairline border.
-pub fn setting_group(
-    ui: &mut Ui<'_>,
-    theme: &SegalTheme,
-    title: &str,
-    body: impl FnOnce(&mut Ui<'_>),
-) {
+pub fn setting_group(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, body: impl FnOnce(&mut Ui<'_>)) {
     ui.column()
         .w_fill()
         .px(theme.spacing.medium)
@@ -294,7 +255,9 @@ pub fn setting_group(
         .border(1.0, theme.palette.border)
         .rounded(theme.radii.group)
         .children(|ui| {
-            ui.text(title).aria_role(Role::Heading).aria_label(title)
+            ui.text(title)
+                .aria_role(Role::Heading)
+                .aria_label(title)
                 .text_size(theme.typography.subheading)
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.palette.secondary_text);
@@ -428,25 +391,16 @@ fn render_setting_row(
 
     match label_width {
         None => {
-            ui.column()
-                .w_fill()
-                .py(theme.spacing.xsmall)
-                .gap(theme.spacing.xsmall)
-                .children(|ui| {
-                    label_resp = row_words(ui, theme, words, None, focusable_info, &mut info);
-                    control_focused = control(ui);
-                });
+            ui.column().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.xsmall).children(|ui| {
+                label_resp = row_words(ui, theme, words, None, focusable_info, &mut info);
+                control_focused = control(ui);
+            });
         }
         Some(width) => {
-            ui.row()
-                .w_fill()
-                .py(theme.spacing.xsmall)
-                .gap(theme.spacing.medium)
-                .items_center()
-                .children(|ui| {
-                    label_resp = row_words(ui, theme, words, Some(width), focusable_info, &mut info);
-                    control_focused = control(ui);
-                });
+            ui.row().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.medium).items_center().children(|ui| {
+                label_resp = row_words(ui, theme, words, Some(width), focusable_info, &mut info);
+                control_focused = control(ui);
+            });
         }
     }
 
@@ -589,7 +543,13 @@ fn row_label(
 /// the caller acts on the returned button's response. Place it in the row's control, under
 /// the control itself. `description` is the row's description, which the button carries as the
 /// row's other controls do ([`RowDescription`]); `None` outside a row.
-pub fn restart_offer(ui: &mut Ui<'_>, theme: &SegalTheme, badge: &str, button: &str, description: Option<&str>) -> Response {
+pub fn restart_offer(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    badge: &str,
+    button: &str,
+    description: Option<&str>,
+) -> Response {
     let warning = ReadoutTone::Warning.colors(&theme.palette);
     let mut response = None;
     ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
@@ -604,7 +564,8 @@ pub fn restart_offer(ui: &mut Ui<'_>, theme: &SegalTheme, badge: &str, button: &
             .children(|ui| {
                 ui.icon(IconName::Warning).size(theme.typography.body).text_color(theme.palette.state_warning);
                 ui.text(badge)
-                    .aria_role(Role::Status).aria_label(badge)
+                    .aria_role(Role::Status)
+                    .aria_label(badge)
                     .text_size(theme.typography.description)
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(warning.text);
@@ -626,21 +587,15 @@ pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, te
         .items_stretch()
         .children(|ui| {
             // 3 px vertical rule on the left edge (DESIGN.md: env-readout borderLeft).
-            ui.column()
-                .w(3.0)
-                .bg(colors.rule)
-                .rounded(theme.radii.hairline);
-            ui.row()
-                .w_fill()
-                .px(12.0)
-                .py(8.0)
-                .items_center()
-                .children(|ui| {
-                    ui.text(text).aria_role(Role::Status).aria_label(text)
-                        .text_size(theme.typography.readout)
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(colors.text);
-                });
+            ui.column().w(3.0).bg(colors.rule).rounded(theme.radii.hairline);
+            ui.row().w_fill().px(12.0).py(8.0).items_center().children(|ui| {
+                ui.text(text)
+                    .aria_role(Role::Status)
+                    .aria_label(text)
+                    .text_size(theme.typography.readout)
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(colors.text);
+            });
         });
 }
 
@@ -674,14 +629,16 @@ mod tests {
         for width in [860.0_f32, 480.0_f32] {
             let mut target = Offscreen::new(width, 400.0, 1.0).expect("offscreen");
             let mut ctx = Context::new(theme.to_cpui_theme());
-            let mut app = LayoutHarness {
-                theme,
-                checked: true,
-            };
+            let mut app = LayoutHarness { theme, checked: true };
             let out = ctx.frame(&mut target, &mut app);
             assert!(out.drawn);
-            for (role, name) in [(Role::Heading, "見出し"), (Role::Heading, "グループ"), (Role::Status, "設定を読み込みました")] {
-                assert!(ctx.accessibility().nodes.iter().any(|(_, node)| node.role() == role && node.label() == Some(name)), "{role:?}: {name}");
+            for (role, name) in
+                [(Role::Heading, "見出し"), (Role::Heading, "グループ"), (Role::Status, "設定を読み込みました")]
+            {
+                assert!(
+                    ctx.accessibility().nodes.iter().any(|(_, node)| node.role() == role && node.label() == Some(name)),
+                    "{role:?}: {name}"
+                );
             }
             let snap = target.snapshot();
             assert_eq!(snap.width, width as u32);
@@ -729,8 +686,7 @@ mod tests {
         use std::time::{Duration, Instant};
 
         const HEADER_SUBTITLE: &str = "既存コアの設定をプロセス内で直接読み書きします";
-        const ROW1_DESC: &str =
-            "起動時に列挙した ONNX Runtime デバイス（SELECTED_TRANSLATION_COMPUTE_DEVICE）";
+        const ROW1_DESC: &str = "起動時に列挙した ONNX Runtime デバイス（SELECTED_TRANSLATION_COMPUTE_DEVICE）";
         const ROW2_DESC: &str = "選択中デバイスが対応する計算精度（SELECTED_TRANSLATION_COMPUTE_TYPE）";
 
         struct TooltipHarness {
@@ -753,37 +709,25 @@ mod tests {
                     self.header_rect = h.rect();
                     setting_group(ui, &self.theme, "翻訳・日本語入力", |ui| {
                         let (_, r1) = ui.column().w_fill().children_with_response(|ui| {
-                            setting_row_with_focus(
-                                ui,
-                                &self.theme,
-                                "翻訳演算デバイス",
-                                Some(ROW1_DESC),
-                                |ui| {
-                                    ui.select(&mut self.dev, &self.dev_opts)
-                                        .w_fill()
-                                        .aria_label("翻訳演算デバイス")
-                                        .row_description(Some(ROW1_DESC))
-                                        .response()
-                                        .focused()
-                                },
-                            );
+                            setting_row_with_focus(ui, &self.theme, "翻訳演算デバイス", Some(ROW1_DESC), |ui| {
+                                ui.select(&mut self.dev, &self.dev_opts)
+                                    .w_fill()
+                                    .aria_label("翻訳演算デバイス")
+                                    .row_description(Some(ROW1_DESC))
+                                    .response()
+                                    .focused()
+                            });
                         });
                         self.row1_rect = r1.rect();
                         let (_, r2) = ui.column().w_fill().children_with_response(|ui| {
-                            setting_row_with_focus(
-                                ui,
-                                &self.theme,
-                                "計算精度",
-                                Some(ROW2_DESC),
-                                |ui| {
-                                    ui.select(&mut self.compute, &self.compute_opts)
-                                        .w_fill()
-                                        .aria_label("計算精度")
-                                        .row_description(Some(ROW2_DESC))
-                                        .response()
-                                        .focused()
-                                },
-                            );
+                            setting_row_with_focus(ui, &self.theme, "計算精度", Some(ROW2_DESC), |ui| {
+                                ui.select(&mut self.compute, &self.compute_opts)
+                                    .w_fill()
+                                    .aria_label("計算精度")
+                                    .row_description(Some(ROW2_DESC))
+                                    .response()
+                                    .focused()
+                            });
                         });
                         self.row2_rect = r2.rect();
                     });
@@ -805,10 +749,7 @@ mod tests {
                 .map(str::to_owned)
         };
         let has_inline_text = |ctx: &mut Context, needle: &str| -> bool {
-            ctx.accessibility()
-                .nodes
-                .iter()
-                .any(|(_, n)| n.role() == Role::Label && n.value() == Some(needle))
+            ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Label && n.value() == Some(needle))
         };
         // The description the control with the keyboard focus carries.
         let focused_description = |ctx: &mut Context| -> Option<String> {
@@ -860,11 +801,19 @@ mod tests {
         // read, as the Tauri app's is not.
         for (name, desc) in [("翻訳演算デバイス", ROW1_DESC), ("計算精度", ROW2_DESC)] {
             let nodes = ctx.accessibility().nodes;
-            let told: Vec<(Role, Option<&str>)> = nodes.iter().filter(|(_, n)| n.description() == Some(desc)).map(|(_, n)| (n.role(), n.label())).collect();
+            let told: Vec<(Role, Option<&str>)> = nodes
+                .iter()
+                .filter(|(_, n)| n.description() == Some(desc))
+                .map(|(_, n)| (n.role(), n.label()))
+                .collect();
             assert_eq!(told, [(Role::ComboBox, Some(name))], "{name}");
         }
         // The heading's mark is named by the heading and tells the subtitle as its description.
-        let mark = ctx.accessibility().nodes.into_iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some("ASTAROT 設定（CPUI 基盤）"));
+        let mark = ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some("ASTAROT 設定（CPUI 基盤）"));
         assert_eq!(mark.and_then(|(_, n)| n.description().map(str::to_owned)).as_deref(), Some(HEADER_SUBTITLE));
 
         // Keyboard focus: Tab 1 focuses section_header's info mark -> shows header subtitle tooltip.
@@ -914,10 +863,7 @@ mod tests {
             let select_bounds = tree
                 .nodes
                 .iter()
-                .find(|(_, n)| {
-                    n.role() == Role::ComboBox
-                        && n.label().is_some_and(|l| l.contains("翻訳演算デバイス"))
-                })
+                .find(|(_, n)| n.role() == Role::ComboBox && n.label().is_some_and(|l| l.contains("翻訳演算デバイス")))
                 .and_then(|(_, n)| n.bounds())
                 .expect("row 1 select bounds");
             assert!(
@@ -967,10 +913,7 @@ mod tests {
         assert_eq!(tooltip_text(&mut ctx).as_deref(), Some(ROW2_DESC));
 
         // Hovering section_header shows its subtitle in a tooltip.
-        ctx.input.pointer = Some((
-            app.header_rect.x + 24.0,
-            app.header_rect.y + app.header_rect.h * 0.5,
-        ));
+        ctx.input.pointer = Some((app.header_rect.x + 24.0, app.header_rect.y + app.header_rect.h * 0.5));
         let _ = frame_at(&mut ctx, &mut target, &mut app, 1348);
         let _ = frame_at(&mut ctx, &mut target, &mut app, 1364);
         assert_eq!(tooltip_text(&mut ctx).as_deref(), Some(HEADER_SUBTITLE));
@@ -988,7 +931,8 @@ mod tests {
 
         const NAME: &str = "利用状況を送信する";
         const LEAD: &str = "起動したことと、起きたエラーの種類（エラーコード）を開発者へ送ります。";
-        const DETAILS: &str = "アプリのバージョン、OSの種類とバージョン、表示言語が付きます。会話の文字や音声は送りません。";
+        const DETAILS: &str =
+            "アプリのバージョン、OSの種類とバージョン、表示言語が付きます。会話の文字や音声は送りません。";
 
         struct LeadHarness {
             theme: SegalTheme,
@@ -1001,7 +945,11 @@ mod tests {
                     setting_group(ui, &self.theme, "利用状況の送信", |ui| {
                         let described = lead_description(LEAD, DETAILS);
                         setting_row_with_lead(ui, &self.theme, NAME, LEAD, DETAILS, |ui| {
-                            ui.switch(&mut self.on, "").aria_label(NAME).row_description(Some(&described)).response().focused()
+                            ui.switch(&mut self.on, "")
+                                .aria_label(NAME)
+                                .row_description(Some(&described))
+                                .response()
+                                .focused()
                         });
                     });
                 });
@@ -1009,7 +957,11 @@ mod tests {
         }
 
         let bounds = |ctx: &Context, role: Role, find: &dyn Fn(&cpui::accesskit::Node) -> bool| {
-            ctx.accessibility().nodes.into_iter().find(|(_, n)| n.role() == role && find(n)).and_then(|(_, n)| n.bounds())
+            ctx.accessibility()
+                .nodes
+                .into_iter()
+                .find(|(_, n)| n.role() == role && find(n))
+                .and_then(|(_, n)| n.bounds())
         };
         let font_set = crate::FontConfig::default().to_cpui_font_set();
         let theme = SegalTheme::dark_studio();
@@ -1033,12 +985,21 @@ mod tests {
 
             // The sentence is on screen under the name; the details are not.
             let name = bounds(&ctx, Role::Label, &|n| n.value() == Some(NAME)).expect("the name");
-            let sentence = bounds(&ctx, Role::Label, &|n| n.value() == Some(LEAD)).expect("the sentence stays on screen");
+            let sentence =
+                bounds(&ctx, Role::Label, &|n| n.value() == Some(LEAD)).expect("the sentence stays on screen");
             assert!(sentence.y0 >= name.y1 - 0.5, "{width}: the sentence is under the name: {sentence:?} {name:?}");
-            assert!(bounds(&ctx, Role::Label, &|n| n.value() == Some(DETAILS)).is_none(), "{width}: the details are a hint");
+            assert!(
+                bounds(&ctx, Role::Label, &|n| n.value() == Some(DETAILS)).is_none(),
+                "{width}: the details are a hint"
+            );
             // The switch alone tells them, after the sentence: the mark is not read.
             let tree = ctx.accessibility();
-            let told: Vec<(Role, Option<&str>)> = tree.nodes.iter().filter(|(_, n)| n.description().is_some_and(|d| d.contains(DETAILS))).map(|(_, n)| (n.role(), n.description())).collect();
+            let told: Vec<(Role, Option<&str>)> = tree
+                .nodes
+                .iter()
+                .filter(|(_, n)| n.description().is_some_and(|d| d.contains(DETAILS)))
+                .map(|(_, n)| (n.role(), n.description()))
+                .collect();
             let described = lead_description(LEAD, DETAILS);
             assert_eq!(told, [(Role::Switch, Some(described.as_str()))], "{width}");
             assert!(tree.nodes.iter().all(|(_, n)| n.role() != Role::Note), "{width}: the mark is not read");
@@ -1048,7 +1009,8 @@ mod tests {
             ctx.input.push_key(Key::Tab);
             frames(&mut ctx, &mut target, &mut app, 2);
             let tree = ctx.accessibility();
-            let (_, tip) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Tooltip).expect("the bubble opens with the keyboard");
+            let (_, tip) =
+                tree.nodes.iter().find(|(_, n)| n.role() == Role::Tooltip).expect("the bubble opens with the keyboard");
             assert_eq!(tip.value(), Some(DETAILS), "{width}");
             let bubble = tip.bounds().expect("the bubble's bounds");
             let switch = bounds(&ctx, Role::Switch, &|n| n.label() == Some(NAME)).expect("the switch");
@@ -1073,12 +1035,21 @@ mod tests {
             ctx.input.released = false;
             frames(&mut ctx, &mut target, &mut app, 60);
             assert!(ctx.accessibility().nodes.iter().all(|(_, n)| n.role() != Role::Tooltip), "{width}: closed");
-            ctx.input.pointer = Some((((sentence.x0 + sentence.x1) / 2.0) as f32, ((sentence.y0 + sentence.y1) / 2.0) as f32));
+            ctx.input.pointer =
+                Some((((sentence.x0 + sentence.x1) / 2.0) as f32, ((sentence.y0 + sentence.y1) / 2.0) as f32));
             frames(&mut ctx, &mut target, &mut app, 20);
             let tree = ctx.accessibility();
-            let (_, tip) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Tooltip).expect("the pointer on the sentence opens the bubble");
+            let (_, tip) = tree
+                .nodes
+                .iter()
+                .find(|(_, n)| n.role() == Role::Tooltip)
+                .expect("the pointer on the sentence opens the bubble");
             let words = tip.value().map(str::to_owned).or_else(|| {
-                tree.nodes.iter().filter(|(id, _)| tip.children().contains(id)).find_map(|(_, n)| n.value()).map(str::to_owned)
+                tree.nodes
+                    .iter()
+                    .filter(|(id, _)| tip.children().contains(id))
+                    .find_map(|(_, n)| n.value())
+                    .map(str::to_owned)
             });
             assert_eq!(words.as_deref(), Some(DETAILS), "{width}");
             assert!(tip.bounds().expect("bounds").y0 >= sentence.y1 - 0.5, "{width}: under the sentence");
@@ -1093,7 +1064,8 @@ mod tests {
 
         const WITH_DESCRIPTION: &str = "再送信ボタンを表示";
         const PLAIN: &str = "常に手前に表示";
-        const PLAIN_LONG: &str = "送信後にメッセージ欄をクリア（とても長い項目名でも切れずに折り返して全部が読めること）";
+        const PLAIN_LONG: &str =
+            "送信後にメッセージ欄をクリア（とても長い項目名でも切れずに折り返して全部が読めること）";
 
         struct RowsHarness {
             theme: SegalTheme,
@@ -1151,8 +1123,7 @@ mod tests {
                 };
                 let snap = target.snapshot();
                 let s = theme.palette.surface;
-                let surface =
-                    [(s.r * 255.0).round() as u8, (s.g * 255.0).round() as u8, (s.b * 255.0).round() as u8];
+                let surface = [(s.r * 255.0).round() as u8, (s.g * 255.0).round() as u8, (s.b * 255.0).round() as u8];
                 // Whether anything but the group's ground is drawn in the rectangle (logical px).
                 let inked = |x0: f64, y0: f64, x1: f64, y1: f64| -> bool {
                     let px = |v: f64| (v * f64::from(dpi)).round().max(0.0) as u32;
@@ -1227,19 +1198,10 @@ mod tests {
                     setting_group(ui, &self.theme, "翻訳・日本語入力（IME・演算デバイス）", |ui| {
                         self.row_available = ui.available_width();
                         let (_, r) = ui.column().w_fill().children_with_response(|ui| {
-                            setting_row(
-                                ui,
-                                &self.theme,
-                                self.label,
-                                Some(self.description),
-                                |ui| {
-                                    let resp = ui
-                                        .select(&mut self.selected, &self.options)
-                                        .w_fill()
-                                        .response();
-                                    self.control_rect = resp.rect();
-                                },
-                            );
+                            setting_row(ui, &self.theme, self.label, Some(self.description), |ui| {
+                                let resp = ui.select(&mut self.selected, &self.options).w_fill().response();
+                                self.control_rect = resp.rect();
+                            });
                         });
                         self.row_rect = r.rect();
                     });
@@ -1265,16 +1227,10 @@ mod tests {
         for &(label, desc, expect_wrap_in_two_col) in &cases {
             for &scale in &[100_i64, 125, 150] {
                 let theme = SegalTheme::dark_studio().with_ui_scaling(scale);
-                for &(width, dpi) in &[
-                    (480.0_f32, 1.0_f32),
-                    (699.0, 1.0),
-                    (760.0, 1.0),
-                    (860.0, 1.25),
-                    (1077.0, 1.0),
-                    (1440.0, 1.0),
-                ] {
-                    let mut target =
-                        Offscreen::with_fonts(width, 400.0, dpi, &font_set).expect("offscreen");
+                for &(width, dpi) in
+                    &[(480.0_f32, 1.0_f32), (699.0, 1.0), (760.0, 1.0), (860.0, 1.25), (1077.0, 1.0), (1440.0, 1.0)]
+                {
+                    let mut target = Offscreen::with_fonts(width, 400.0, dpi, &font_set).expect("offscreen");
                     let mut ctx = Context::new(theme.to_cpui_theme());
                     let mut app = ComputeDeviceRowHarness {
                         theme,
@@ -1329,8 +1285,7 @@ mod tests {
                                 );
                             }
 
-                            let expected_control_x =
-                                app.row_rect.x + label_w + theme.spacing.medium;
+                            let expected_control_x = app.row_rect.x + label_w + theme.spacing.medium;
                             assert!(
                                 app.control_rect.x + 0.5 >= expected_control_x,
                                 "control overlapped label gap at width={width} dpi={dpi} scale={scale}: control_x={}, expected>={expected_control_x}",
@@ -1345,17 +1300,12 @@ mod tests {
                             // column and the ComboBox must stay pure surface color (no glyph bleed).
                             let snap = target.snapshot();
                             let s = theme.palette.surface;
-                            let surface = [
-                                (s.r * 255.0).round() as u8,
-                                (s.g * 255.0).round() as u8,
-                                (s.b * 255.0).round() as u8,
-                            ];
+                            let surface =
+                                [(s.r * 255.0).round() as u8, (s.g * 255.0).round() as u8, (s.b * 255.0).round() as u8];
                             let gap_x0 = ((app.row_rect.x + label_w + 2.0) * dpi).ceil() as u32;
                             let gap_x1 = ((app.control_rect.x - 2.0) * dpi).floor() as u32;
                             let y0 = (app.row_rect.y * dpi).ceil() as u32;
-                            let y1 = ((app.row_rect.y + app.row_rect.h) * dpi)
-                                .floor()
-                                .min(snap.height as f32) as u32;
+                            let y1 = ((app.row_rect.y + app.row_rect.h) * dpi).floor().min(snap.height as f32) as u32;
                             assert!(
                                 gap_x1 > gap_x0,
                                 "expected positive gap strip at width={width} dpi={dpi} scale={scale}"
@@ -1366,10 +1316,8 @@ mod tests {
                                     let r = ((argb >> 16) & 0xff) as u8;
                                     let g = ((argb >> 8) & 0xff) as u8;
                                     let b = (argb & 0xff) as u8;
-                                    let diff = r
-                                        .abs_diff(surface[0])
-                                        .max(g.abs_diff(surface[1]))
-                                        .max(b.abs_diff(surface[2]));
+                                    let diff =
+                                        r.abs_diff(surface[0]).max(g.abs_diff(surface[1])).max(b.abs_diff(surface[2]));
                                     assert!(
                                         diff <= 2,
                                         "glyph bled into gap at ({x},{y}) for width={width} dpi={dpi} scale={scale}: rgb=({r},{g},{b}) vs surface={surface:?}"
