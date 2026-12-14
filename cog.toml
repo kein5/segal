@@ -1,0 +1,7 @@
+# Cocogitto 7.0.0 defaults to feat, fix, docs, test, refactor, perf, build, ci, chore, style and revert.
+ignore_merge_commits = true
+
+[git_hooks.commit-msg]
+script = '''#!/bin/sh
+exec cog verify --file "$1"
+'''
