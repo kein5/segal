@@ -311,6 +311,34 @@ impl SegalPalette {
     }
 }
 
+/// Semantic tone for [`crate::status_readout`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadoutTone {
+    Info,
+    Active,
+    Warning,
+    Failed,
+}
+
+/// The colors drawn together on a status card or its matching badge.
+pub(crate) struct ReadoutColors {
+    pub rule: Color,
+    pub text: Color,
+    pub background: Color,
+}
+
+impl ReadoutTone {
+    pub(crate) fn colors(self, p: &SegalPalette) -> ReadoutColors {
+        let (rule, text, tint) = match self {
+            Self::Info => (p.readout_rule, p.secondary_text, None),
+            Self::Active => (p.state_active, p.state_active, Some(p.highlight_tint)),
+            Self::Warning => (p.state_warning, p.state_warning, Some(p.warning_tint)),
+            Self::Failed => (p.state_failed, p.state_failed, Some(p.failed_tint)),
+        };
+        ReadoutColors { rule, text, background: tint.map_or(p.surface, |tint| tint_over(tint, p.surface)) }
+    }
+}
+
 /// Spacing scale in logical pixels (`DESIGN.md` front matter).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalSpacing {

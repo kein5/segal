@@ -284,6 +284,27 @@ fn every_scale_has_ten_steps_from_light_to_dark() {
     assert_eq!(Step::ALL.map(Step::number), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 }
 
+/// Rules 4 and 6: the steps in the README stay the same all the way to CPUI.
+#[test]
+fn the_documented_roles_keep_their_steps_in_every_theme() {
+    use Step::*;
+    let mut found = Findings::default();
+    for case in cases() {
+        let (p, t) = (case.theme.palette, case.theme.to_cpui_theme());
+        for (name, role, projected, step) in [
+            ("primary", p.primary, t.accent, p.brand.get(S500)),
+            ("primary_hover", p.primary_hover, t.accent_hover, p.brand.get(S400)),
+            ("primary_active", p.primary_active, t.accent_active, p.brand.get(S600)),
+            ("canvas", p.canvas, t.background, p.neutral.get(S700)),
+            ("surface", p.surface, t.surface, p.neutral.get(S600)),
+            ("text", p.text, t.foreground, p.neutral.get(S50)),
+        ] {
+            found.expect(role == step && projected == role, || format!("{}: {name} changed step", case.name));
+        }
+    }
+    found.assert_none();
+}
+
 /// Rule 3: no color is made on the spot. Every role is a step of a scale, drawn whole or at a
 /// fixed alpha, or a color that keeps its meaning in every theme.
 #[test]
@@ -518,12 +539,10 @@ fn text_reaches_4_5_on_every_ground_it_stands_on() {
             found.reaches(name, &format!("text on {what}"), (p.text, ground), 4.5);
             found.reaches(name, &format!("secondary text on {what}"), (p.secondary_text, ground), 4.5);
         }
-        for (what, ink, tint) in [
-            ("active", p.state_active, p.highlight_tint),
-            ("warning", p.state_warning, p.warning_tint),
-            ("failed", p.state_failed, p.failed_tint),
-        ] {
-            found.reaches(name, &format!("a {what} readout on its tint"), (ink, tint_over(tint, p.surface)), 4.5);
+        for tone in [ReadoutTone::Info, ReadoutTone::Active, ReadoutTone::Warning, ReadoutTone::Failed] {
+            let colors = tone.colors(&p);
+            found.reaches(name, &format!("{tone:?} readout text"), (colors.text, colors.background), 4.5);
+            found.reaches(name, &format!("{tone:?} readout rule"), (colors.rule, colors.background), 3.0);
         }
         let danger = danger_theme(&t, &case.theme);
         let danger_pressed = danger.muted.mix(danger.foreground, OUTLINE_PRESS);

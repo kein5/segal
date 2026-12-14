@@ -9,7 +9,8 @@
 use cpui::accesskit::Role;
 use cpui::{Align, Color, Font, FontWeight, IconName, Place, Rect, Response, Side, Ui, Widget};
 
-use crate::tokens::{SegalTheme, tint_over};
+pub use crate::tokens::ReadoutTone;
+use crate::tokens::SegalTheme;
 
 /// Width threshold (logical px) below which [`setting_row`] stacks the control beneath its label
 /// (`DESIGN.md`: "Field labels stack below 700px").
@@ -61,15 +62,6 @@ fn two_column_label_width(available_width: f32, theme: &SegalTheme) -> Option<f3
             .clamp(min_label, max_for_row)
             .round(),
     )
-}
-
-/// Semantic tone for [`status_readout`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReadoutTone {
-    Info,
-    Active,
-    Warning,
-    Failed,
 }
 
 /// Shows a tooltip bubble anchored to `anchor` when triggered by keyboard focus.
@@ -598,20 +590,21 @@ fn row_label(
 /// the control itself. `description` is the row's description, which the button carries as the
 /// row's other controls do ([`RowDescription`]); `None` outside a row.
 pub fn restart_offer(ui: &mut Ui<'_>, theme: &SegalTheme, badge: &str, button: &str, description: Option<&str>) -> Response {
+    let warning = ReadoutTone::Warning.colors(&theme.palette);
     let mut response = None;
     ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
         ui.row()
             .px(theme.spacing.small)
             .py(2.0)
-            .bg(tint_over(theme.palette.warning_tint, theme.palette.surface))
-            .border(1.0, theme.palette.state_warning)
+            .bg(warning.background)
+            .border(1.0, warning.rule)
             .rounded(theme.radii.control)
             .children(|ui| {
                 // Words, not only a color: the amber repeats what the badge says.
                 ui.text(badge)
                     .text_size(theme.typography.description)
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(theme.palette.state_warning);
+                    .text_color(warning.text);
             });
         response = Some(ui.button(button).small().row_description(description).response());
     });
@@ -621,19 +614,10 @@ pub fn restart_offer(ui: &mut Ui<'_>, theme: &SegalTheme, badge: &str, button: &
 /// Environment/status readout modeled after `DESIGN.md`'s `env-readout` (surface card with a
 /// 3 px colored accent bar on the left).
 pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, text: &str) {
-    // The readout is the surface, tinted in the tone's color where the tone is a state.
-    let p = theme.palette;
-    let (rule_color, text_color, tint) = match tone {
-        ReadoutTone::Info => (p.readout_rule, p.secondary_text, None),
-        ReadoutTone::Active => (p.state_active, p.state_active, Some(p.highlight_tint)),
-        ReadoutTone::Warning => (p.state_warning, p.state_warning, Some(p.warning_tint)),
-        ReadoutTone::Failed => (p.state_failed, p.state_failed, Some(p.failed_tint)),
-    };
-    let bg_color = tint.map_or(p.surface, |tint| tint_over(tint, p.surface));
-
+    let colors = tone.colors(&theme.palette);
     ui.row()
         .w_fill()
-        .bg(bg_color)
+        .bg(colors.background)
         .border(1.0, theme.palette.border)
         .rounded(theme.radii.control)
         .items_stretch()
@@ -641,7 +625,7 @@ pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, te
             // 3 px vertical rule on the left edge (DESIGN.md: env-readout borderLeft).
             ui.column()
                 .w(3.0)
-                .bg(rule_color)
+                .bg(colors.rule)
                 .rounded(theme.radii.hairline);
             ui.row()
                 .w_fill()
@@ -652,7 +636,7 @@ pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, te
                     ui.text(text).aria_role(Role::Status).aria_label(text)
                         .text_size(theme.typography.readout)
                         .font_weight(FontWeight::MEDIUM)
-                        .text_color(text_color);
+                        .text_color(colors.text);
                 });
         });
 }
