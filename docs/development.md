@@ -28,7 +28,7 @@ Use the `create-verification-skill` approach to write each acceptance criterion 
 
 For example, enable reduced motion on the default theme and resolve `OpenDialog`. Expect one 120 ms fade from opacity 0 to 1, with scale fixed at 1 and no horizontal movement. Run the existing check with `cargo test --locked one_switch_removes_all_travel_and_repetition` and confirm the test actually ran.
 
-Run `cargo test --locked` for the full suite. [CI](../.github/workflows/test.yml) runs it on Ubuntu and Windows for PRs targeting `main`. For theme calculation changes, refresh the [ASTAROT reference data](../README.md#tests) before testing.
+[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` on Ubuntu and Windows for PRs targeting `main`. On Ubuntu, `cargo deny --locked check` (cargo-deny 0.20.2) checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, refresh the [ASTAROT reference data](../README.md#tests) before testing.
 
 Use `maintain-verification-skill` when behavior or test names change. Update the expected result, test and reproduction steps together, then rerun the check.
 
