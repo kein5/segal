@@ -1,0 +1,37 @@
+# Developing SEGAL
+
+Start with the [SEGAL design rules](../README.md) and the decisions in the relevant design document, including §8 where applicable. If the Rust implementation differs, follow the current code and flag the discrepancy in the PR. Keep any proposal to change an existing decision explicit.
+
+## 1. Confirm the requirement
+
+Use `interrogate` to surface assumptions about callers, states and edge cases. Use `in-your-own-words` to restate the expected behavior and what stays unchanged. For example, when a dialog opens with reduced motion enabled, should it still fade in? Does the change affect existing CPUI widgets too?
+
+## 2. Choose a design
+
+Use `architect` to decide where the behavior belongs. For a large or disputed decision, use `arena` to compare independent proposals against the same constraints. Use `sharpen` to make a vague premise testable and `reframe` to revisit the problem if the premise fails.
+
+For motion, [the preset](../src/motion.rs) defines one cycle. The screen owns time and redraws. A change to the fade duration belongs in the preset or its tokens. A change to when the screen stops requesting frames belongs in the caller.
+
+## 3. Check the impact before editing
+
+Use `how` to trace current behavior and `why` to recover earlier decisions. Use `blast-radius` to list affected callers, shared defaults and failure cases. Pair each risk with a check. For example, changing the fast token affects several fades. Check all presets with both default and custom timings.
+
+## 4. Build small PRs
+
+Start independent work from `main`. When changes depend on one another, put the shared foundation first and base each dependent PR on its prerequisite. Link the prerequisite and describe only the new change in each PR.
+
+Record the decision, the reason, alternatives considered, affected behavior and verification results in the PR body. Use `unslop` to remove vague claims and point reviewers to the code or test that supports each conclusion.
+
+## 5. Verify and maintain the checks
+
+Use the `create-verification-skill` approach to write each acceptance criterion as a starting state, an action and an observable result. Include a repeatable way to check it.
+
+For example, enable reduced motion on the default theme and resolve `OpenDialog`. Expect one 120 ms fade from opacity 0 to 1, with scale fixed at 1 and no horizontal movement. Run the existing check with `cargo test --locked one_switch_removes_all_travel_and_repetition` and confirm the test actually ran.
+
+Run `cargo test --locked` for the full suite. [CI](../.github/workflows/test.yml) runs it on Ubuntu and Windows for PRs targeting `main`. For theme calculation changes, refresh the [ASTAROT reference data](../README.md#tests) before testing.
+
+Use `maintain-verification-skill` when behavior or test names change. Update the expected result, test and reproduction steps together, then rerun the check.
+
+## Skill sources
+
+The two skill directories, `.agents/skills/` and `.claude/skills/`, contain the same selection from [backnotprop/pstack](https://github.com/backnotprop/pstack/tree/94ebba6275c36a116d99b2057deb94ae8123bcd4/skills) under its [MIT license](pstack-LICENSE). When updating, copy the same directories from one revision into both locations and update the revision link.
