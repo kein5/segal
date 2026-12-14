@@ -1,63 +1,63 @@
 # SEGAL
 
-SEGAL は **ASTAROT のデザインシステム**です。アプリ全体で共有する規則と部品をまとめています。画面の配色や文字、余白に加えてボタンを押したときの変化や設定画面のレイアウトも定めています。
+SEGAL is **ASTAROT's design system**. It brings together the rules and components shared across the whole app. It defines not only the colors, typography, and spacing of screens, but also how buttons change when pressed and how settings screens are laid out.
 
-ネイティブ UI 向けの [segal-cpui](src/lib.rs) はこのリポジトリで開発します。ASTAROT の React 版は引き続き [packages/segal](https://github.com/kein5/astarot/tree/main/packages/segal) にあります。
+The [segal-cpui](src/lib.rs) library for native UI is developed in this repository. The React version for ASTAROT remains in [packages/segal](https://github.com/kein5/astarot/tree/main/packages/segal).
 
-## 色の体系
+## Color system
 
-既定テーマ **Dark Studio** ではアクセント色の Lilac（`#a47af5`）から **Brand** の階調を作ります。**Neutral** の階調はベース色の Dark Plum（`#261633`）から作ります。色見本で白い枠が付いているのがそれぞれの基準色です。
+In the default theme, **Dark Studio**, the **Brand** scale is derived from the accent color Lilac (`#a47af5`). The **Neutral** scale is derived from the base color Dark Plum (`#261633`). In the swatches, the base color of each scale is the one marked with a white outline.
 
-![Dark Studio の色見本。上段は Brand、下段は Neutral。左の 50 から右の 900 へ、各 10 段階で暗くなる。](assets/dark-studio.svg)
+![Dark Studio color swatches. The top row is Brand and the bottom row is Neutral. The shades darken across 10 steps, from 50 on the left to 900 on the right.](assets/dark-studio.svg)
 
-部品の色は役割名で指定します。たとえば主ボタンはポインターを重ねると通常より一段明るくなり、押している間は通常より一段暗くなります。テーマを変えても各状態に使う段は同じです。
+Component colors are specified by role name. For example, a primary button becomes one step lighter than normal when the pointer hovers over it, and one step darker while it is pressed. The steps used for each state stay the same even when the theme changes.
 
-| 用途 | SEGAL の役割 | 階調 | Dark Studio |
+| Usage | SEGAL role | Step | Dark Studio |
 | --- | --- | --- | --- |
-| 主ボタンの通常時 | `primary` | Brand 500 | `#a47af5` |
-| ポインターを重ねたとき | `primary_hover` | Brand 400 | `#b797f8` |
-| 押している間 | `primary_active` | Brand 600 | `#9a70ea` |
-| ウィンドウの背景 | `canvas` | Neutral 700 | `#261633` |
-| 入力欄やメニューの背景 | `surface` | Neutral 600 | `#332341` |
-| 本文 | `text` | Neutral 50 | `#fafafc` |
+| Primary button, normal | `primary` | Brand 500 | `#a47af5` |
+| On hover | `primary_hover` | Brand 400 | `#b797f8` |
+| While pressed | `primary_active` | Brand 600 | `#9a70ea` |
+| Window background | `canvas` | Neutral 700 | `#261633` |
+| Background of input fields and menus | `surface` | Neutral 600 | `#332341` |
+| Body text | `text` | Neutral 50 | `#fafafc` |
 
-警告・失敗・成功の表示や話者の識別には専用の色を使います。テーマを変えても色の意味は変わりません。たとえば警告は `#d4a162`、失敗は `#e4938e` です。
+Dedicated colors are used for warnings, errors, success, and speaker identification. Changing the theme does not change what the colors mean. For example, warnings use `#d4a162` and errors use `#e4938e`.
 
-## 配色の10の規則
+## Ten rules for color
 
-1. **ブランド色は1色。** 1つのアクセント色から Brand の階調を作ります。
-2. **配分の目安は 60-30-10。** 画面の大半を占めるのは背景とレール、入力欄などの面と境界です。アクセントは10%以内に抑えます。
-3. **階調は各10段階。** 50 から 900 までの段を使います。部品ごとに新しい色は作りません。
-4. **名前は役割で付ける。** 背景には `canvas`、キーボードのフォーカスには `focus` を使います。
-5. **クリックできることを示す色は1色。** 主な操作の塗りにはアクセント色を使います。削除などの操作は赤い文字で区別します。
-6. **すべての状態を設計する。** 通常・ホバー・押下・選択・フォーカス・無効の各状態で部品がどう見えるかを決めます。
-7. **ダークモードは単純に反転しない。** 手前の層ほど明るくします。暗い方からレール、背景、入力欄、選択中のタブの順です。
-8. **本文のコントラスト比は 4.5:1 以上。** 色を敷いた状態表示やボタンの文字も実際の背景との組み合わせで確かめます。
-9. **色だけで伝えない。** 通知にはアイコンを添えます。スイッチはつまみの位置でもオンとオフを示します。
-10. **グレーと影にもブランドの色味を含める。** Neutral にはベース色の色相を取り入れます。影には Neutral 900 を不透明度60%で使います。
+1. **One brand color.** The Brand scale is derived from a single accent color.
+2. **Aim for a 60-30-10 distribution.** Most of the screen is taken up by the background and rails, and by surfaces and borders such as input fields. Keep the accent to no more than 10%.
+3. **Each scale has 10 steps.** Use the steps from 50 to 900. Do not create new colors for individual components.
+4. **Name colors by role.** Use `canvas` for backgrounds and `focus` for keyboard focus.
+5. **One color signals what can be clicked.** Use the accent color for the fill of primary actions. Distinguish actions such as deletion with red text.
+6. **Design every state.** Decide how each component looks in each state: normal, hover, pressed, selected, focused, and disabled.
+7. **Do not simply invert for dark mode.** Make layers closer to the front lighter. From darkest to lightest: rails, background, input fields, and the selected tab.
+8. **Body text contrast ratio of at least 4.5:1.** Also check text on colored status indicators and buttons against their actual backgrounds.
+9. **Do not convey meaning by color alone.** Add icons to notifications. Switches also indicate on and off by the position of the knob.
+10. **Give grays and shadows a hint of the brand color too.** Neutral incorporates the hue of the base color. Shadows use Neutral 900 at 60% opacity.
 
-## CPUI 版の構成
+## Structure of the CPUI version
 
-ボタンや入力欄、スイッチなどは CPUI 標準の部品です。SEGAL は `SegalTheme::to_cpui_theme` で各役割を CPUI のテーマに割り当てます。必要に応じて部品ごとに調整します。
+Buttons, input fields, switches, and the like are standard CPUI components. SEGAL maps each role to a CPUI theme with `SegalTheme::to_cpui_theme`, adjusting individual components as needed.
 
-| 構成要素 | 主な役割 |
+| Component | Main role |
 | --- | --- |
-| デザイントークンとテーマ | 配色、文字サイズ、余白、角丸、動きを定義。6つのプリセットと、ベース色とアクセント色を指定するカスタムテーマに対応 |
-| フォント | 同梱の Noto Sans JP や利用者が選んだフォントを優先し、日本語の字形を表示 |
-| レイアウト | 設定グループ、幅が狭いと縦に並ぶ設定行、状態表示、再起動の案内を提供 |
-| 操作部品と通知 | サイドバー、ダイアログ、進捗バー、通知などの色や寸法を調整 |
-| ウィンドウ枠 | タイトルバー、枠線、最小化・最大化・閉じるボタンを描画 |
+| Design tokens and themes | Define colors, font sizes, spacing, corner radii, and motion. Support six presets plus custom themes that specify a base color and an accent color |
+| Fonts | Prioritize the bundled Noto Sans JP and fonts chosen by the user, and render Japanese glyphs |
+| Layout | Provide settings groups, settings rows that stack vertically when the width is narrow, status displays, and restart prompts |
+| Interactive components and notifications | Adjust the colors and dimensions of sidebars, dialogs, progress bars, notifications, and more |
+| Window frame | Draw the title bar, borders, and the minimize, maximize, and close buttons |
 
-## テスト
+## Tests
 
-`cargo test --locked` で配色規則と部品の描画や操作を検査できます。CPUI は 0.2.0 に固定しています。
+You can check the color rules and the rendering and behavior of components with `cargo test --locked`. CPUI is pinned to 0.2.0.
 
-[テーマの照合データ](tests/data/theme_tokens.txt) は ASTAROT の [themes.test.ts](https://github.com/kein5/astarot/blob/main/src-ui/logics/theme/themes.test.ts) で生成します。テーマの計算方法を変えるときは、生成したファイルをここにもコピーしてテストしてください。ソース内の `DESIGN.md` や `src-ui/` などのパスは ASTAROT を基準にしています。
+The [theme reference data](tests/data/theme_tokens.txt) is generated by ASTAROT's [themes.test.ts](https://github.com/kein5/astarot/blob/main/src-ui/logics/theme/themes.test.ts). When you change how themes are calculated, copy the generated file here as well and run the tests. Paths in the source such as `DESIGN.md` and `src-ui/` are relative to ASTAROT.
 
-## ASTAROT 内の資料
+## Documentation in ASTAROT
 
-[テーマと配色規則](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [部品一覧と実装状況](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md)
+[Theme and color rules](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [Component list and implementation status](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md)
 
-## ライセンス
+## License
 
-このリポジトリには [MIT ライセンス](LICENSE) が適用されます。
+This repository is under the [MIT License](LICENSE).
