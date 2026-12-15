@@ -399,34 +399,28 @@ mod tests {
     }
 
     #[test]
-    fn discover_bundled_in_finds_packaged_font_or_falls_back_to_os() {
-        let empty = std::env::temp_dir().join("segal-cpui-no-bundled-font-dir");
-        let _ = std::fs::remove_dir_all(&empty);
-        assert_eq!(FontStrategy::discover_bundled_in(&[empty.as_path()]), FontStrategy::OsJapanese);
+    fn discover_bundled_in_prefers_fonts_then_internal_then_os() {
+        use std::fs;
 
-        let root = std::env::temp_dir().join(format!("segal-cpui-bundled-font-test-{}", std::process::id()));
-        let fonts_dir = root.join("fonts");
-        std::fs::create_dir_all(&fonts_dir).expect("create fonts dir");
-        let bundled = fonts_dir.join("NotoSansJP[wght].ttf");
-        std::fs::write(&bundled, b"dummy").expect("write dummy font");
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("segal-cpui-fonts-{}-{stamp}", std::process::id()));
+        // Never reuse or clean up a directory that this test did not create.
+        fs::create_dir(&root).expect("create a fresh font test directory");
+        assert_eq!(FontStrategy::discover_bundled_in(&[&root.join("missing")]), FontStrategy::OsJapanese);
+        let discover = || FontStrategy::discover_bundled_in(&[&root]);
+        assert_eq!(discover(), FontStrategy::OsJapanese);
 
-        let strategy = FontStrategy::discover_bundled_in(&[root.as_path()]);
-        assert_eq!(strategy, FontStrategy::FontFile { path: bundled, fallback_os: true });
+        let internal = root.join("_internal").join("fonts");
+        fs::create_dir_all(&internal).unwrap();
+        let fallback = internal.join("NotoSansJP[wght].ttf");
+        fs::write(&fallback, b"dummy").unwrap();
+        assert_eq!(discover().font_file_path(), Some(fallback.as_path()));
 
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn discover_bundled_in_finds_packaged_font_inside_internal_folder() {
-        let root = std::env::temp_dir().join(format!("segal-cpui-internal-font-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let fonts_dir = root.join("_internal").join("fonts");
-        std::fs::create_dir_all(&fonts_dir).expect("create _internal/fonts");
-        let bundled = fonts_dir.join("NotoSansJP[wght].ttf");
-        std::fs::write(&bundled, b"dummy").expect("write dummy font");
-
-        let strategy = FontStrategy::discover_bundled_in(&[root.as_path()]);
-        assert_eq!(strategy.font_file_path(), Some(bundled.as_path()));
-        let _ = std::fs::remove_dir_all(&root);
+        let fonts = root.join("fonts");
+        fs::create_dir(&fonts).unwrap();
+        let bundled = fonts.join("NotoSansJP[wght].ttf");
+        fs::write(&bundled, b"dummy").unwrap();
+        assert_eq!(discover(), FontStrategy::FontFile { path: bundled, fallback_os: true });
+        fs::remove_dir_all(root).unwrap();
     }
 }
