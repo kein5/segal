@@ -79,3 +79,5 @@ Use `maintain-verification-skill` when behavior or test names change. Update the
 ## Skill sources
 
 The shared [skills directory](../skills/) contains a selection from [backnotprop/pstack](https://github.com/backnotprop/pstack/tree/94ebba6275c36a116d99b2057deb94ae8123bcd4/skills) under its [MIT license](pstack-LICENSE). Both `.agents/skills` and `.claude/skills` are relative symlinks to `../skills`. When updating, copy the selected directories from one revision into `skills/` once and update the revision link.
+
+The selection also includes [`poteto-mode`](../skills/poteto-mode/SKILL.md) and its [helper scripts](../skills/poteto-mode/scripts/).
