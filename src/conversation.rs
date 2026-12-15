@@ -1,0 +1,281 @@
+//! Conversation controls. The caller owns shortcuts, recording, transcript order and placement.
+//! Use the Segal theme on the surrounding CPUI context, as for the other widgets.
+
+use cpui::{Font, IconName, Response, Style, Theme, Ui};
+
+use crate::{SegalTheme, group, separator};
+
+// Logical px at 100%. These measurements belong only to the search composition.
+const COMPACT_SEARCH_WIDTH: f32 = 240.0;
+const KEY_INSET: f32 = 7.0;
+
+/// The actual binding supplied by the host, for example "Ctrl K" or "⌘K".
+pub fn shortcut_hint(ui: &mut Ui<'_>, theme: &SegalTheme, binding: &str) {
+    let scale = crate::widgets::scale(theme);
+    ui.row().px(KEY_INSET * scale).py(2.0 * scale).rounded(theme.radii.small).bg(theme.palette.surface).children(
+        |ui| {
+            ui.text(binding).text_size(theme.typography.description).text_color(theme.palette.secondary_text);
+        },
+    );
+}
+
+/// A single-line search in the available column. The hint yields space to the editor first.
+/// The returned input response supports focus requests and change detection. The host handles IME
+/// and shortcut policy through CPUI, so displaying a binding never registers it.
+pub fn search_field(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    query: &mut String,
+    label: &str,
+    binding: Option<&str>,
+) -> Response {
+    let t = ui.theme();
+    let scale = crate::widgets::scale(theme);
+    let width = ui.available_width();
+    let hint = binding.filter(|key| {
+        // Keep the compact search width for editing, plus the key's inset and gap.
+        let text = ui.font_system().measure(Font::ui(theme.typography.description), key).ceil();
+        !key.is_empty() && width >= (COMPACT_SEARCH_WIDTH + 2.0 * KEY_INSET) * scale + theme.spacing.small + text
+    });
+    let style = Style::row()
+        .w_fill()
+        .h(t.control_height)
+        .items_center()
+        .pl(13.0 * scale)
+        .pr(7.0 * scale)
+        .gap(theme.spacing.small)
+        .rounded(theme.radii.control)
+        .border(1, theme.palette.field_border)
+        .bg(theme.palette.surface);
+    let (input, frame) = ui.container(style).focus_within(|s| s.ring(3, t.ring)).children_with_response(|ui| {
+        let input = ui
+            .text_input(query)
+            .unframed()
+            .icon(IconName::Search)
+            .w_fill()
+            .aria_label(label)
+            .placeholder(label)
+            .response();
+        if let Some(key) = hint {
+            shortcut_hint(ui, theme, key);
+        }
+        input
+    });
+    if frame.clicked() {
+        ui.focus(&input);
+    }
+    input
+}
+
+/// Two named sets of adjacent controls. Use ghost buttons inside and place an optional
+/// [round_action] after the row. The caller chooses which operations fit in a narrow window.
+pub fn action_row<A, B>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    navigation: &str,
+    navigate: impl FnOnce(&mut Ui<'_>) -> A,
+    actions: &str,
+    act: impl FnOnce(&mut Ui<'_>) -> B,
+) -> (A, B) {
+    let style = Style::row().items_center().gap(0);
+    let joined = Theme { radius: 0.0, ..ui.theme() };
+    ui.row().items_center().gap(theme.spacing.xsmall).rounded(theme.radii.control).bg(theme.palette.surface).children(
+        |ui| {
+            ui.with_theme(joined, |ui| {
+                let first = group(ui, style, navigation, navigate);
+                ui.column().w(1).h(theme.spacing.large).children(|ui| {
+                    ui.with_theme(Theme { border: theme.palette.border, ..joined }, |ui| ui.vertical_separator());
+                });
+                let second = group(ui, style, actions, act);
+                (first, second)
+            })
+        },
+    )
+}
+
+/// Compact, icon-only primary action, for example to start or stop a conversation.
+/// CPUI uses `name` for the accessible name and tooltip. Only the icon appears inside the circle.
+/// For visible text, use a regular rounded button such as `ui.button("Start").primary()`.
+pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool) -> Response {
+    let t = ui.theme();
+    // Dimming the whole button would blend the glyph with an unknown background.
+    let mut scoped = Theme { radius: t.control_height / 2.0, ..t };
+    if disabled {
+        scoped.disabled_opacity = 1.0;
+        scoped.accent = t.secondary;
+        scoped.accent_hover = t.secondary;
+        scoped.accent_active = t.secondary;
+        scoped.accent_foreground = t.muted_foreground;
+    }
+    ui.with_theme(scoped, |ui| {
+        ui.button(name).primary().icon(icon).icon_only().tooltip(name).disabled(disabled).response()
+    })
+}
+
+/// A speaker and time on the canvas, then the original and any translations on one opaque card.
+/// Set the column width and alignment at the call site. Use the raised surface for the local speaker.
+pub fn message_bubble(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    speaker: &str,
+    time: &str,
+    original: &str,
+    translations: &[&str],
+    local: bool,
+) {
+    let p = theme.palette;
+    let s = theme.spacing;
+    let scale = crate::widgets::scale(theme);
+    ui.column().w_fill().gap(5.0 * scale).children(|ui| {
+        let width = ui.available_width();
+        let meta = Style::row().w_fill().gap(7.0 * scale).flex_wrap();
+        ui.container(meta).children(|ui| {
+            for text in [speaker, time] {
+                let size = theme.typography.description;
+                let natural = ui.font_system().measure(Font::ui(size), text).ceil();
+                ui.text(text).w(natural.min(width)).text_size(size).text_color(p.description_text);
+            }
+        });
+        ui.column()
+            .w_fill()
+            .px(s.medium)
+            .py(s.small + s.xsmall)
+            .gap(s.small)
+            .rounded(theme.radii.group)
+            .border(1, p.border)
+            .bg(if local { p.surface_elevated } else { p.surface })
+            .children(|ui| {
+                ui.text(original).w_fill().text_size(theme.typography.body_large).text_color(p.text);
+                let mut lines = translations.iter().filter(|line| !line.trim().is_empty()).peekable();
+                if lines.peek().is_some() {
+                    separator(ui, theme);
+                    for line in lines {
+                        ui.text(line).w_fill().text_size(theme.typography.readout).text_color(p.secondary_text);
+                    }
+                }
+            });
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cpui::{App, Context, Key, Offscreen, accesskit::Role};
+
+    const ORIGINAL: &str = "長い日本語の字幕を狭い表示でも最後まで読めるように折り返します。";
+    struct Scene {
+        theme: SegalTheme,
+        query: String,
+        translated: bool,
+        started: bool,
+    }
+
+    impl App for Scene {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            let theme = &self.theme;
+            ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
+                search_field(ui, theme, &mut self.query, "Search", Some("Ctrl K"));
+                ui.row().gap(theme.spacing.small).children(|ui| {
+                    action_row(
+                        ui,
+                        theme,
+                        "Move",
+                        |ui| ui.button("Prev").ghost().response(),
+                        "Edit",
+                        |ui| ui.button("Copy").ghost().response(),
+                    );
+                    if round_action(ui, IconName::Info, "Start", self.started).clicked() {
+                        self.started = true;
+                    }
+                });
+                let lines: &[&str] = if self.translated { &["First", "Second"] } else { &[" "] };
+                message_bubble(ui, theme, "話者", "12:34", ORIGINAL, lines, self.translated);
+            });
+        }
+    }
+
+    #[test]
+    fn only_the_regular_button_paints_its_name() {
+        struct Action(&'static str, bool);
+        impl App for Action {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                if self.1 {
+                    round_action(ui, IconName::Info, self.0, false);
+                } else {
+                    ui.button(self.0).primary();
+                }
+            }
+        }
+        let render = |name, round| {
+            let mut target = Offscreen::new(260., 60., 1.).unwrap();
+            let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
+            ctx.frame(&mut target, &mut Action(name, round));
+            assert!(ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Button && n.label() == Some(name)));
+            target.snapshot().pixels.clone()
+        };
+        assert!(render("Start", true) == render("Start conversation", true));
+        assert!(render("Start", false) != render("Start conversation", false));
+    }
+
+    #[test]
+    fn conversation_controls_fit_and_keep_their_keyboard_order() {
+        for (scale, width, hint, translated) in
+            [(40, 380., true, false), (100, 380., true, true), (100, 240., false, false), (200, 380., false, true)]
+        {
+            let theme = SegalTheme::dark_studio().with_ui_scaling(scale);
+            let mut app = Scene { theme, query: String::new(), translated, started: false };
+            let mut target = Offscreen::new(width, 900., 1.).unwrap();
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            ctx.set_window_focused(true);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            let named = |role, name| {
+                tree.nodes
+                    .iter()
+                    .find(|(_, n)| n.role() == role && n.label() == Some(name))
+                    .unwrap()
+                    .1
+                    .bounds()
+                    .unwrap()
+            };
+            let has = |value| tree.nodes.iter().any(|(_, n)| n.value() == Some(value));
+            assert_eq!(has("Ctrl K"), hint);
+            let input = named(Role::TextInput, "Search");
+            assert!(input.width() > 0.0);
+            let bounds = |text| tree.nodes.iter().find(|(_, n)| n.value() == Some(text)).unwrap().1.bounds().unwrap();
+            if hint {
+                assert!(input.x1 < bounds("Ctrl K").x0);
+            }
+            assert!(has(ORIGINAL) && has("話者") && has("12:34"));
+            assert_eq!(has("First"), translated);
+            assert_eq!(has("Second"), translated);
+            if translated {
+                assert_eq!(bounds("First").y0 - bounds(ORIGINAL).y1, 2.0 * theme.spacing.small as f64 + 1.0);
+                assert!(bounds("Second").y0 > bounds("First").y1);
+            }
+            assert!(named(Role::Group, "Move").x1 < named(Role::Group, "Edit").x0);
+            let button = named(Role::Button, "Start");
+            assert_eq!(button.width(), button.height());
+            assert_eq!(button.width(), theme.to_cpui_theme().control_height as f64);
+            for (_, node) in &tree.nodes {
+                if let Some(b) = node.bounds() {
+                    assert!(b.x1 <= width as f64 + 1., "{scale} {:?} {:?} {b:?}", node.role(), node.value());
+                }
+            }
+            ctx.input.keys.push(Key::Tab);
+            ctx.frame(&mut target, &mut app);
+            ctx.input.text.push_str("検索");
+            ctx.frame(&mut target, &mut app);
+            assert_eq!(app.query, "検索");
+            for key in [Key::Tab, Key::Tab, Key::Tab, Key::Enter] {
+                ctx.input.keys.push(key);
+                ctx.frame(&mut target, &mut app);
+            }
+            assert!(app.started);
+            ctx.frame(&mut target, &mut app);
+            assert!(ctx.accessibility().nodes.iter().any(|(_, n)| n.label() == Some("Start") && n.is_disabled()));
+        }
+    }
+}

@@ -606,6 +606,9 @@ fn text_reaches_4_5_on_every_ground_it_stands_on() {
         found.reaches(name, "text on warning", (t.warning_foreground, t.warning), 4.5);
         // The kit's own pairs: the sidebar, the dialog, the tinted readouts and the buttons that
         // remove something.
+        for (what, ground) in [("shortcut and translation", p.surface), ("raised translation", p.surface_elevated)] {
+            found.reaches(name, what, (p.secondary_text, ground), 4.5);
+        }
         for (what, ground) in [("the selected page", p.selected), ("the dialog", p.dialog)] {
             found.reaches(name, &format!("text on {what}"), (p.text, ground), 4.5);
             found.reaches(name, &format!("secondary text on {what}"), (p.secondary_text, ground), 4.5);

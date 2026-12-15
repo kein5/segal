@@ -20,6 +20,7 @@
 
 mod color;
 pub mod components;
+pub mod conversation;
 pub mod fonts;
 pub mod motion;
 #[cfg(test)]
@@ -33,6 +34,7 @@ pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
     setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, status_readout,
 };
+pub use conversation::{action_row, message_bubble, round_action, search_field, shortcut_hint};
 pub use fonts::{
     DEFAULT_LINUX_UI_FONTS, DEFAULT_MACOS_UI_FONTS, DEFAULT_MONO_FONTS, DEFAULT_WINDOWS_UI_FONTS, FontConfig,
     FontStrategy, PRESET_JAPANESE_FAMILIES, PackagedFont, chosen_family, packaged_font,
