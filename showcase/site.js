@@ -2,17 +2,45 @@ const main = document.querySelector("main");
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
 
+const picker = document.querySelector("#theme");
+for (const {id} of themes) {
+  const name = id === "dark_plum" ? "Dark Studio" : id[0].toUpperCase() + id.slice(1);
+  picker.add(new Option(name, id));
+}
+
+let theme;
+function changeTheme() {
+  theme = themes[picker.selectedIndex];
+  const style = document.documentElement.style;
+  style.setProperty("--canvas", theme.canvas);
+  style.setProperty("--primary", theme.primary);
+  style.setProperty("--highlight", theme.colors.find(([step]) => step === 300)[1]);
+  // Change only the previews so a search, scroll position or playing animation survives.
+  for (const image of main.querySelectorAll(".stage img")) {
+    image.src = theme.path + image.dataset.file;
+    image.alt = previewLabel(image.dataset.name);
+  }
+  if (main.querySelector(".swatches")) palette();
+}
+
+function previewLabel(name) {
+  return name + " in " + picker.selectedOptions[0].text;
+}
+
+picker.onchange = changeTheme;
+changeTheme();
+
 function heading(title, summary, tools = "") {
   document.title = title + " · SEGAL";
   return `<div class="heading"><div><h1 tabindex="-1">${title}</h1><p>${summary}</p></div>${tools}</div>`;
 }
 
 function preview(id, name) {
-  return `<div class="stage"><img src="${id}.png" width="300" height="144" alt="${name} in Dark Studio"></div>`;
+  return `<div class="stage"><img data-file="${id}.png" data-name="${name}" src="${theme.path}${id}.png" width="300" height="144" alt="${previewLabel(name)}"></div>`;
 }
 
 function catalog() {
-  main.innerHTML = heading("Components", "Native CPUI previews and Rust examples for Dark Studio.",
+  main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
     '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
     '<div class="grid">' + components.map(([id, name, purpose]) =>
       `<a class="tile" href="#components/${id}">${preview(id, name)}
@@ -50,9 +78,9 @@ function detail([id, name, purpose, code]) {
 }
 
 function palette() {
-  main.innerHTML = heading("Tokens", "Dark Studio colors and logical pixels at 100% UI scale.") +
+  main.innerHTML = heading("Tokens", `${picker.selectedOptions[0].text} colors and logical pixels at 100% UI scale.`) +
     ["Brand", "Neutral"].map((name, i) => `<h2>${name}</h2><div class="swatches">` +
-      colors.map(row => `<div><span style="background:${row[i+1]}"></span>${row[0]}<br>${row[i+1]}</div>`).join("") +
+      theme.colors.map(row => `<div><span style="background:${row[i+1]}"></span>${row[0]}<br>${row[i+1]}</div>`).join("") +
       "</div>").join("") +
     '<div class="grid">' + Object.entries(tokens).map(([name, group]) =>
       `<section><h2>${name}</h2><dl>` + Object.entries(group).map(([key, value]) =>
