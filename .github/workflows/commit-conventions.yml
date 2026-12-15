@@ -10,13 +10,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install Cocogitto 7.0.0
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -fsSL https://github.com/cocogitto/cocogitto/releases/download/7.0.0/cocogitto-7.0.0-x86_64-unknown-linux-musl.tar.gz -o cog.tar.gz
-          echo 'e03938ff2c4c86d71c00c0f3284dbbe95c5ca76fe34a51f33e945c23010d59bb  cog.tar.gz' | sha256sum --check
-          tar -xzf cog.tar.gz x86_64-unknown-linux-musl/cog
-          echo "$RUNNER_TEMP/x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+        with:
+          version: 2026.11.14
+          install_args: cocogitto
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
       - run: cog check "$BASE_SHA..$HEAD_SHA"
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

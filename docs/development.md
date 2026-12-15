@@ -2,6 +2,12 @@
 
 Start with the [SEGAL design rules](../README.md) and the decisions in the relevant design document, including §8 where applicable. If the Rust implementation differs, follow the current code and flag the discrepancy in the PR. Keep any proposal to change an existing decision explicit.
 
+## Development tools
+
+[Install mise](https://mise.jdx.dev/getting-started.html) and activate it in your shell.
+Review [mise.toml](../mise.toml), then run `mise trust` and `mise install rust cocogitto cargo-deny`
+from the repository root to install the tools used by CI.
+
 ## 1. Confirm the requirement
 
 Use `interrogate` to surface assumptions about callers, states and edge cases. Use `in-your-own-words` to restate the expected behavior and what stays unchanged. For example, when a dialog opens with reduced motion enabled, should it still fade in? Does the change affect existing CPUI widgets too?
@@ -34,8 +40,7 @@ colon for a breaking change.
 - `fix(fonts): preserve the family name`
 - `feat(motion)!: change the sampling API`
 
-Install [Cocogitto 7.0.0](https://github.com/cocogitto/cocogitto/releases/tag/7.0.0)
-for your platform and put `cog` on your PATH. From the repository root, run the
+From the repository root, run the
 same check as the [commit-conventions job](../.github/workflows/commit-conventions.yml)
 before pushing. Substitute the PR base branch for `main` on a stacked PR.
 
@@ -57,7 +62,7 @@ Use the `create-verification-skill` approach to write each acceptance criterion 
 
 For example, enable reduced motion on the default theme and resolve `OpenDialog`. Expect one 120 ms fade from opacity 0 to 1, with scale fixed at 1 and no horizontal movement. Run the existing check with `cargo test --locked one_switch_removes_all_travel_and_repetition` and confirm the test actually ran.
 
-[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` on Ubuntu and Windows for PRs targeting `main`. On Ubuntu, `cargo deny --locked check` (cargo-deny 0.20.2) checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, refresh the [ASTAROT reference data](../README.md#tests) before testing.
+[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` on Ubuntu and Windows for PRs targeting `main`. On Ubuntu, `cargo deny --locked check` checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, refresh the [ASTAROT reference data](../README.md#tests) before testing.
 
 Use `maintain-verification-skill` when behavior or test names change. Update the expected result, test and reproduction steps together, then rerun the check.
 
