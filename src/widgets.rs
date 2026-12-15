@@ -52,7 +52,7 @@ fn clear(color: Color) -> Color {
     color.alpha(0.0)
 }
 
-fn scale(theme: &SegalTheme) -> f32 {
+pub(crate) fn scale(theme: &SegalTheme) -> f32 {
     theme.ui_scaling_percent as f32 / 100.0
 }
 
