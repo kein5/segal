@@ -12,3 +12,7 @@ name = "segal_cpui"
 
 [dependencies]
 cpui = "=0.2.0"
+
+[[example]]
+name = "gallery"
+test = true
