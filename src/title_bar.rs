@@ -245,6 +245,10 @@ fn title_bar(
     let title_size = (theme.typography.description.max(12.0 * scale)).round().clamp(11.0, 16.0);
     let fade = Motion::new(theme.motion.effective_fast());
 
+    // Reserve the window controls before adding title padding. Even a truncated title
+    // needs room for its ellipsis, which would otherwise push Close out of the window.
+    let title_width = ui.window_size().0 - 2.0 * metrics.frame_inset - 3.0 * metrics.button_width;
+    let padded = title_width >= theme.spacing.medium + theme.spacing.small + title_size;
     let mut buttons = [ButtonResult::default(); 3];
     ui.column().w_fill().children(|ui| {
         ui.row().w_fill().h(metrics.bar_height).bg(p.rail).children(|ui| {
@@ -253,11 +257,14 @@ fn title_bar(
             ui.row()
                 .w_fill()
                 .h_fill()
-                .pl(theme.spacing.medium)
-                .pr(theme.spacing.small)
+                .pl(if padded { theme.spacing.medium } else { 0.0 })
+                .pr(if padded { theme.spacing.small } else { 0.0 })
                 .items_center()
                 .drag_window()
                 .children(|ui| {
+                    if title_width < title_size {
+                        return;
+                    }
                     ui.text(config.title)
                         .text_size(title_size)
                         .font_weight(FontWeight::MEDIUM)
@@ -596,6 +603,16 @@ mod tests {
             self.frames(2);
         }
 
+        fn click(&mut self, point: (f32, f32)) {
+            self.ctx.input.pointer = Some(point);
+            self.frames(2);
+            (self.ctx.input.pressed, self.ctx.input.down) = (true, true);
+            self.frames(1);
+            self.ctx.input.pressed = false;
+            (self.ctx.input.released, self.ctx.input.down) = (true, false);
+            self.frames(1);
+        }
+
         fn key(&mut self, key: Key) {
             self.ctx.input.keys.push(key);
             self.frames(1);
@@ -733,13 +750,7 @@ mod tests {
         assert_eq!(stage.app.actions, TitleBarActions::default(), "one action for one key");
 
         let mut stage = Stage::new(860.0, 640.0);
-        stage.ctx.input.pointer = Some(middle(TitleBarButton::Close));
-        stage.frames(2);
-        (stage.ctx.input.pressed, stage.ctx.input.down) = (true, true);
-        stage.frames(1);
-        stage.ctx.input.pressed = false;
-        (stage.ctx.input.released, stage.ctx.input.down) = (true, false);
-        stage.frames(1);
+        stage.click(middle(TitleBarButton::Close));
         assert_eq!(stage.app.actions, TitleBarActions { close: true, ..Default::default() });
         assert_eq!(stage.app.content_clicks, 0);
     }
@@ -1081,6 +1092,28 @@ mod tests {
         stage.ctx.set_window_focused(false);
         stage.frames(2);
         dump(&stage, "inactive");
+    }
+
+    #[test]
+    fn window_buttons_stay_inside_a_narrow_title_bar() {
+        for width in [400.0, 200.0, 120.0, 100.0] {
+            let mut stage = Stage::new(width, 240.0);
+            stage.app.theme = stage.app.theme.with_ui_scaling(200);
+            stage.ctx.set_theme(stage.app.theme.to_cpui_theme());
+            stage.frames(3);
+            let metrics = TitleBarMetrics::new(&stage.app.theme, width, false, 1.0);
+            let tree = stage.ctx.accessibility();
+            for button in TitleBarButton::ALL {
+                let label = LABELS.of(button);
+                let (_, node) = tree.nodes.iter().find(|(_, n)| n.label() == Some(label)).unwrap();
+                let bounds = node.bounds().unwrap();
+                let right = width - metrics.frame_inset - (2 - button.index()) as f32 * metrics.button_width;
+                assert_eq!(bounds.x1, f64::from(right), "{button:?} at {width}: {bounds:?}");
+                assert_eq!(bounds.width(), f64::from(metrics.button_width));
+            }
+            stage.click((width - 2.0, metrics.bar_height / 2.0));
+            assert_eq!(stage.app.actions, TitleBarActions { close: true, ..Default::default() });
+        }
     }
 
     #[test]
