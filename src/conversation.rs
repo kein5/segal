@@ -93,9 +93,10 @@ pub fn action_row<A, B>(
     )
 }
 
-/// Standalone start/stop action. CPUI keeps the label as its accessible name and tooltip,
-/// handles activation and draws the focus ring. The host supplies the current icon and label.
-pub fn round_action(ui: &mut Ui<'_>, icon: IconName, label: &str, disabled: bool) -> Response {
+/// Compact, icon-only primary action, for example to start or stop a conversation.
+/// CPUI uses `name` for the accessible name and tooltip. Only the icon appears inside the circle.
+/// For visible text, use a regular rounded button such as `ui.button("Start").primary()`.
+pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool) -> Response {
     let t = ui.theme();
     // Dimming the whole button would blend the glyph with an unknown background.
     let mut scoped = Theme { radius: t.control_height / 2.0, ..t };
@@ -107,7 +108,7 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, label: &str, disabled: bool
         scoped.accent_foreground = t.muted_foreground;
     }
     ui.with_theme(scoped, |ui| {
-        ui.button(label).primary().icon(icon).icon_only().tooltip(label).disabled(disabled).response()
+        ui.button(name).primary().icon(icon).icon_only().tooltip(name).disabled(disabled).response()
     })
 }
 
@@ -191,6 +192,29 @@ mod tests {
                 message_bubble(ui, theme, "話者", "12:34", ORIGINAL, lines, self.translated);
             });
         }
+    }
+
+    #[test]
+    fn only_the_regular_button_paints_its_name() {
+        struct Action(&'static str, bool);
+        impl App for Action {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                if self.1 {
+                    round_action(ui, IconName::Info, self.0, false);
+                } else {
+                    ui.button(self.0).primary();
+                }
+            }
+        }
+        let render = |name, round| {
+            let mut target = Offscreen::new(260., 60., 1.).unwrap();
+            let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
+            ctx.frame(&mut target, &mut Action(name, round));
+            assert!(ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Button && n.label() == Some(name)));
+            target.snapshot().pixels.clone()
+        };
+        assert!(render("Start", true) == render("Start conversation", true));
+        assert!(render("Start", false) != render("Start conversation", false));
     }
 
     #[test]
