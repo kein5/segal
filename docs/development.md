@@ -13,6 +13,8 @@ from the repository root to install the tools used by CI.
 Run `cargo run --locked --example gallery` to preview settings, progress bars and
 a status message. Choose a preset and a UI scale, then resize the window to see
 the rows stack. Turn on **Reduce motion** to stop the moving progress segment.
+Choose **Reset theme and scale…** to try the confirmation dialog. Escape keeps your
+choices. Confirming restores Dark Studio at 100% and preserves **Reduce motion** and the notification tone.
 In **Notifications**, choose a tone and press **Show notification** to preview it.
 The gallery keeps its settings in memory and performs no downloads.
 
