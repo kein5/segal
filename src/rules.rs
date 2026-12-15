@@ -293,6 +293,22 @@ fn every_scale_has_ten_steps_from_light_to_dark() {
     assert_eq!(Step::ALL.map(Step::number), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 }
 
+#[test]
+fn the_readme_lists_both_dark_studio_scales_in_order() {
+    let palette = SegalPalette::dark_studio();
+    let readme = include_str!("../README.md");
+    let table = readme.split_once("| Step | Brand | Neutral |").expect("palette table").1;
+    let mut rows = table.lines().skip(2).take_while(|line| line.starts_with('|'));
+    for step in Step::ALL {
+        let hex = |color| format!("#{:06x}", crate::color::to_u32(rgb(color)));
+        let brand = hex(palette.brand.get(step));
+        let neutral = hex(palette.neutral.get(step));
+        let expected = format!("| {} | `{brand}` | `{neutral}` |", step.number());
+        assert_eq!(rows.next(), Some(expected.as_str()));
+    }
+    assert_eq!(rows.next(), None);
+}
+
 /// Rules 4 and 6: the steps in the README stay the same all the way to CPUI.
 #[test]
 fn the_documented_roles_keep_their_steps_in_every_theme() {

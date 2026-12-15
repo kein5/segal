@@ -24,6 +24,23 @@ SEGAL defines the colors, typography and spacing that ASTAROT uses across the ap
 
 The white outlines mark the two colors that define **Dark Studio**, the default theme. Lilac (`#a47af5`) sets the hue of the Brand scale. Dark Plum (`#261633`) does the same for Neutral.
 
+<details><summary>Dark Studio hex values for all ten steps</summary>
+
+| Step | Brand | Neutral |
+| --- | --- | --- |
+| 50 | `#eee8fe` | `#fafafc` |
+| 100 | `#e2d9fe` | `#cfc4d6` |
+| 200 | `#d9c8fc` | `#aba0b5` |
+| 300 | `#c8b0fa` | `#877a94` |
+| 400 | `#b797f8` | `#4e3d5d` |
+| 500 | `#a47af5` | `#3f2f4e` |
+| 600 | `#9a70ea` | `#332341` |
+| 700 | `#7551be` | `#261633` |
+| 800 | `#6644ad` | `#1c0f27` |
+| 900 | `#4e2888` | `#12081a` |
+
+</details>
+
 Follow the top row to see how a primary button responds to the pointer. The button starts at **500**. It gets one step lighter on hover (**400**) and one step darker when pressed (**600**). Components use role names so each state keeps its step when the theme changes.
 
 | Primary button | Normal | Hover | Pressed |
