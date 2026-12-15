@@ -1,14 +1,27 @@
-<h1 align="center">SEGAL</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-horizontal-dark.png">
+    <img src="docs/brand/logo-horizontal-light.png" width="600" alt="SEGAL">
+  </picture>
+</h1>
 
-<p align="center"><strong>ASTAROT's design system</strong><br>Native Rust UI in <a href="src/lib.rs"><code>segal-cpui</code></a> &nbsp;·&nbsp; React in ASTAROT's <a href="https://github.com/kein5/astarot/tree/main/packages/segal"><code>packages/segal</code></a></p>
+<p align="center"><strong>ASTAROT's design system</strong></p>
 
-<p align="center"><img src="assets/dark-studio.svg" width="900" alt="Dark Studio palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark Lilac at Brand 500 and Dark Plum at Neutral 700."></p>
+<p align="center">Native Rust UI in <a href="src/lib.rs"><code>segal-cpui</code></a> &nbsp;·&nbsp; React in ASTAROT's <a href="https://github.com/kein5/astarot/tree/main/packages/segal"><code>packages/segal</code></a></p>
 
 <p align="center"><a href="#color-system">Color system</a> &nbsp;·&nbsp; <a href="#ten-rules-for-color">Color rules</a> &nbsp;·&nbsp; <a href="#structure-of-the-cpui-version">CPUI components</a> &nbsp;·&nbsp; <a href="#motion-presets">Motion presets</a> &nbsp;·&nbsp; <a href="#tests">Tests</a> &nbsp;·&nbsp; <a href="#license">License</a></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/CPUI-Rust-6644ad" alt="CPUI in Rust">
+  <img src="https://img.shields.io/badge/Web-React-7551be" alt="Web in React">
+  <img src="https://img.shields.io/badge/License-MIT-261633" alt="MIT License">
+</p>
 
 SEGAL defines the colors, typography and spacing that ASTAROT uses across the app. It also specifies how a button responds to a press and how settings rows stack on narrow screens.
 
 ## Color system
+
+<p align="center"><img src="assets/dark-studio.svg" width="900" alt="Dark Studio palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark Lilac at Brand 500 and Dark Plum at Neutral 700."></p>
 
 The white outlines mark the two colors that define **Dark Studio**, the default theme. Lilac (`#a47af5`) sets the hue of the Brand scale. Dark Plum (`#261633`) does the same for Neutral.
 
