@@ -21,11 +21,13 @@ const MAX_LABEL_WIDTH_AT_100: f32 = 280.0;
 const MIN_CONTROL_WIDTH_AT_100: f32 = 260.0;
 const LABEL_WIDTH_RATIO: f32 = 0.34;
 
-/// Computes the label column width (logical px) for a two-column [`setting_row`], or returns
-/// `None` when the row should stack vertically.
+/// Computes the label width when the window and row share one available width.
+/// Returns `None` below [`NARROW_BREAKPOINT`] or when the scaled columns cannot fit.
 ///
-/// Stacks whenever `available_width` is below [`NARROW_BREAKPOINT`] or cannot fit both a scaled
-/// label column and a usable control column side by side.
+/// [`setting_row`] checks the window width against the breakpoint and the row width
+/// against the space needed for both columns. Beside a sidebar, a 606 px row in an
+/// 870 px window can therefore use two columns at 100% even though this helper
+/// returns `None` for 606 px.
 pub fn setting_row_label_width(available_width: f32, theme: &SegalTheme) -> Option<f32> {
     if available_width < NARROW_BREAKPOINT {
         return None;
@@ -650,6 +652,8 @@ mod tests {
         let theme = SegalTheme::dark_studio();
         // Beside a 208 px rail in the default window, a row has some 600 px: two columns.
         assert_eq!(row_label_width(870.0, 606.0, &theme), Some(220.0));
+        assert_eq!(setting_row_label_width(606.0, &theme), None);
+        assert_eq!(row_label_width(700.0, 606.0, &theme), Some(220.0));
         // The same row in a window under the breakpoint stacks.
         assert_eq!(row_label_width(699.0, 606.0, &theme), None);
         // A wide window does not help a row too narrow for a label and a usable control.
