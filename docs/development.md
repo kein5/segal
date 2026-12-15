@@ -8,6 +8,13 @@ Start with the [SEGAL design rules](../README.md) and the decisions in the relev
 Review [mise.toml](../mise.toml), then run `mise trust` and `mise install rust cocogitto cargo-deny`
 from the repository root to install the tools used by CI.
 
+## Component gallery
+
+Run `cargo run --locked --example gallery` to preview settings, progress bars and
+a status message. Choose a preset and a UI scale, then resize the window to see
+the rows stack. Turn on **Reduce motion** to stop the moving progress segment.
+The gallery keeps its settings in memory and performs no downloads.
+
 ## 1. Confirm the requirement
 
 Use `interrogate` to surface assumptions about callers, states and edge cases. Use `in-your-own-words` to restate the expected behavior and what stays unchanged. For example, when a dialog opens with reduced motion enabled, should it still fade in? Does the change affect existing CPUI widgets too?
