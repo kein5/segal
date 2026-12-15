@@ -137,6 +137,60 @@ pub fn tab_panel<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: impl
     region(ui, style, Role::TabPanel, label, body)
 }
 
+/// A [tab_panel] that passes the new page's fade to its body. Pass the response from
+/// [tabs] each frame. A new selection replaces the previous body immediately and restarts
+/// the fade. The initial page and programmatic changes without a tab event appear at rest
+/// unless a fade is already running.
+///
+/// Use the fraction for decorative layers, keeping text, controls and focus rings opaque.
+/// The in-place [Enter](crate::MotionPreset::Enter) fade also works with reduced motion.
+///
+/// ```
+/// use segal_cpui::{SegalTheme, fading_tab_panel, tabs};
+/// let theme = SegalTheme::default();
+/// let mut page = 0;
+/// cpui::doctest::show(move |ui| {
+///     let pages = [(0, "Audio"), (1, "Display")];
+///     let bar = tabs(ui, &theme, "Settings", &mut page, &pages);
+///     let label = pages[page].1;
+///     fading_tab_panel(ui, &theme, &bar, label, |ui, fade| {
+///         ui.column().w_fill().opacity(fade).children(|ui| segal_cpui::separator(ui, &theme));
+///         ui.text(label);
+///     });
+/// });
+/// ```
+pub fn fading_tab_panel<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    bar: &Response,
+    label: &str,
+    body: impl FnOnce(&mut Ui<'_>, f32) -> R,
+) -> R {
+    let spec = theme.motion.preset(crate::MotionPreset::Enter);
+    let now = ui.elapsed();
+    let duration = std::time::Duration::from_millis(spec.duration_ms.into());
+    let fade = ui.local_mut(
+        ("panel-fade", bar.id()),
+        || None,
+        |start| {
+            if bar.changed() {
+                *start = Some(now);
+            }
+            let Some(since) = *start else { return 1.0 };
+            let elapsed = now.saturating_sub(since);
+            if elapsed >= duration {
+                *start = None;
+                return 1.0;
+            }
+            spec.sample(elapsed.as_secs_f32() / duration.as_secs_f32()).opacity
+        },
+    );
+    if fade < 1.0 {
+        ui.request_repaint();
+    }
+    tab_panel(ui, theme, label, |ui| body(ui, fade))
+}
+
 /// The width of the settings' navigation rail at the theme's UI scaling.
 pub fn sidebar_width(theme: &SegalTheme) -> f32 {
     (SIDEBAR_WIDTH_BASE * scale(theme)).round()
@@ -1213,6 +1267,52 @@ mod tests {
         // A press on a tab selects it too.
         stage.click(Role::Tab, LONG_PAGES[2].1);
         assert_eq!(stage.app.page, 2);
+    }
+
+    #[test]
+    fn a_panel_fade_restarts_on_selection_and_leaves_focus_on_the_bar() {
+        struct Panels {
+            theme: SegalTheme,
+            page: usize,
+            fade: f32,
+        }
+        impl App for Panels {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let pages = [(0, "Audio"), (1, "Display")];
+                let bar = tabs(ui, &self.theme, TABS_LABEL, &mut self.page, &pages);
+                self.fade = fading_tab_panel(ui, &self.theme, &bar, pages[self.page].1, |ui, fade| {
+                    ui.button("Apply");
+                    fade
+                });
+            }
+        }
+        for reduced in [false, true] {
+            let mut theme = SegalTheme::default().with_reduced_motion(reduced);
+            theme.motion.fast = 0.064;
+            let mut bench = Bench::new(theme, Panels { theme, page: 0, fade: 0.0 });
+            assert_eq!(bench.app.fade, 1.0);
+            bench.key(Key::Tab);
+            bench.ctx.input.keys.push(Key::Right);
+            bench.frames(1);
+            assert_eq!(bench.app.fade, 0.0);
+            assert!(bench.has(Role::TabPanel, "Display"));
+            assert!(!bench.has(Role::TabPanel, "Audio"));
+            bench.frames(2);
+            assert_eq!(bench.app.fade, 0.875);
+            bench.ctx.input.keys.push(Key::Left);
+            bench.frames(1);
+            assert_eq!(bench.app.fade, 0.0);
+            assert!(bench.has(Role::TabPanel, "Audio"));
+            let tree = bench.ctx.accessibility();
+            assert!(tree.nodes.iter().any(|(id, n)| *id == tree.focus && n.role() == Role::TabList));
+            assert_eq!(bench.node(Role::Tab, "Audio").is_selected(), Some(true));
+            bench.frames(4);
+            assert_eq!(bench.app.fade, 1.0);
+            bench.app.theme.motion.fast = 0.0;
+            bench.key(Key::Right);
+            assert_eq!(bench.app.page, 1);
+            assert_eq!(bench.app.fade, 1.0);
+        }
     }
 
     #[test]
