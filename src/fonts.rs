@@ -150,6 +150,8 @@ pub fn packaged_font(strategy: &FontStrategy) -> Option<PackagedFont> {
             // The variable font is NotoSansJP[wght].ttf; the alternates carry a weight's name.
             let family = if file.starts_with("NotoSansJP") {
                 "Noto Sans JP".to_string()
+            } else if file == "NotoSansCJKjp-Regular" {
+                "Noto Sans CJK JP".to_string()
             } else if file.starts_with("IBMPlexSansJP") {
                 "IBM Plex Sans JP".to_string()
             } else {
@@ -384,6 +386,7 @@ mod tests {
         };
         assert_eq!(family("NotoSansJP[wght].ttf"), "Noto Sans JP");
         assert_eq!(family("NotoSansJP-Regular.otf"), "Noto Sans JP");
+        assert_eq!(family("NotoSansCJKjp-Regular.otf"), "Noto Sans CJK JP");
         assert_eq!(family("IBMPlexSansJP-Regular.ttf"), "IBM Plex Sans JP");
         assert_eq!(family("BIZUDPGothic-Regular.ttf"), "BIZUDPGothic-Regular");
         assert_eq!(packaged_font(&FontStrategy::OsJapanese), None);
