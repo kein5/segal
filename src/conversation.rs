@@ -142,6 +142,47 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool)
     })
 }
 
+/// A bounded, full-size transcript. Supply a stable conversation key and append messages
+/// in reading order. CPUI keeps the offset while reading back and follows arrivals at the end.
+/// Inserting or resizing earlier messages can move the text at that offset.
+/// The three labels name the previous page, next page and jump to latest buttons.
+/// The returned response belongs to the scroll area.
+pub fn message_scroller(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    key: impl std::hash::Hash,
+    [older, newer, latest]: [&str; 3],
+    messages: impl FnOnce(&mut Ui<'_>),
+) -> Response {
+    ui.key(key, |ui| {
+        ui.column().fill().gap(theme.spacing.small).children(|ui| {
+            let (_, area) = ui.scroll().fill().stick_to_end().children_with_response(|ui| {
+                ui.column().w_fill().gap(theme.spacing.medium).children(messages);
+            });
+            let m = ui.scroll_metrics(&area).unwrap_or_default();
+            let at_end = ui.is_scrolled_to_end(&area);
+            ui.row().gap(theme.spacing.small).children(|ui| {
+                let mut button = |name: &str, icon, disabled| {
+                    ui.button(name).outline().icon(icon).icon_only().tooltip(name).disabled(disabled).clicked()
+                };
+                let back = button(older, IconName::ChevronUp, m.offset <= 0.0);
+                let forward = button(newer, IconName::ChevronDown, at_end);
+                let jump = button(latest, IconName::ArrowDown, at_end);
+                if jump {
+                    ui.scroll_to_end(&area);
+                } else if back || forward {
+                    ui.set_scroll_offset(&area, if back { m.offset - m.viewport } else { m.offset + m.viewport });
+                }
+                if jump || back || forward {
+                    // Button availability uses the previous layout's scroll metrics.
+                    ui.request_repaint();
+                }
+            });
+            area
+        })
+    })
+}
+
 /// A speaker and time on the canvas, then the original and any translations on one opaque card.
 /// Set the column width and alignment at the call site. Use the raised surface for the local speaker.
 pub fn message_bubble(
@@ -222,6 +263,56 @@ mod tests {
                 message_bubble(ui, theme, "話者", "12:34", ORIGINAL, lines, self.translated);
             });
         }
+    }
+
+    #[test]
+    fn keyboard_paging_preserves_position_until_returning_to_latest() {
+        struct History {
+            count: usize,
+            offset: f32,
+            following: bool,
+        }
+        impl App for History {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let area = message_scroller(ui, &SegalTheme::default(), "chat", ["Older", "Newer", "Latest"], |ui| {
+                    for n in 0..self.count {
+                        ui.text(format!("Message {n}"));
+                    }
+                });
+                self.offset = ui.scroll_offset(&area);
+                self.following = ui.is_scrolled_to_end(&area);
+            }
+        }
+        let mut app = History { count: 30, offset: 0., following: false };
+        let mut target = Offscreen::new(320., 220., 1.).unwrap();
+        let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut render = |app: &mut History, keys: &[Key]| {
+            for &key in keys {
+                ctx.input.keys.push(key);
+                ctx.frame(&mut target, app);
+            }
+            for _ in 0..3 {
+                ctx.frame(&mut target, app);
+            }
+        };
+        render(&mut app, &[]);
+        let start = app.offset;
+        assert!(start > 0. && app.following);
+        render(&mut app, &[Key::Tab, Key::Enter]);
+        let reading = app.offset;
+        assert!(reading > 0. && reading < start && !app.following);
+        app.count += 10;
+        render(&mut app, &[]);
+        assert_eq!(app.offset, reading);
+        render(&mut app, &[Key::Tab, Key::Enter]);
+        assert!(app.offset > reading && !app.following);
+        render(&mut app, &[Key::Tab, Key::Enter]);
+        assert!(app.following && app.offset > start);
+        let latest = app.offset;
+        app.count += 1;
+        render(&mut app, &[]);
+        assert!(app.following && app.offset > latest);
     }
 
     #[test]

@@ -87,6 +87,13 @@ fn main() {
     sample!("message", "Message bubble", "Pair a speaker’s words with their translation.", |ui, theme| {
         message_bubble(ui, theme, "Mika", "10:24", "See you tomorrow!", &["À demain !"], false);
     });
+    sample!("history", "Message history", "Page through messages and return to live updates.", |ui, theme| {
+        message_scroller(ui, theme, "chat", ["Older", "Newer", "Latest"], |ui| {
+            for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
+                ui.text(line);
+            }
+        });
+    });
     sample!("progress", "Progress", "Show how much of a task is complete.", |ui, theme| {
         ui.column().w_fill().gap(8).children(|ui| {
             ui.text("Downloading · 65%");
