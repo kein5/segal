@@ -25,7 +25,10 @@ Host fonts can affect text rendering.
 The generator renders each example at 2× through CPUI Offscreen. It exports both
 color scales, sizes at 100% and 41 samples per motion cycle for each motion setting.
 The browser interpolates those samples on a marker and plays one cycle per click.
-Keep the relative path to the logo in `docs/brand` when copying the site.
+The [Pages workflow](../.github/workflows/pages.yml) publishes the checked-in
+showcase at [GitHub Pages](https://kein5.github.io/segal/) when the site, its logo
+or the workflow changes on `main`. It copies the shared logo into the artifact and
+adjusts its path there. To redeploy, run **Deploy SEGAL showcase** on `main` from Actions.
 
 ## Component gallery
 
