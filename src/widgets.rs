@@ -706,6 +706,22 @@ pub fn scaled_switch(
     response
 }
 
+/// Reserve a speaker line and a message line while history loads. The pair is one
+/// indeterminate progress indicator named by the caller. Replace it with the actual
+/// content when ready so CPUI stops requesting frames for the pulse.
+pub fn history_skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str) {
+    let style = Style::column().w_fill().gap(theme.spacing.small);
+    let base = ui.theme();
+    let scoped =
+        Theme { secondary: theme.palette.track, motion: base.motion.min(theme.motion.effective_fast()), ..base };
+    region(ui, style, Role::ProgressIndicator, label, |ui| {
+        ui.with_theme(scoped, |ui| {
+            ui.skeleton().w(Sizing::Percent(0.5)).h(theme.typography.description).rounded(theme.radii.small);
+            ui.skeleton().w_fill().h(theme.typography.body_large).rounded(theme.radii.small);
+        });
+    });
+}
+
 /// The theme CPUI's progress bar is drawn with: the bars' groove, and the value in the tone's
 /// color.
 fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme {
@@ -1529,6 +1545,33 @@ mod tests {
         let notice = stage.rect(Role::Status, NOTICE);
         assert_eq!((notice.x, notice.y), (240.0 + 16.0, 80.0 + 16.0));
     }
+    #[test]
+    fn history_loading_pulses_in_place_and_rests_under_reduced_motion() {
+        struct History(SegalTheme);
+        impl App for History {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(160).children(|ui| history_skeleton(ui, &self.0, "Loading history"));
+            }
+        }
+
+        for scale in [40, 100, 200] {
+            for reduced in [false, true] {
+                let theme = SegalTheme::dark_studio().with_ui_scaling(scale).with_reduced_motion(reduced);
+                let mut bench = Bench::new(theme, History(theme));
+                let bounds = |b: &Bench<History>| rect_of(&b.node(Role::ProgressIndicator, "Loading history"));
+                let area = bounds(&bench);
+                assert_eq!(area.w, 160.0);
+                assert_eq!(area.h, theme.typography.description + theme.spacing.small + theme.typography.body_large);
+                let before = bench.target.snapshot().pixels.clone();
+                bench.ctx.input.time = Some(bench.start + Duration::from_secs(1));
+                let frame = bench.ctx.frame(&mut bench.target, &mut bench.app);
+                assert_eq!(bounds(&bench), area);
+                assert_eq!(frame.repaint, !reduced);
+                assert_eq!(before == bench.target.snapshot().pixels, reduced);
+            }
+        }
+    }
+
     #[test]
     fn a_narrow_progress_bar_keeps_its_center_mark_under_reduced_motion() {
         struct Narrow(SegalTheme);
