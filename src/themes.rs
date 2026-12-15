@@ -469,7 +469,7 @@ mod tests {
     }
 
     #[test]
-    fn the_presets_and_the_default_values_are_the_shipping_uis() {
+    fn theme_reference_matches_presets_and_default_tokens() {
         let expected = lines("preset");
         assert_eq!(PRESETS.len(), expected.len());
         for (preset, expected) in PRESETS.iter().zip(&expected) {
@@ -494,7 +494,7 @@ mod tests {
     }
 
     #[test]
-    fn every_token_of_the_presets_and_of_sample_colors_is_what_the_shipping_ui_derives() {
+    fn theme_reference_matches_each_derived_token() {
         let mut themes = 0;
         let mut current: Option<(String, ThemeTokens)> = None;
         let mut at = 0;
@@ -521,7 +521,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sweep_of_the_users_own_colors_is_what_the_shipping_ui_derives() {
+    fn theme_reference_matches_the_custom_color_sweep() {
         let expected: Vec<Rgb> = lines("seed").iter().map(|words| parse_hex(words[1]).unwrap()).collect();
         assert_eq!(seeds(), expected);
         // FNV-1a, 32 bits, over the tokens of every pair of seeds, as the generator computes it.
