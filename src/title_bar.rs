@@ -2,10 +2,9 @@
 //!
 //! [`window_frame`] draws the window's border, the title bar and the content below it. The
 //! title bar is 34 logical px high at 100% UI scaling with three 44 px window buttons flush
-//! right (minimize, maximize or restore, close), as the Tauri title bar is
-//! (`WindowTitleBar.css.ts`). What differs from it is on purpose: title and icons dim while the
-//! window is not the active one, minimize and maximize show a press, a hairline closes the bar,
-//! and its sizes stay within bounds at any UI scaling. The icons are drawn on whole pixels.
+//! right (minimize, maximize or restore, close). The title and icons dim when the window
+//! is inactive. Minimize and maximize show a pressed state. A hairline separates the bar
+//! from the content. Sizes stay within bounds at any UI scaling, and icons align to whole pixels.
 //!
 //! The window buttons are declared after the content, so they come last in the Tab order. Their
 //! keyboard focus is CPUI's own ring, which CPUI draws inside a button where the edge of the
@@ -22,9 +21,9 @@ use cpui::{Align, Color, Font, FontWeight, Key, Motion, Painter, Place, Rect, Si
 
 use crate::tokens::SegalTheme;
 
-/// Title bar height in logical px at 100% UI scaling (Tauri: `--title_bar_height: 3.4rem`).
+/// Title bar height in logical px at 100% UI scaling.
 pub const TITLE_BAR_HEIGHT_BASE: f32 = 34.0;
-/// Window button width in logical px at 100% UI scaling (Tauri: `4.4rem`).
+/// Window button width in logical px at 100% UI scaling.
 pub const TITLE_BAR_BUTTON_WIDTH_BASE: f32 = 44.0;
 /// The hairline under the title bar and the border around the window, in logical px.
 const HAIRLINE: f32 = 1.0;

@@ -82,9 +82,8 @@ pub fn group<R>(ui: &mut Ui<'_>, style: Style, label: &str, body: impl FnOnce(&m
     region(ui, style, Role::Group, label, body)
 }
 
-/// The theme CPUI's tab bar is drawn with: no fill under the tabs, the selected one raised as the
-/// chosen item of the kit's toggle group is (`packages/segal/src/Toggle.css.ts`), and tabs as
-/// high as a compact control.
+/// The tab bar has a transparent background. Each tab is as tall as a compact control,
+/// and the selected tab uses the raised surface.
 fn tabs_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     Theme {
@@ -358,8 +357,8 @@ pub fn fold<R>(
     *open = section == Some(0);
     if *open { result } else { None }
 }
-/// The theme CPUI's combobox is drawn with: the field's border lightens under the pointer, as the
-/// kit's field does, and the row the keys or the pointer are on takes the lists' hover ground.
+/// The combobox border lightens on hover. The row under the pointer or keyboard focus
+/// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     Theme {
@@ -394,8 +393,8 @@ pub fn combobox<V: PartialEq + Clone, T: Display>(
     })
 }
 
-/// The theme a dialog's panel is drawn with: the dialogs' ground and edge, the dialog radius, no
-/// shadow, and a title of the title size (`packages/segal/src/Dialog.css.ts`).
+/// Dialogs use the dialog background, border and corner radius, with no shadow.
+/// The panel title uses Segal's title size.
 fn dialog_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     // CPUI sets a panel's title half way between body text and a heading.
@@ -470,8 +469,8 @@ pub fn confirm_dialog(ui: &mut Ui<'_>, theme: &SegalTheme, key: impl Hash, dialo
 /// The theme of a destructive [`confirm_dialog`]: CPUI fills its confirming button with the
 /// danger colors, and ASTAROT's destructive action is red words on no fill (`DESIGN.md`
 /// "Components"). The button rests on the dialog's own ground, takes the surface under the
-/// pointer and the canvas when pressed, as the kit's quiet buttons do, and its words reach 4.5:1
-/// on all three. CPUI gives that button no edge.
+/// pointer and the canvas when pressed. The text reaches 4.5:1 on all three backgrounds.
+/// CPUI draws no border around the button.
 fn destructive_confirm_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     Theme {
@@ -568,13 +567,11 @@ pub struct DangerButton<'a> {
     pub name: Option<&'a str>,
 }
 
-/// The theme a button that removes or stops something is drawn with, inside `base`: CPUI's
-/// outline button, whose words take the failed color. Under the pointer its fill sinks to the
-/// canvas, as the destructive confirmation's does. Pressed, CPUI lightens that fill a little
-/// toward the words, and the red words still reach 4.5:1 on it; from the raised surface, the
-/// Tauri kit's fill under the pointer (`packages/segal/src/Button.css.ts`, `danger`), they would
-/// not in every theme. [`danger_button`] draws one; a caller that sets more of the button (its
-/// width, its tooltip) declares `ui.button(..).outline()` in it.
+/// Outline buttons for destructive actions use the failure color for text and the canvas
+/// color on hover. CPUI blends the fill toward the text color on press. Starting from the
+/// canvas keeps the text contrast at 4.5:1 or higher in every theme. With the former Tauri UI's
+/// raised hover background, CPUI's press effect would drop contrast below 4.5:1 in some themes.
+/// Use [`danger_button`] or set the width and tooltip on `ui.button(..).outline()` in this theme.
 pub fn danger_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     Theme { foreground: p.state_failed, muted: p.canvas, ..*base }
@@ -715,9 +712,8 @@ fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme 
     Theme { muted: theme.palette.track, accent: progress_fill(theme, tone), ..*base }
 }
 
-/// The value of a progress bar: work under way takes the active state's color, the lighter step
-/// of the brand that reaches 3:1 on the groove in every theme (the kit's `primary_500_color`
-/// stands between it and the primary fill).
+/// Work in progress uses the active state color. This lighter brand step reaches 3:1
+/// against the groove in every theme.
 pub(crate) fn progress_fill(theme: &SegalTheme, tone: ReadoutTone) -> Color {
     let p = theme.palette;
     match tone {
