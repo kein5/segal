@@ -1,20 +1,28 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    FontConfig, PRESETS, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors, combobox, progress, scaled_switch,
-    section_header, setting_group, setting_row, status_readout,
+    FontConfig, PRESETS, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors, ToastPlacement, ToastTone, combobox,
+    place_toasts, progress, scaled_switch, section_header, setting_group, setting_row, status_readout, toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
 
+const NOTICES: &[(ToastTone, &str)] = &[
+    (ToastTone::Info, "Information"),
+    (ToastTone::Success, "Success"),
+    (ToastTone::Warning, "Warning"),
+    (ToastTone::Failed, "Error"),
+];
+
 struct Gallery {
+    notice: ToastTone,
     colors: ThemeColors,
     theme: SegalTheme,
 }
 
 impl Default for Gallery {
     fn default() -> Self {
-        Self { colors: ThemeColors::DEFAULT, theme: SegalTheme::default() }
+        Self { notice: ToastTone::Info, colors: ThemeColors::DEFAULT, theme: SegalTheme::default() }
     }
 }
 
@@ -24,6 +32,7 @@ impl App for Gallery {
         let mut scale = self.theme.ui_scaling_percent;
         let mut reduced = self.theme.motion.reduced;
         let theme = &self.theme;
+        place_toasts(ui, theme, ToastPlacement::Settings, 0.0, 0.0);
         ui.scroll().fill().children(|ui| {
             ui.column().w_fill().p(theme.spacing.large).gap(theme.spacing.medium).children(|ui| {
                 section_header(ui, theme, "SEGAL gallery", Some("Resize the window to compare settings layouts."));
@@ -45,6 +54,20 @@ impl App for Gallery {
                     progress(ui, theme, ReadoutTone::Active, "Downloading", Some(0.6));
                     ui.text("Connecting…");
                     progress(ui, theme, ReadoutTone::Info, "Connecting", None);
+                });
+                setting_group(ui, theme, "Notifications", |ui| {
+                    setting_row(ui, theme, "Tone", None, |ui| {
+                        combobox(ui, theme, "Tone", "Choose a tone", &mut self.notice, NOTICES);
+                    });
+                    if ui.button("Show notification").primary().clicked() {
+                        let message = match self.notice {
+                            ToastTone::Info => "Preview: Download queued",
+                            ToastTone::Success => "Preview: Download complete",
+                            ToastTone::Warning => "Preview: Low disk space",
+                            ToastTone::Failed => "Preview: Download failed",
+                        };
+                        toast(ui, self.notice, message);
+                    }
                 });
                 status_readout(
                     ui,
@@ -98,4 +121,30 @@ fn keyboard_changes_the_preview() {
     assert_ne!(ctx.theme().background, initial);
     assert_eq!(app.theme.ui_scaling_percent, 125);
     assert_eq!(ctx.theme().motion, 0.0);
+}
+
+#[test]
+fn the_keyboard_can_preview_an_error_notification() {
+    use cpui::accesskit::{Live, Role};
+    use cpui::{Context, Key, Offscreen};
+    let mut app = Gallery::default();
+    let mut ctx = Context::new(app.theme.to_cpui_theme());
+    ctx.set_window_focused(true);
+    let mut target = Offscreen::new(900.0, 720.0, 1.0).unwrap();
+    ctx.frame(&mut target, &mut app);
+    let mut press = |key| {
+        ctx.input.keys.push(key);
+        ctx.frame(&mut target, &mut app);
+        ctx.frame(&mut target, &mut app);
+        let tree = ctx.accessibility();
+        tree.nodes.iter().any(|(id, n)| *id == tree.focus && n.label() == Some("Tone"))
+    };
+    assert!((0..10).any(|_| press(Key::Tab)));
+    for key in [Key::Down, Key::Down, Key::Down, Key::Down, Key::Enter, Key::Tab, Key::Enter] {
+        press(key);
+    }
+    assert_eq!(app.notice, ToastTone::Failed);
+    assert!(ctx.accessibility().nodes.iter().any(|(_, n)| {
+        n.role() == Role::Status && n.label() == Some("Preview: Download failed") && n.live() == Some(Live::Assertive)
+    }));
 }
