@@ -69,6 +69,16 @@ fn main() {
             round_action(ui, IconName::Plus, "Add", false);
         });
     });
+    sample!("badge", "Status badge", "Show the current connection state in a few words.", |ui, theme| {
+        ui.row().gap(theme.spacing.small).children(|ui| {
+            status_badge(ui, theme, ReadoutTone::Active, "Online");
+            status_badge(ui, theme, ReadoutTone::Warning, "Retrying");
+            status_badge(ui, theme, ReadoutTone::Failed, "Offline");
+        });
+    });
+    sample!("alert", "Status alert", "Explain a failure and the next step.", |ui, theme| {
+        status_alert(ui, theme, ReadoutTone::Failed, "Connection failed", "Check your network and try again.");
+    });
     sample!("search", "Search field", "Find conversations and show the assigned shortcut.", |ui, theme| {
         let mut query = String::new();
         search_field(ui, theme, &mut query, "Search messages", Some("Ctrl K"));

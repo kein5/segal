@@ -32,7 +32,8 @@ pub mod widgets;
 
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
-    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, status_readout,
+    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, status_alert, status_badge,
+    status_readout,
 };
 pub use conversation::{action_row, message_bubble, round_action, search_field, shortcut_hint};
 pub use fonts::{

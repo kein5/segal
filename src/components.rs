@@ -551,34 +551,68 @@ pub fn restart_offer(
     button: &str,
     description: Option<&str>,
 ) -> Response {
-    let warning = ReadoutTone::Warning.colors(&theme.palette);
+    // Measure against the parent before the content-sized column can grow with its label.
+    let width = badge_label_width(ui, theme, badge);
+    ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
+        draw_badge(ui, theme, ReadoutTone::Warning, badge, width);
+        ui.button(button).small().row_description(description).response()
+    })
+}
+
+fn status_icon(tone: ReadoutTone) -> IconName {
+    match tone {
+        ReadoutTone::Info => IconName::Info,
+        ReadoutTone::Active => IconName::Success,
+        ReadoutTone::Warning => IconName::Warning,
+        ReadoutTone::Failed => IconName::Error,
+    }
+}
+
+/// A compact status with a visible name. Use Active for an established connection,
+/// Warning while retrying and Failed when the connection has failed.
+pub fn status_badge(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, badge: &str) {
+    let width = badge_label_width(ui, theme, badge);
+    draw_badge(ui, theme, tone, badge, width);
+}
+
+fn badge_label_width(ui: &mut Ui<'_>, theme: &SegalTheme, badge: &str) -> Option<f32> {
     let reserved = theme.typography.body + theme.spacing.xsmall + 2.0 * theme.spacing.small;
     let font = Font::ui(theme.typography.description).weight(FontWeight::MEDIUM);
-    let width = label_wrap_width(ui, None, reserved, font, badge);
-    let mut response = None;
-    ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
-        ui.row()
-            .items_center()
-            .gap(theme.spacing.xsmall)
-            .px(theme.spacing.small)
-            .py(2.0)
-            .bg(warning.background)
-            .border(1.0, warning.rule)
-            .rounded(theme.radii.control)
-            .children(|ui| {
-                ui.icon(IconName::Warning).size(theme.typography.body).text_color(theme.palette.state_warning);
-                let label = ui.text(badge);
-                let label = if let Some(width) = width { label.w(width) } else { label };
-                label
-                    .aria_role(Role::Status)
-                    .aria_label(badge)
-                    .text_size(theme.typography.description)
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(warning.text);
-            });
-        response = Some(ui.button(button).small().row_description(description).response());
+    label_wrap_width(ui, None, reserved, font, badge)
+}
+
+fn draw_badge(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, badge: &str, width: Option<f32>) {
+    let colors = tone.colors(&theme.palette);
+    ui.row()
+        .items_center()
+        .gap(theme.spacing.xsmall)
+        .px(theme.spacing.small)
+        .py(2.0)
+        .bg(colors.background)
+        .border(1.0, colors.rule)
+        .rounded(theme.radii.control)
+        .children(|ui| {
+            ui.icon(status_icon(tone)).size(theme.typography.body).text_color(colors.text);
+            let label = ui.text(badge);
+            let label = if let Some(width) = width { label.w(width) } else { label };
+            label
+                .aria_role(Role::Status)
+                .aria_label(badge)
+                .text_size(theme.typography.description)
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(colors.text);
+        });
+}
+
+/// An important change that needs an explanation. Use [status_badge] for routine updates.
+/// The title names the alert for assistive technology and the detail gives the next step.
+pub fn status_alert(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, title: &str, detail: &str) {
+    let colors = tone.colors(&theme.palette);
+    // CPUI's neutral alert uses this opaque pair directly. Its other tones apply another tint.
+    let scoped = cpui::Theme { muted: colors.background, foreground: colors.text, ..ui.theme() };
+    ui.with_theme(scoped, |ui| {
+        ui.alert(detail).title(title).icon(status_icon(tone));
     });
-    response.expect("the column's children run once")
 }
 
 /// Environment/status readout modeled after `DESIGN.md`'s `env-readout` (surface card with a
@@ -633,6 +667,43 @@ mod tests {
                 });
                 status_readout(ui, &self.theme, ReadoutTone::Active, "設定を読み込みました");
             });
+        }
+    }
+
+    #[test]
+    fn connection_feedback_keeps_its_words_and_roles_in_a_narrow_column() {
+        const DETAIL: &str = "ネットワークの接続を確認してから再試行してください。";
+        struct Feedback(SegalTheme);
+        impl App for Feedback {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(220).items_start().children(|ui| {
+                    status_badge(ui, &self.0, ReadoutTone::Active, "接続済み");
+                    status_badge(ui, &self.0, ReadoutTone::Warning, "サーバーに再接続しています");
+                    status_alert(ui, &self.0, ReadoutTone::Failed, "接続に失敗しました", DETAIL);
+                });
+            }
+        }
+        for scale in [40, 100, 200] {
+            let theme = SegalTheme::default().with_ui_scaling(scale);
+            let mut target = Offscreen::new(480., 800., 1.).unwrap();
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut app = Feedback(theme);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            for (role, name) in [
+                (Role::Status, "接続済み"),
+                (Role::Status, "サーバーに再接続しています"),
+                (Role::Alert, "接続に失敗しました"),
+            ] {
+                let (_, node) = tree.nodes.iter().find(|(_, n)| n.role() == role && n.label() == Some(name)).unwrap();
+                let b = node.bounds().unwrap();
+                assert!(b.x0 >= 0. && b.x1 <= 220., "{scale}% {name} {b:?}");
+                if role == Role::Alert {
+                    assert_eq!(node.value(), Some(DETAIL));
+                }
+            }
         }
     }
 
