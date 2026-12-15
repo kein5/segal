@@ -1,8 +1,9 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    FontConfig, PRESETS, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors, ToastPlacement, ToastTone, combobox,
-    place_toasts, progress, scaled_switch, section_header, setting_group, setting_row, status_readout, toast,
+    ConfirmDialog, FontConfig, PRESETS, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors, ToastPlacement, ToastTone,
+    combobox, confirm_dialog, place_toasts, progress, scaled_switch, section_header, setting_group, setting_row,
+    status_readout, toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -48,6 +49,9 @@ impl App for Gallery {
                         let options = SwitchOptions { name: Some("Reduce motion"), ..Default::default() };
                         scaled_switch(ui, theme, &mut reduced, "", options);
                     });
+                    if ui.button("Reset theme and scale…").clicked() {
+                        ui.open_dialog("reset");
+                    }
                 });
                 setting_group(ui, theme, "Progress", |ui| {
                     ui.text("Downloading · 60%");
@@ -77,6 +81,19 @@ impl App for Gallery {
                 );
             });
         });
+        let reset = ConfirmDialog {
+            title: "Reset theme and scale?",
+            description: Some(
+                "Return to Dark Studio at 100% scale. Motion and notification settings will stay the same.",
+            ),
+            cancel: "Cancel",
+            confirm: "Reset",
+            destructive: true,
+        };
+        if confirm_dialog(ui, theme, "reset", reset) {
+            colors = ThemeColors::DEFAULT;
+            scale = 100;
+        }
         if (colors, scale, reduced) != (self.colors, theme.ui_scaling_percent, theme.motion.reduced) {
             self.colors = colors;
             self.theme = SegalTheme::from_colors(self.colors).with_ui_scaling(scale).with_reduced_motion(reduced);
@@ -121,6 +138,40 @@ fn keyboard_changes_the_preview() {
     assert_ne!(ctx.theme().background, initial);
     assert_eq!(app.theme.ui_scaling_percent, 125);
     assert_eq!(ctx.theme().motion, 0.0);
+}
+
+#[test]
+fn resetting_the_preview_requires_confirmation_and_keeps_accessibility_settings() {
+    use cpui::{Context, Key, Offscreen};
+    let colors = PRESETS[1].colors;
+    let theme = SegalTheme::from_colors(colors).with_ui_scaling(125).with_reduced_motion(true);
+    let mut app = Gallery { colors, theme, notice: ToastTone::Warning };
+    let mut ctx = Context::new(theme.to_cpui_theme());
+    ctx.set_window_focused(true);
+    let mut target = Offscreen::new(900.0, 720.0, 1.0).unwrap();
+    ctx.frame(&mut target, &mut app);
+    let mut press = |app: &mut Gallery, key| {
+        ctx.input.keys.push(key);
+        ctx.frame(&mut target, app);
+        ctx.frame(&mut target, app);
+        let tree = ctx.accessibility();
+        tree.nodes.iter().find(|(id, _)| *id == tree.focus).and_then(|(_, n)| n.label().map(str::to_owned))
+    };
+    let trigger = Some("Reset theme and scale…");
+    assert!((0..10).any(|_| press(&mut app, Key::Tab).as_deref() == trigger));
+    assert_eq!(press(&mut app, Key::Enter).as_deref(), Some("Cancel"));
+    assert_eq!(press(&mut app, Key::Escape).as_deref(), trigger);
+    assert_eq!(app.colors, colors);
+    assert_eq!(app.theme.ui_scaling_percent, 125);
+
+    press(&mut app, Key::Enter);
+    assert_eq!(press(&mut app, Key::Tab).as_deref(), Some("Reset"));
+    assert_eq!(press(&mut app, Key::Enter).as_deref(), trigger);
+    assert_eq!(app.colors, ThemeColors::DEFAULT);
+    assert_eq!(app.theme.ui_scaling_percent, 100);
+    assert_eq!(ctx.theme().background, SegalTheme::default().to_cpui_theme().background);
+    assert!(app.theme.motion.reduced);
+    assert_eq!(app.notice, ToastTone::Warning);
 }
 
 #[test]
