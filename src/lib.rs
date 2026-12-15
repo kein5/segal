@@ -13,8 +13,7 @@
 //!    (setting groups, responsive setting rows that stack below 700 logical px, and status
 //!    readouts), while deferring complex interactive/IME/AccessKit widgets to CPUI's built-ins.
 //! 4. [`title_bar`] draws the title bar and border of a window without the system's decorations.
-//! 5. [`themes`] derives the palette of a theme from its two colors: the presets and the user's
-//!    own, as the shipping UI does.
+//! 5. [`themes`] derives each preset or custom palette from a base color and an accent color.
 //! 6. [`widgets`] gives CPUI's tabs, sidebar, combobox, dialogs, toasts and progress bar Segal's
 //!    colors and sizes, each through a theme scoped to that widget.
 //! 7. [`motion`] resolves named presets and samples their curves. Screens drive each frame.

@@ -25,8 +25,8 @@ pub const DEFAULT_LINUX_UI_FONTS: &[&str] = &["Noto Sans CJK JP", "IBM Plex Sans
 /// Default Japanese UI font stack on macOS.
 pub const DEFAULT_MACOS_UI_FONTS: &[&str] = &["Hiragino Sans", "YuGothic"];
 
-/// Monospace stack matching `src-ui/views/app/_index_css/variables.css`, with `Consolas`
-/// first so Windows resolves `consola.ttf` directly without scanning the Fonts directory.
+/// The monospace stack starts with `Consolas` so Windows can resolve `consola.ttf`
+/// directly without scanning the Fonts directory.
 pub const DEFAULT_MONO_FONTS: &[&str] =
     &["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono"];
 

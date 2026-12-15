@@ -1,6 +1,6 @@
 //! ASTAROT Dark Studio tokens for CPUI.
 //!
-//! Values derive from `DESIGN.md` and `src-ui/views/app/_index_css/variables.css`:
+//! Dark Studio follows `DESIGN.md` and retains the original UI's colors:
 //! Dark Plum (`#261633`), Lilac (`#a47af5`), and Off-White (`#fafafc`). The palettes of the
 //! other themes are derived from two colors in [`crate::themes`].
 //!
@@ -238,7 +238,7 @@ pub fn tint_over(tint: Color, ground: Color) -> Color {
 }
 
 impl SegalPalette {
-    /// The brand scale of the default theme: the Lilac steps of `variables.css`.
+    /// The default theme's brand scale, built around Lilac.
     pub const DARK_STUDIO_BRAND: SegalScale = SegalScale::new([
         Color::hex(0xeee8fe), // --primary_100_color
         Color::hex(0xe2d9fe), // --primary_150_color
@@ -252,7 +252,7 @@ impl SegalPalette {
         Color::hex(0x4e2888), // --primary_900_color
     ]);
 
-    /// The neutral scale of the default theme: the Dark Plum steps of `variables.css`.
+    /// The default theme's neutral scale, built around Dark Plum.
     pub const DARK_STUDIO_NEUTRAL: SegalScale = SegalScale::new([
         Color::hex(0xfafafc), // --dark_basic_text_color: Off-White
         Color::hex(0xcfc4d6), // --vox_secondary_text
@@ -437,7 +437,7 @@ impl SegalTypography {
     }
 }
 
-/// Motion timings in seconds (`DESIGN.md` / `variables.css`).
+/// Motion timings in seconds (`DESIGN.md`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalMotion {
     pub fast: f32,
@@ -574,11 +574,11 @@ impl SegalTheme {
             text_scale: 1.0,
             radius_sm: self.radii.small,
             radius: self.radii.control,
-            // CPUI rounds its popovers and toasts with `radius_lg`, and the kit gives both the
-            // control radius. A dialog gets `radii.dialog` from its own scoped theme.
+            // CPUI uses `radius_lg` for popovers and toasts. Both use the control radius.
+            // Dialogs use `radii.dialog` in their own scoped theme.
             radius_lg: self.radii.control,
-            // `DESIGN.md` "Components": a button and a field are 40 px high, and the compact
-            // ones beside a field 32 px (`packages/segal/src/Button.css.ts`, `Field.css.ts`).
+            // Buttons and fields are 40 px high at 100% scaling (`DESIGN.md`, "Components").
+            // Compact controls beside a field are 32 px high.
             control_height_sm: even(32.0),
             control_height: even(40.0),
             control_height_lg: even(40.0),

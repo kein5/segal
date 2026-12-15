@@ -174,10 +174,9 @@ impl Widget for TooltipLabel<'_> {
             let icon_size = self.icon_size;
             let icon_color = self.icon_color;
             let icon = ui.canvas(icon_size, icon_size).rounded(icon_size * 0.5);
-            // A mark that takes the keyboard itself, as a heading's does, is named by the label
-            // and tells the description as its accessible description. A row's mark is left out
-            // of what assistive technology reads, as the Tauri app's mark is: the row's controls
-            // tell the description (cpui#336).
+            // A focusable heading mark uses the label as its name and exposes the description.
+            // In a row, the controls announce the description, so the mark stays out of the
+            // accessibility tree (cpui#336).
             let icon = if self.focusable_icon {
                 icon.focusable().aria_role(Role::Button).aria_label(self.text).aria_description(self.description)
             } else {
@@ -315,7 +314,7 @@ pub fn setting_row(
 /// the pointer is on the label and while the row has keyboard focus). Each control whose focus
 /// `control` reports carries the description ([`RowDescription::row_description`]): the tooltip
 /// opens for it, and a screen reader says the same words. The row's info mark is left out of the
-/// AccessKit tree, as the Tauri app's mark is, so that the words are not read twice.
+/// AccessKit tree so a screen reader announces the description only once.
 pub fn setting_row_with_focus(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
@@ -797,8 +796,7 @@ mod tests {
         assert!(has_accessible_description(&mut ctx, HEADER_SUBTITLE));
         assert!(has_accessible_description(&mut ctx, ROW1_DESC));
         assert!(has_accessible_description(&mut ctx, ROW2_DESC));
-        // A row's description is told by its control alone (cpui#336): the row's mark is not
-        // read, as the Tauri app's is not.
+        // Only the row's control should announce its description (cpui#336).
         for (name, desc) in [("翻訳演算デバイス", ROW1_DESC), ("計算精度", ROW2_DESC)] {
             let nodes = ctx.accessibility().nodes;
             let told: Vec<(Role, Option<&str>)> = nodes
