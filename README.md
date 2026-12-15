@@ -7,13 +7,12 @@
 
 <p align="center"><strong>ASTAROT's design system</strong></p>
 
-<p align="center">Native Rust UI in <a href="src/lib.rs"><code>segal-cpui</code></a> &nbsp;·&nbsp; React in ASTAROT's <a href="https://github.com/kein5/astarot/tree/main/packages/segal"><code>packages/segal</code></a></p>
+<p align="center">The Rust crate <a href="src/lib.rs"><code>segal-cpui</code></a> implements SEGAL for CPUI.</p>
 
 <p align="center"><a href="#color-system">Color system</a> &nbsp;·&nbsp; <a href="#ten-rules-for-color">Color rules</a> &nbsp;·&nbsp; <a href="#structure-of-the-cpui-version">CPUI components</a> &nbsp;·&nbsp; <a href="#motion-presets">Motion presets</a> &nbsp;·&nbsp; <a href="#tests">Tests</a> &nbsp;·&nbsp; <a href="#license">License</a></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/CPUI-Rust-6644ad" alt="CPUI in Rust">
-  <img src="https://img.shields.io/badge/Web-React-7551be" alt="Web in React">
   <img src="https://img.shields.io/badge/License-MIT-261633" alt="MIT License">
 </p>
 
