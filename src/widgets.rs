@@ -757,8 +757,11 @@ fn indeterminate_progress(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone
         let (w, h) = painter.size();
         painter.rounded(Rect::new(0.0, 0.0, w, h), h / 2.0, track);
         let (left, right) = ((start * w).max(0.0), ((start + PROGRESS_SEGMENT) * w).min(w));
-        if right - left >= h {
-            painter.rounded(Rect::new(left, 0.0, right - left, h), h / 2.0, fill);
+        // A narrow track or a segment crossing an edge can leave less than one cap diameter.
+        let width = right - left;
+        if width > 0.0 {
+            let height = width.min(h);
+            painter.rounded(Rect::new(left, (h - height) / 2.0, width, height), height / 2.0, fill);
         }
     })
 }
@@ -1526,6 +1529,28 @@ mod tests {
         let notice = stage.rect(Role::Status, NOTICE);
         assert_eq!((notice.x, notice.y), (240.0 + 16.0, 80.0 + 16.0));
     }
+    #[test]
+    fn a_narrow_progress_bar_keeps_its_center_mark_under_reduced_motion() {
+        struct Narrow(SegalTheme);
+        impl App for Narrow {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(12.0).children(|ui| {
+                    progress(ui, &self.0, ReadoutTone::Warning, START_LABEL, None);
+                });
+            }
+        }
+
+        let theme = SegalTheme::dark_studio().with_reduced_motion(true);
+        let bench = Bench::new(theme, Narrow(theme));
+        let bar = rect_of(&bench.node(Role::ProgressIndicator, START_LABEL));
+        assert_eq!(bar.w, 12.0);
+        let shot = bench.target.snapshot();
+        let row = (bar.y + bar.h / 2.0) as usize * shot.width as usize + bar.x as usize;
+        for (offset, color) in [(1, theme.palette.track), (6, theme.palette.state_warning), (10, theme.palette.track)] {
+            assert!(close(shot.pixels[row + offset], rgb(color), 2), "pixel {offset}");
+        }
+    }
+
     #[test]
     fn progress_fills_the_groove_in_the_tones_color() {
         for (name, theme) in themes() {
