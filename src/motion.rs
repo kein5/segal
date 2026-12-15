@@ -290,10 +290,19 @@ mod tests {
     #[test]
     fn custom_tokens_set_the_pace() {
         let motion = SegalMotion { fast: 0.075, normal: 0.25, reduced: false };
-        assert_eq!(motion.preset(ConfirmPress).duration_ms, 75);
-        assert_eq!(motion.preset(OpenDialog).duration_ms, 250);
-        assert_eq!(motion.preset(AnnounceArrival).duration_ms, 500);
-        assert_eq!(motion.preset(DrawAttention).duration_ms, 1250);
+        let reduced = SegalMotion { reduced: true, ..motion };
+        for preset in MotionPreset::ALL {
+            let (normal_ms, reduced_ms) = match preset {
+                Enter | Exit => (75, 75),
+                ConfirmPress => (75, 0),
+                EnterForeground | ShowNotification | OpenDialog => (250, 75),
+                AnnounceArrival => (500, 75),
+                DrawAttention => (1250, 0),
+            };
+            assert_eq!(motion.preset(preset).duration_ms, normal_ms, "{preset:?}");
+            assert_eq!(reduced.preset(preset).duration_ms, reduced_ms, "reduced {preset:?}");
+        }
+
         let instant = SegalMotion { fast: 0.0, normal: 0.0, reduced: false };
         for preset in MotionPreset::ALL {
             let spec = instant.preset(preset);
