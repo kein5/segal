@@ -108,6 +108,10 @@ fn main() {
         status_readout(ui, theme, ReadoutTone::Warning, "Waiting for microphone access");
     });
 
+    sample!("empty-search", "Empty search", "Offer a way to clear a search with no matches.", |ui, theme| {
+        empty_search(ui, theme, "No results", "Try another keyword.", "Clear search");
+    });
+
     data.push_str("];\nconst themes = [\n");
     for preset in PRESETS {
         let p = SegalTheme::from_colors(preset.colors).palette;

@@ -9,6 +9,7 @@ const components = [
 ["combobox","Combobox","Filter a list and select one option.","let mut language = 0; let options = [(0, \"English\"), (1, \"Japanese\")];\n    combobox(ui, theme, \"Language\", \"Select language\", &mut language,\n    &options);"],
 ["fold","Accordion","Reveal details without leaving the current view.","let mut open = false;\n    fold(ui, theme, \"Audio settings\", &mut open, |ui|\n    { ui.text(\"Input device\"); });"],
 ["status","Status readout","Report a connection or task state in words.","status_readout(ui, theme, ReadoutTone::Warning,\n    \"Waiting for microphone access\");"],
+["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");"],
 ];
 const themes = [
 {id:"dark_plum",path:"",canvas:"#261633",primary:"#a47af5",colors:[

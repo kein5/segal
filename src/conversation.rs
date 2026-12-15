@@ -1,7 +1,8 @@
 //! Conversation controls. The caller owns shortcuts, recording, transcript order and placement.
 //! Use the Segal theme on the surrounding CPUI context, as for the other widgets.
 
-use cpui::{Font, IconName, Response, Style, Theme, Ui};
+use cpui::accesskit::Role;
+use cpui::{Align, Font, IconName, Response, Style, Theme, Ui};
 
 use crate::{SegalTheme, group, separator};
 
@@ -65,6 +66,35 @@ pub fn search_field(
         ui.focus(&input);
     }
     input
+}
+
+/// A completed search with no matches. The host clears its filters and can return focus
+/// to [search_field] when the returned button is clicked. All copy comes from the host.
+pub fn empty_search(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, hint: &str, clear: &str) -> Response {
+    let t = ui.theme();
+    let available = ui.available_width();
+    // CPUI medium buttons have 1.75 spacing units of padding on each side.
+    let width = ui.font_system().measure(Font::ui(t.font_size), clear).ceil() + 3.5 * t.spacing;
+    ui.column().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
+        ui.text(title)
+            .w_fill()
+            .text_align(Align::Center)
+            .text_size(theme.typography.heading)
+            .font_medium()
+            .aria_role(Role::Heading)
+            .aria_label(title);
+        ui.text(hint)
+            .w_fill()
+            .text_align(Align::Center)
+            .text_size(theme.typography.body)
+            .text_color(theme.palette.description_text);
+        let button = ui.button(clear).outline();
+        if width > available {
+            button.icon(IconName::Close).icon_only().tooltip(clear).response()
+        } else {
+            button.response()
+        }
+    })
 }
 
 /// Two named sets of adjacent controls. Use ghost buttons inside and place an optional
@@ -160,7 +190,7 @@ pub fn message_bubble(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cpui::{App, Context, Key, Offscreen, accesskit::Role};
+    use cpui::{App, Context, Key, Offscreen};
 
     const ORIGINAL: &str = "長い日本語の字幕を狭い表示でも最後まで読めるように折り返します。";
     struct Scene {
@@ -191,6 +221,49 @@ mod tests {
                 let lines: &[&str] = if self.translated { &["First", "Second"] } else { &[" "] };
                 message_bubble(ui, theme, "話者", "12:34", ORIGINAL, lines, self.translated);
             });
+        }
+    }
+
+    #[test]
+    fn empty_results_wrap_and_clear_from_the_keyboard() {
+        const TITLE: &str = "検索条件に一致する会話はありません";
+        const HINT: &str = "別のキーワードで検索するか、検索条件を解除してください。";
+        const CLEAR: &str = "検索条件をすべて解除";
+        struct Results(SegalTheme, String);
+        impl App for Results {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(220).children(|ui| {
+                    if empty_search(ui, &self.0, TITLE, HINT, CLEAR).clicked() {
+                        self.1.clear();
+                    }
+                });
+            }
+        }
+        for scale in [40, 100, 200] {
+            let theme = SegalTheme::default().with_ui_scaling(scale);
+            let mut app = Results(theme, "test".into());
+            let mut target = Offscreen::new(480., 800., 1.).unwrap();
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            ctx.set_window_focused(true);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            for (role, text) in [(Role::Heading, TITLE), (Role::Label, HINT), (Role::Button, CLEAR)] {
+                let (_, node) =
+                    tree.nodes.iter().find(|(_, n)| n.role() == role && n.label().or(n.value()) == Some(text)).unwrap();
+                let b = node.bounds().unwrap();
+                assert!(b.x0 >= 0. && b.x1 <= 220., "{scale}% {text} {b:?}");
+                if role == Role::Button && scale == 200 {
+                    assert_eq!(b.width(), b.height());
+                }
+            }
+            assert_eq!(app.1, "test");
+            for key in [Key::Tab, Key::Enter] {
+                ctx.input.keys.push(key);
+                ctx.frame(&mut target, &mut app);
+            }
+            assert!(app.1.is_empty());
         }
     }
 
