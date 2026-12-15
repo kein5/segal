@@ -578,6 +578,11 @@ pub fn restart_offer(
 /// 3 px colored accent bar on the left).
 pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, text: &str) {
     let colors = tone.colors(&theme.palette);
+    const RULE: f32 = 3.0;
+    const PADDING: f32 = 12.0;
+    // An unbroken identifier can otherwise widen the row beyond its container.
+    let font = Font::ui(theme.typography.readout).weight(FontWeight::MEDIUM);
+    let width = label_wrap_width(ui, None, RULE + 2.0 * PADDING, font, text);
     ui.row()
         .w_fill()
         .bg(colors.background)
@@ -586,9 +591,11 @@ pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, te
         .items_stretch()
         .children(|ui| {
             // 3 px vertical rule on the left edge (DESIGN.md: env-readout borderLeft).
-            ui.column().w(3.0).bg(colors.rule).rounded(theme.radii.hairline);
-            ui.row().w_fill().px(12.0).py(8.0).items_center().children(|ui| {
-                ui.text(text)
+            ui.column().w(RULE).bg(colors.rule).rounded(theme.radii.hairline);
+            ui.row().w_fill().px(PADDING).py(8.0).items_center().children(|ui| {
+                let label = ui.text(text);
+                let label = if let Some(width) = width { label.w(width) } else { label };
+                label
                     .aria_role(Role::Status)
                     .aria_label(text)
                     .text_size(theme.typography.readout)
@@ -619,6 +626,34 @@ mod tests {
                 });
                 status_readout(ui, &self.theme, ReadoutTone::Active, "設定を読み込みました");
             });
+        }
+    }
+
+    #[test]
+    fn an_unbroken_status_message_wraps_inside_the_card() {
+        const MESSAGE: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        struct Status(SegalTheme);
+        impl App for Status {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(240.0).children(|ui| {
+                    status_readout(ui, &self.0, ReadoutTone::Failed, MESSAGE);
+                });
+            }
+        }
+        for scale in [100, 200] {
+            let theme = SegalTheme::dark_studio().with_ui_scaling(scale);
+            let mut target = Offscreen::new(480.0, 600.0, 1.0).unwrap();
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut app = Status(theme);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            let (_, node) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Status).unwrap();
+            assert_eq!(node.label(), Some(MESSAGE));
+            let bounds = node.bounds().unwrap();
+            assert!(bounds.x1 <= 240.0 - 12.0, "{scale}%: {bounds:?}");
+            assert!(bounds.height() > 2.0 * f64::from(theme.typography.readout), "{scale}%: {bounds:?}");
         }
     }
 
