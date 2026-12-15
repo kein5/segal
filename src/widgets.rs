@@ -1942,6 +1942,28 @@ mod tests {
     }
 
     #[test]
+    fn a_long_restart_badge_wraps_above_its_button() {
+        const BADGE: &str = "Anwendungsneustart erforderlich";
+        const WIDTH: f32 = 240.0;
+        struct Restart(SegalTheme);
+        impl App for Restart {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(WIDTH).children(|ui| {
+                    crate::restart_offer(ui, &self.0, BADGE, "Neustart", None);
+                });
+            }
+        }
+
+        let theme = SegalTheme::dark_studio().with_ui_scaling(200);
+        let bench = Bench::new(theme, Restart(theme));
+        let badge = rect_of(&bench.node(Role::Status, BADGE));
+        let button = rect_of(&bench.node(Role::Button, "Neustart"));
+        assert!(badge.x + badge.w <= WIDTH - theme.spacing.small, "{badge:?}");
+        assert!(badge.h > 2.0 * theme.typography.description, "{badge:?}");
+        assert!(badge.y + badge.h <= button.y);
+    }
+
+    #[test]
     fn a_restart_is_offered_as_a_status_and_only_requested_by_its_button() {
         const BADGE: &str = "再起動が必要です";
         const BUTTON: &str = "再起動";

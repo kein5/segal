@@ -552,6 +552,9 @@ pub fn restart_offer(
     description: Option<&str>,
 ) -> Response {
     let warning = ReadoutTone::Warning.colors(&theme.palette);
+    let reserved = theme.typography.body + theme.spacing.xsmall + 2.0 * theme.spacing.small;
+    let font = Font::ui(theme.typography.description).weight(FontWeight::MEDIUM);
+    let width = label_wrap_width(ui, None, reserved, font, badge);
     let mut response = None;
     ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
         ui.row()
@@ -564,7 +567,9 @@ pub fn restart_offer(
             .rounded(theme.radii.control)
             .children(|ui| {
                 ui.icon(IconName::Warning).size(theme.typography.body).text_color(theme.palette.state_warning);
-                ui.text(badge)
+                let label = ui.text(badge);
+                let label = if let Some(width) = width { label.w(width) } else { label };
+                label
                     .aria_role(Role::Status)
                     .aria_label(badge)
                     .text_size(theme.typography.description)
