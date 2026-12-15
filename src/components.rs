@@ -294,8 +294,8 @@ impl<W: Widget> RowDescription for cpui::Element<'_, '_, W> {
 /// controls the same words ([`RowDescription::row_description`]). Callers that want
 /// focusing the row's own control to reveal the tooltip without adding an extra Tab stop on the
 /// info mark can use [`setting_row_with_focus`]. Automatically stacks the control under the label
-/// when the available width is narrower than [`NARROW_BREAKPOINT`] or too tight for a scaled
-/// two-column layout.
+/// when the window is narrower than [`NARROW_BREAKPOINT`] or the row lacks room for both
+/// scaled columns.
 pub fn setting_row(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
