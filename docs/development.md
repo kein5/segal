@@ -8,6 +8,25 @@ Start with the [SEGAL design rules](../README.md) and the decisions in the relev
 Review [mise.toml](../mise.toml), then run `mise trust` and `mise install rust cocogitto cargo-deny`
 from the repository root to install the tools used by CI.
 
+## Static showcase
+
+Open [the showcase](../showcase/index.html) in a browser from a local checkout.
+No server or package install is needed. The catalog shows CPUI snapshots at the
+default scale. Use the native gallery below for interactive controls.
+
+When adding a component, register one `sample!` in [the generator](../examples/showcase.rs)
+with a unique file name, title, purpose and working Rust example. Keep the sample
+within 300 × 144 logical pixels. From the repository root run
+`cargo run --locked --example showcase` after changing a sample, the theme or motion.
+Commit the updated PNGs and [sample data](../showcase/samples.js) alongside the source.
+Check the local detail page and compare the inventory in [PR #35](https://github.com/kein5/segal/pull/35).
+Host fonts can affect text rendering.
+
+The generator renders each example at 2× through CPUI Offscreen. It exports both
+color scales, sizes at 100% and 41 samples per motion cycle for each motion setting.
+The browser interpolates those samples on a marker and plays one cycle per click.
+Keep the relative path to the logo in `docs/brand` when copying the site.
+
 ## Component gallery
 
 Run `cargo run --locked --example gallery` to preview settings, progress bars and
