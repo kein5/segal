@@ -1,0 +1,108 @@
+const main = document.querySelector("main");
+const preference = matchMedia("(prefers-reduced-motion: reduce)");
+let reduced = preference.matches;
+
+function heading(title, summary, tools = "") {
+  document.title = title + " · SEGAL";
+  return `<div class="heading"><div><h1 tabindex="-1">${title}</h1><p>${summary}</p></div>${tools}</div>`;
+}
+
+function preview(id, name) {
+  return `<div class="stage"><img src="${id}.png" width="300" height="144" alt="${name} in Dark Studio"></div>`;
+}
+
+function catalog() {
+  main.innerHTML = heading("Components", "Native CPUI previews and Rust examples for Dark Studio.",
+    '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
+    '<div class="grid">' + components.map(([id, name, purpose]) =>
+      `<a class="tile" href="#components/${id}">${preview(id, name)}
+        <div class="caption"><h2>${name}</h2><p>${purpose}</p></div></a>`).join("") +
+    '</div><p role="status" hidden>No components found. Try a different name.</p>';
+  main.querySelector("input").oninput = event => {
+    const query = event.target.value.trim().toLowerCase();
+    main.querySelectorAll(".tile").forEach(tile => {
+      tile.hidden = !tile.textContent.toLowerCase().includes(query);
+    });
+    main.querySelector("[role=status]").hidden = !!main.querySelector(".tile:not([hidden])");
+  };
+}
+
+function detail([id, name, purpose, code]) {
+  main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
+    ${heading(name, purpose)}${preview(id, name)}
+    <div class="bar"><h2>Rust example</h2><button>Copy code</button></div>
+    <p>Use inside App::ui with a SegalTheme reference named theme.</p>
+    <pre><code></code></pre></article>`;
+  main.querySelector("code").textContent = code;
+  main.querySelector("button").onclick = async ({currentTarget: button}) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      button.textContent = "Copied";
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(main.querySelector("code"));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      button.textContent = "Code selected";
+    }
+    setTimeout(() => button.textContent = "Copy code", 2000);
+  };
+}
+
+function palette() {
+  main.innerHTML = heading("Tokens", "Dark Studio colors and logical pixels at 100% UI scale.") +
+    ["Brand", "Neutral"].map((name, i) => `<h2>${name}</h2><div class="swatches">` +
+      colors.map(row => `<div><span style="background:${row[i+1]}"></span>${row[0]}<br>${row[i+1]}</div>`).join("") +
+      "</div>").join("") +
+    '<div class="grid">' + Object.entries(tokens).map(([name, group]) =>
+      `<section><h2>${name}</h2><dl>` + Object.entries(group).map(([key, value]) =>
+        `<dt>${key}</dt><dd>${value}px</dd>`).join("") + "</dl></section>").join("") + "</div>";
+}
+
+function presets() {
+  main.innerHTML = heading("Motion", "Play one cycle sampled from each SEGAL preset.",
+    `<label><input type="checkbox" ${reduced ? "checked" : ""}>Reduce motion</label>`) +
+    '<div class="grid">' + motion.map(([name, intent, normal, quiet]) => {
+      const [ms, playback] = reduced ? quiet : normal;
+      return `<section class="motion"><div class="bar"><h2>${name}</h2>
+        <button aria-label="Play ${name}" ${ms ? "" : "disabled"}>${ms ? "▶ Play" : "Off"}</button></div>
+        <p>${intent} · ${ms} ms${playback === "Repeat" ? " · Repeats" : ""}</p>
+        <div class="stage"><div class="mark"></div></div></section>`;
+    }).join("") + "</div>";
+  main.querySelector("input").onchange = event => {
+    reduced = event.target.checked;
+    presets();
+    main.querySelector("input").focus({preventScroll:true});
+  };
+  main.querySelectorAll(".motion").forEach((section, i) => {
+    section.querySelector("button").onclick = () => {
+      const [ms, , samples] = motion[i][reduced ? 3 : 2];
+      const mark = section.querySelector(".mark");
+      mark.getAnimations().forEach(animation => animation.cancel());
+      mark.animate(samples.map(([opacity, scale, x]) => ({
+        opacity, transform: `translateX(${x}px) scale(${scale})`
+      })), {duration:ms, fill:"forwards"});
+    };
+  });
+}
+
+function route() {
+  const [tab, id] = location.hash.slice(1).split("/");
+  const component = components.find(row => row[0] === id);
+  const page = ["tokens", "motion"].includes(tab) ? tab : "components";
+  document.querySelectorAll("nav a").forEach(link => {
+    if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  if (page === "tokens") palette();
+  else if (page === "motion") presets();
+  else if (component) detail(component);
+  else catalog();
+  window.scrollTo(0, 0);
+}
+
+window.onhashchange = () => {
+  route();
+  main.querySelector("h1").focus({preventScroll:true});
+};
+route();

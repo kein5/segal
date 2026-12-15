@@ -18,6 +18,8 @@
 
 SEGAL defines the colors, typography and spacing that ASTAROT uses across the app. It also specifies how a button responds to a press and how settings rows stack on narrow screens.
 
+Browse the [component showcase](showcase/index.html) locally for native previews, Rust examples, tokens and motion. [How to regenerate the samples](docs/development.md#static-showcase).
+
 ## Color system
 
 <p align="center"><img src="assets/dark-studio.svg" width="900" alt="Dark Studio palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark Lilac at Brand 500 and Dark Plum at Neutral 700."></p>
