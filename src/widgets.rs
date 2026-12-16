@@ -3199,6 +3199,9 @@ mod tests {
         b.app.0 = false;
         b.frames(10);
         assert!(first != b.target.snapshot().pixels);
+        b.ctx.set_theme(SegalTheme::default().with_reduced_motion(true).to_cpui_theme());
+        b.frames(10);
+        assert!(first == b.target.snapshot().pixels);
     }
 
     #[test]
