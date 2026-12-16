@@ -140,8 +140,10 @@ function presets() {
     `<label><input type="checkbox" ${reduced ? "checked" : ""}>Reduce motion</label>`) +
     '<div class="grid">' + motion.map(([name, intent, normal, quiet]) => {
       const [ms, playback] = reduced ? quiet : normal;
+      const label = ms ? "▶ Play" : "Off";
+      const accessibleName = ms ? `Play ${name}` : `${name} ${label}`;
       return `<section class="motion"><div class="bar"><h2>${name}</h2>
-        <button aria-label="Play ${name}" ${ms ? "" : "disabled"}>${ms ? "▶ Play" : "Off"}</button></div>
+        <button aria-label="${accessibleName}" ${ms ? "" : "disabled"}>${label}</button></div>
         <p>${intent} · ${ms} ms${playback === "Repeat" ? " · Repeats" : ""}</p>
         <div class="stage"><div class="mark"></div></div></section>`;
     }).join("") + "</div>";
