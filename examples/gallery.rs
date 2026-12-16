@@ -1,10 +1,10 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SpinnerSize, SwitchOptions,
-    ThemeColors, ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd, place_toasts, progress,
-    radio_group, scaled_switch, section_header, setting_group, setting_row, slider, spinner, status_readout, textarea,
-    toast,
+    ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape, SpinnerSize,
+    SwitchOptions, ThemeColors, ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd,
+    place_toasts, progress, radio_group, scaled_switch, section_header, setting_group, setting_row, skeleton, slider,
+    spinner, status_readout, textarea, toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -126,6 +126,15 @@ impl App for Gallery {
                         for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
                             spinner(ui, theme, "Loading", size);
                         }
+                    });
+                });
+                setting_group(ui, theme, "Skeleton", |ui| {
+                    ui.column().w(220).gap(theme.spacing.small).children(|ui| {
+                        ui.row().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
+                            skeleton(ui, theme, "Profile", SkeletonShape::Circle(36.));
+                            skeleton(ui, theme, "Name", SkeletonShape::Line);
+                        });
+                        skeleton(ui, theme, "Details", SkeletonShape::Card(52.));
                     });
                 });
                 status_readout(
