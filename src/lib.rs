@@ -53,10 +53,10 @@ pub use tokens::{
     UI_SCALING_MIN, contrast_ratio, tint_over,
 };
 pub use widgets::{
-    ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE, SidebarEntry,
-    SkeletonShape, SpinnerSize, SwitchOptions, ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog,
-    danger_button, danger_theme, dialog, fading_tab_panel, focus_when_shown, fold, group, history_skeleton,
-    idle_danger_theme, input, kbd, place_toasts, progress, radio_group, scaled_switch, separator, settings_command,
-    sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule, sidebar_item,
-    sidebar_width, skeleton, slider, spinner, tab_panel, tabs, textarea, toast, tooltip,
+    AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,
+    SidebarEntry, SkeletonShape, SpinnerSize, SwitchOptions, ToastPlacement, ToastTone, avatar, checkbox, combobox,
+    confirm_dialog, danger_button, danger_theme, dialog, fading_tab_panel, focus_when_shown, fold, group,
+    history_skeleton, idle_danger_theme, input, kbd, place_toasts, progress, radio_group, scaled_switch, separator,
+    settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule,
+    sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel, tabs, textarea, toast, tooltip,
 };

@@ -23,9 +23,15 @@ fn render(out: &Path, preset: ThemePreset, id: &str, draw: fn(&mut Ui<'_>, &Sega
     let mut ctx = Context::new(theme.to_cpui_theme());
     let mut target = Offscreen::new(300., 144., 2.).unwrap();
     if id == "tooltip" {
+        // Settle the focus ring at the same instant on every run.
+        let start = std::time::Instant::now();
+        ctx.input.time = Some(start);
         ctx.set_window_focused(true);
         ctx.frame(&mut target, &mut app);
         ctx.input.keys.push(cpui::Key::Tab);
+        ctx.input.time = Some(start + std::time::Duration::from_millis(16));
+        ctx.frame(&mut target, &mut app);
+        ctx.input.time = Some(start + std::time::Duration::from_secs(1));
     }
     for _ in 0..3 {
         ctx.frame(&mut target, &mut app);
@@ -158,6 +164,19 @@ fn main() {
         let theme = &theme.with_reduced_motion(true);
         let button = ui.button("Archive").outline().response();
         tooltip(ui, theme, &button, "Move to archive");
+    });
+    sample!("avatar", "Avatar", "Show a profile image or initials.", |ui, theme| {
+        let image = cpui::Bitmap::from_rgba(
+            2,
+            2,
+            vec![53, 70, 158, 255, 104, 202, 198, 255, 235, 160, 124, 255, 155, 92, 190, 255],
+        )
+        .unwrap();
+        ui.row().items_center().gap(theme.spacing.medium).children(|ui| {
+            avatar(ui, theme, "Mika Tan", None, AvatarSize::Small);
+            avatar(ui, theme, "Studio", Some(&image), AvatarSize::Medium);
+            avatar(ui, theme, "Kei", None, AvatarSize::Large);
+        });
     });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;

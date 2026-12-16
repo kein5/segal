@@ -1085,6 +1085,39 @@ pub fn tooltip(ui: &mut Ui<'_>, theme: &SegalTheme, target: &Response, text: imp
         ui.tooltip_with(target, text).side(cpui::Side::Top).align(cpui::Align::Center);
     });
 }
+
+/// Match the heights of Segal's small, regular and large controls.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AvatarSize {
+    Small,
+    Medium,
+    Large,
+}
+
+/// CPUI crops a bitmap to a circle and derives fallback initials from the accessible name.
+pub fn avatar(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    name: &str,
+    image: Option<&cpui::Bitmap>,
+    size: AvatarSize,
+) -> Response {
+    let p = theme.palette;
+    let scoped = Theme { muted: p.track, muted_foreground: p.text, ..ui.theme() };
+    ui.with_theme(scoped, |ui| {
+        let face = ui.avatar(name);
+        let face = match size {
+            AvatarSize::Small => face.small(),
+            AvatarSize::Medium => face,
+            AvatarSize::Large => face.large(),
+        };
+        match image {
+            Some(bitmap) => face.image(bitmap),
+            None => face,
+        }
+        .response()
+    })
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -3087,5 +3120,25 @@ mod tests {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.text, p.surface) >= 4.5);
         }
+    }
+
+    #[test]
+    fn avatar_uses_the_picture_inside_the_disc_and_preserves_the_name() {
+        let image = cpui::Bitmap::from_rgba(1, 1, vec![255, 0, 0, 255]).unwrap();
+        let b = Bench::new(
+            SegalTheme::default(),
+            Sample(image, |ui, t, image| {
+                ui.row().gap(12).children(|ui| {
+                    avatar(ui, t, "Mika Tan", None, AvatarSize::Small);
+                    avatar(ui, t, "Studio", Some(image), AvatarSize::Large);
+                });
+            }),
+        );
+        let r = rect_of(&b.node(Role::Image, "Studio"));
+        assert!(r.w > rect_of(&b.node(Role::Image, "Mika Tan")).w);
+        let shot = b.target.snapshot();
+        let pixel = |x: f32, y: f32| shot.pixels[y as usize * shot.width as usize + x as usize] & 0xffffff;
+        assert_eq!(pixel(r.x + r.w / 2., r.y + r.h / 2.), 0xff0000);
+        assert_ne!(pixel(r.x, r.y), 0xff0000);
     }
 }
