@@ -3328,9 +3328,9 @@ mod tests {
     fn table_exposes_headings_and_tracks_keyboard_selection() {
         let mut b = Bench::new(
             SegalTheme::default(),
-            Sample(None, |ui, t, selected| {
+            Sample((2, None), |ui, t, (rows, selected)| {
                 let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("State")];
-                table(ui, t, &columns, 2, selected, |row, i| {
+                table(ui, t, &columns, *rows, selected, |row, i| {
                     row.text(["Audio", "Video"][i]);
                     row.cell(|ui| crate::status_badge(ui, t, ReadoutTone::Active, "Ready"));
                 });
@@ -3342,13 +3342,21 @@ mod tests {
         }
         b.key(Key::Tab);
         b.key(Key::Down);
-        assert_eq!(b.app.0, Some(0));
+        assert_eq!(b.app.0.1, Some(0));
         b.key(Key::Down);
-        assert_eq!(b.app.0, Some(1));
+        assert_eq!(b.app.0.1, Some(1));
         let tree = b.ctx.accessibility();
         assert_eq!(
             tree.nodes.iter().filter(|(_, n)| n.role() == Role::Row && n.is_selected() == Some(true)).count(),
             1
         );
+
+        b.app.0.0 = 1;
+        b.frames(2);
+        assert_eq!(b.app.0.1, None);
+        let tree = b.ctx.accessibility();
+        let mut rows = tree.nodes.iter().filter(|(_, n)| n.role() == Role::Row);
+        assert_eq!(rows.next().unwrap().1.is_selected(), Some(false));
+        assert!(rows.next().is_none());
     }
 }
