@@ -39,6 +39,8 @@ function preview(id, name) {
   return `<div class="stage"><img data-file="${id}.png" data-name="${name}" src="${theme.path}${id}.png" width="300" height="144" alt="${previewLabel(name)}"></div>`;
 }
 
+let catalogSearch = "";
+
 function catalog() {
   main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
     '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
@@ -46,13 +48,18 @@ function catalog() {
       `<a class="tile" href="#components/${id}">${preview(id, name)}
         <div class="caption"><h2>${name}</h2><p>${purpose}</p></div></a>`).join("") +
     '</div><p role="status" hidden>No components found. Try a different name.</p>';
-  main.querySelector("input").oninput = event => {
-    const query = event.target.value.trim().toLowerCase();
+  const input = main.querySelector("input");
+  input.value = catalogSearch;
+  function filter() {
+    catalogSearch = input.value;
+    const query = catalogSearch.trim().toLowerCase();
     main.querySelectorAll(".tile").forEach(tile => {
       tile.hidden = !tile.textContent.toLowerCase().includes(query);
     });
     main.querySelector("[role=status]").hidden = !!main.querySelector(".tile:not([hidden])");
-  };
+  }
+  input.oninput = filter;
+  if (catalogSearch) filter();
 }
 
 function detail([id, name, purpose, code]) {
