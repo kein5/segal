@@ -4,7 +4,7 @@ use segal_cpui::{
     ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape, SpinnerSize,
     SwitchOptions, ThemeColors, ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd,
     place_toasts, progress, radio_group, scaled_switch, section_header, setting_group, setting_row, skeleton, slider,
-    spinner, status_readout, textarea, toast,
+    spinner, status_readout, textarea, toast, tooltip,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -136,6 +136,10 @@ impl App for Gallery {
                         });
                         skeleton(ui, theme, "Details", SkeletonShape::Card(52.));
                     });
+                });
+                setting_group(ui, theme, "Tooltip", |ui| {
+                    let button = ui.button("Archive").outline().response();
+                    tooltip(ui, theme, &button, "Move to archive");
                 });
                 status_readout(
                     ui,

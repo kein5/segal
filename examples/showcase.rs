@@ -22,6 +22,11 @@ fn render(out: &Path, preset: ThemePreset, id: &str, draw: fn(&mut Ui<'_>, &Sega
     let mut app = Sample(draw, theme);
     let mut ctx = Context::new(theme.to_cpui_theme());
     let mut target = Offscreen::new(300., 144., 2.).unwrap();
+    if id == "tooltip" {
+        ctx.set_window_focused(true);
+        ctx.frame(&mut target, &mut app);
+        ctx.input.keys.push(cpui::Key::Tab);
+    }
     for _ in 0..3 {
         ctx.frame(&mut target, &mut app);
     }
@@ -148,6 +153,11 @@ fn main() {
             });
             skeleton(ui, theme, "Details", SkeletonShape::Card(52.));
         });
+    });
+    sample!("tooltip", "Tooltip", "Explain a control on hover or keyboard focus.", |ui, theme| {
+        let theme = &theme.with_reduced_motion(true);
+        let button = ui.button("Archive").outline().response();
+        tooltip(ui, theme, &button, "Move to archive");
     });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
