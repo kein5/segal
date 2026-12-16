@@ -936,7 +936,7 @@ pub fn kbd(ui: &mut Ui<'_>, theme: &SegalTheme, keys: &[&str]) {
     if keys.is_empty() {
         return;
     }
-    ui.row().items_center().gap(theme.spacing.xsmall).children(|ui| {
+    ui.flow().items_center().gap(theme.spacing.xsmall).children(|ui| {
         for key in keys {
             crate::shortcut_hint(ui, theme, key);
         }
