@@ -1,9 +1,10 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors,
-    ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd, place_toasts, progress, radio_group,
-    scaled_switch, section_header, setting_group, setting_row, slider, status_readout, textarea, toast,
+    ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SpinnerSize, SwitchOptions,
+    ThemeColors, ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd, place_toasts, progress,
+    radio_group, scaled_switch, section_header, setting_group, setting_row, slider, spinner, status_readout, textarea,
+    toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -119,6 +120,13 @@ impl App for Gallery {
                 });
                 setting_group(ui, theme, "Input", |ui| {
                     input(ui, theme, "Display name", &mut self.name, EditMode::Editable);
+                });
+                setting_group(ui, theme, "Spinner", |ui| {
+                    ui.row().items_center().gap(theme.spacing.large).children(|ui| {
+                        for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
+                            spinner(ui, theme, "Loading", size);
+                        }
+                    });
                 });
                 status_readout(
                     ui,

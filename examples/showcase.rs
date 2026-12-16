@@ -131,6 +131,14 @@ fn main() {
             input(ui, theme, "Enter a name", &mut name, EditMode::Editable);
         });
     });
+    sample!("spinner", "Spinner", "Show that work is in progress without a percentage.", |ui, theme| {
+        let theme = &theme.with_reduced_motion(true);
+        ui.row().items_center().gap(theme.spacing.large).children(|ui| {
+            for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
+                spinner(ui, theme, "Loading", size);
+            }
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
