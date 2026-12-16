@@ -1,9 +1,9 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    ConfirmDialog, FontConfig, PRESETS, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors, ToastPlacement, ToastTone,
-    combobox, confirm_dialog, place_toasts, progress, scaled_switch, section_header, setting_group, setting_row,
-    slider, status_readout, toast,
+    ConfirmDialog, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors,
+    ToastPlacement, ToastTone, combobox, confirm_dialog, place_toasts, progress, radio_group, scaled_switch,
+    section_header, setting_group, setting_row, slider, status_readout, toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -16,6 +16,7 @@ const NOTICES: &[(ToastTone, &str)] = &[
 ];
 
 struct Gallery {
+    alerts: &'static str,
     volume: i32,
     notice: ToastTone,
     colors: ThemeColors,
@@ -24,7 +25,13 @@ struct Gallery {
 
 impl Default for Gallery {
     fn default() -> Self {
-        Self { volume: 65, notice: ToastTone::Info, colors: ThemeColors::DEFAULT, theme: SegalTheme::default() }
+        Self {
+            alerts: "mentions",
+            volume: 65,
+            notice: ToastTone::Info,
+            colors: ThemeColors::DEFAULT,
+            theme: SegalTheme::default(),
+        }
     }
 }
 
@@ -77,6 +84,10 @@ impl App for Gallery {
                         };
                         toast(ui, self.notice, message);
                     }
+                });
+                setting_group(ui, theme, "Radio group", |ui| {
+                    let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
+                    radio_group(ui, theme, "Alerts", &mut self.alerts, &choices, RadioLayout::Horizontal);
                 });
                 status_readout(
                     ui,

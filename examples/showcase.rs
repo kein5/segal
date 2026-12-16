@@ -94,6 +94,11 @@ fn main() {
             slider(ui, theme, "Volume", &mut volume, 0..=100, Some(5), false);
         });
     });
+    sample!("radio-group", "Radio group", "Choose one option from a set.", |ui, theme| {
+        let mut selected = "mentions";
+        let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
+        radio_group(ui, theme, "Alerts", &mut selected, &choices, RadioLayout::Horizontal);
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
