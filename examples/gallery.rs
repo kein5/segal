@@ -4,7 +4,7 @@ use segal_cpui::{
     AvatarSize, ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape,
     SpinnerSize, SwitchOptions, ThemeColors, ToastPlacement, ToastTone, avatar, checkbox, combobox, confirm_dialog,
     input, kbd, place_toasts, progress, radio_group, scaled_switch, section_header, setting_group, setting_row,
-    skeleton, slider, spinner, status_readout, textarea, toast, tooltip,
+    skeleton, slider, spinner, status_badge, status_readout, table, textarea, toast, tooltip,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -17,6 +17,7 @@ const NOTICES: &[(ToastTone, &str)] = &[
 ];
 
 struct Gallery {
+    selected: Option<usize>,
     name: String,
     notes: String,
     items: [bool; 2],
@@ -34,6 +35,7 @@ impl Default for Gallery {
             items: [true, false],
             notes: String::new(),
             name: String::new(),
+            selected: Some(0),
             volume: 65,
             notice: ToastTone::Info,
             colors: ThemeColors::DEFAULT,
@@ -152,6 +154,15 @@ impl App for Gallery {
                         avatar(ui, theme, "Mika Tan", None, AvatarSize::Small);
                         avatar(ui, theme, "Studio", Some(&image), AvatarSize::Medium);
                         avatar(ui, theme, "Kei", None, AvatarSize::Large);
+                    });
+                });
+                setting_group(ui, theme, "Table", |ui| {
+                    let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("Status")];
+                    let rows = [("Audio", ReadoutTone::Active, "Ready"), ("Video", ReadoutTone::Warning, "Retry")];
+                    table(ui, theme, &columns, rows.len(), &mut self.selected, |row, i| {
+                        let (name, tone, state) = rows[i];
+                        row.text(name);
+                        row.cell(|ui| status_badge(ui, theme, tone, state));
                     });
                 });
                 status_readout(

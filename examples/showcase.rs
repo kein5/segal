@@ -178,6 +178,18 @@ fn main() {
             avatar(ui, theme, "Kei", None, AvatarSize::Large);
         });
     });
+    sample!("table", "Table", "Compare rows and inspect their status.", |ui, theme| {
+        let mut selected = Some(0);
+        ui.column().w(268).children(|ui| {
+            let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("Status")];
+            let rows = [("Audio", ReadoutTone::Active, "Ready"), ("Video", ReadoutTone::Warning, "Retry")];
+            table(ui, theme, &columns, rows.len(), &mut selected, |row, i| {
+                let (name, tone, state) = rows[i];
+                row.text(name);
+                row.cell(|ui| status_badge(ui, theme, tone, state));
+            });
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];

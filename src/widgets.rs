@@ -1118,6 +1118,29 @@ pub fn avatar(
         .response()
     })
 }
+
+/// A table with a separated header and keyboard-selectable rows.
+/// Supply cells in column order. Use [crate::status_badge] in a cell for a named state.
+/// CPUI scrolls long tables and only declares visible rows.
+pub fn table<'a>(
+    ui: &mut Ui<'a>,
+    theme: &SegalTheme,
+    columns: &[cpui::TableColumn<'_>],
+    rows: usize,
+    selected: &mut Option<usize>,
+    row: impl FnMut(&mut cpui::TableRow<'_, 'a>, usize),
+) -> cpui::TableResponse {
+    let p = theme.palette;
+    let scoped = Theme {
+        foreground: p.text,
+        muted_foreground: p.secondary_text,
+        muted: p.secondary_hover,
+        border: p.border,
+        radius: theme.radii.control,
+        ..ui.theme()
+    };
+    ui.with_theme(scoped, |ui| ui.table(columns, rows).row_height(38. * scale(theme)).selected(selected).show(row))
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -3140,5 +3163,33 @@ mod tests {
         let pixel = |x: f32, y: f32| shot.pixels[y as usize * shot.width as usize + x as usize] & 0xffffff;
         assert_eq!(pixel(r.x + r.w / 2., r.y + r.h / 2.), 0xff0000);
         assert_ne!(pixel(r.x, r.y), 0xff0000);
+    }
+
+    #[test]
+    fn table_exposes_headings_and_tracks_keyboard_selection() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(None, |ui, t, selected| {
+                let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("State")];
+                table(ui, t, &columns, 2, selected, |row, i| {
+                    row.text(["Audio", "Video"][i]);
+                    row.cell(|ui| crate::status_badge(ui, t, ReadoutTone::Active, "Ready"));
+                });
+            }),
+        );
+        let tree = b.ctx.accessibility();
+        for text in ["Service", "State", "Ready"] {
+            assert!(tree.nodes.iter().any(|(_, n)| n.value() == Some(text)), "{text}");
+        }
+        b.key(Key::Tab);
+        b.key(Key::Down);
+        assert_eq!(b.app.0, Some(0));
+        b.key(Key::Down);
+        assert_eq!(b.app.0, Some(1));
+        let tree = b.ctx.accessibility();
+        assert_eq!(
+            tree.nodes.iter().filter(|(_, n)| n.role() == Role::Row && n.is_selected() == Some(true)).count(),
+            1
+        );
     }
 }
