@@ -302,6 +302,7 @@ mod tests {
         struct History {
             count: usize,
             offset: f32,
+            viewport: f32,
             following: bool,
         }
         impl App for History {
@@ -312,10 +313,11 @@ mod tests {
                     }
                 });
                 self.offset = ui.scroll_offset(&area);
+                self.viewport = ui.scroll_metrics(&area).unwrap_or_default().viewport;
                 self.following = ui.is_scrolled_to_end(&area);
             }
         }
-        let mut app = History { count: 30, offset: 0., following: false };
+        let mut app = History { count: 30, offset: 0., viewport: 0., following: false };
         let mut target = Offscreen::new(320., 220., 1.).unwrap();
         let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
         ctx.set_window_focused(true);
@@ -330,15 +332,18 @@ mod tests {
         };
         render(&mut app, &[]);
         let start = app.offset;
-        assert!(start > 0. && app.following);
+        let page = app.viewport;
+        assert!(page > 0. && start > page && app.following);
         render(&mut app, &[Key::Tab, Key::Enter]);
         let reading = app.offset;
-        assert!(reading > 0. && reading < start && !app.following);
+        assert_eq!(reading, start - page);
+        assert!(!app.following);
         app.count += 10;
         render(&mut app, &[]);
         assert_eq!(app.offset, reading);
         render(&mut app, &[Key::Tab, Key::Enter]);
-        assert!(app.offset > reading && !app.following);
+        assert_eq!(app.offset, reading + page);
+        assert!(!app.following);
         render(&mut app, &[Key::Tab, Key::Enter]);
         assert!(app.following && app.offset > start);
         let latest = app.offset;
