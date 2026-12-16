@@ -70,7 +70,7 @@ input[type=checkbox] { accent-color:var(--primary); width:18px; height:18px }
   nav { order:3; width:100% }
 }
 @media(max-width:500px) {
-  .theme { order:4; width:100%; margin:0 0 15px }
+  .theme { order:4; width:100%; margin:15px 0 }
   .theme select { flex:1 }
   .repo { margin-left:auto }
 }
