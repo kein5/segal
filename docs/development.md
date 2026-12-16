@@ -8,11 +8,15 @@ Start with the [SEGAL design rules](../README.md) and the decisions in the relev
 Review [mise.toml](../mise.toml), then run `mise trust` and `mise install rust cocogitto cargo-deny`
 from the repository root to install the tools used by CI.
 
-## Static showcase
+## Component showcase
 
-Open [the showcase](../showcase/index.html) in a browser from a local checkout.
-No server or package install is needed. Choose **Theme** to compare the native previews, token colors and motion
-marker across all presets at the default scale. Use the native gallery below for interactive controls.
+Open a component on [GitHub Pages](https://kein5.github.io/segal/) to run its Rust
+sample in CPUI on a canvas. Each detail page owns one WebAssembly event loop.
+Changing **Theme** keeps input and selection. Leaving the page resets them.
+Press Esc to move from the canvas to **Copy code**.
+
+The catalog, [local file view](../showcase/index.html) and failed WebAssembly loads
+use native PNGs. No server or package install is needed for those images.
 
 When adding a component, register one `sample!` in [the generator](../examples/showcase.rs)
 with a unique file name, title, purpose and working Rust example. Keep the sample
@@ -27,10 +31,47 @@ Dark Studio PNGs stay at the site root. Other presets use a subdirectory named
 after their Rust preset ID. Commit those directories too. The generator exports both
 color scales, sizes at 100% and 41 samples per motion cycle for each motion setting.
 The browser interpolates those samples on a marker and plays one cycle per click.
-The [Pages workflow](../.github/workflows/pages.yml) publishes the checked-in
-showcase at [GitHub Pages](https://kein5.github.io/segal/) when the site, its logo
-or the workflow changes on `main`. It copies the shared logo into the artifact and
-adjusts its path there. To redeploy, run **Deploy SEGAL showcase** on `main` from Actions.
+
+### Run the WebAssembly build locally
+
+Run these commands from the repository root with mise active. Match the CLI to
+the wasm-bindgen version in Cargo.lock. Use a fresh output directory.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --locked --version 0.2.130
+cargo build --locked --release --target wasm32-unknown-unknown --example showcase
+cp -R showcase target/site
+cp docs/brand/*.svg target/site/
+sed -i 's|"\.\./docs/brand/|"|' target/site/index.html
+wasm-bindgen --target web --no-typescript --out-dir target/site/wasm --out-name showcase \
+  target/wasm32-unknown-unknown/release/examples/showcase.wasm
+python3 -m http.server 8000 --bind 127.0.0.1 --directory target/site
+```
+
+Open [Slider](http://127.0.0.1:8000/#components/slider), drag the thumb and
+switch to Graphite. Check that the value stays put. Open Input and type a name.
+Block the WASM request and reload to check the theme-specific image fallback.
+
+The [Pages workflow](../.github/workflows/pages.yml) compiles the example on
+relevant PRs. Only main packages and deploys it. To redeploy, run **Deploy SEGAL
+showcase** on main from Actions.
+
+The web build embeds a [Noto Sans CJK JP subset](../assets/showcase-jp.otf)
+under the [SIL Open Font License](../showcase/OFL.txt). CPUI cannot use system
+fonts on the web. To reproduce the subset with FontTools 4.69.1, use face 0 of
+NotoSansCJK-Regular.ttc 2.004 (SHA-256
+`b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a`).
+
+```sh
+jis=$(python3 -c '
+raw = bytes(b for row in range(161, 245) for col in range(161, 255) for b in (row, col))
+print(",".join("%04X" % ord(c) for c in raw.decode("euc_jp", "ignore")))
+')
+pyftsubset NotoSansCJK-Regular.ttc --font-number=0 \
+  --unicodes="U+0020-00FF,U+2000-206F,U+3000-30FF,U+FF00-FFEF,$jis" \
+  --output-file=assets/showcase-jp.otf
+```
 
 ## Component gallery
 

@@ -18,7 +18,7 @@
 
 SEGAL defines the colors, typography and spacing that ASTAROT uses across the app. It also specifies how a button responds to a press and how settings rows stack on narrow screens.
 
-Browse the [component showcase](showcase/index.html) locally for native previews, Rust examples, tokens and motion. [How to regenerate the samples](docs/development.md#static-showcase).
+Try the [interactive showcase](https://kein5.github.io/segal/) or open the [local catalog](showcase/index.html) for native previews, Rust examples, tokens and motion. [Build the showcase](docs/development.md#component-showcase).
 
 ## Color system
 
