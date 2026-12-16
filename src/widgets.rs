@@ -3310,18 +3310,25 @@ mod tests {
         let b = Bench::new(
             SegalTheme::default(),
             Sample(image, |ui, t, image| {
-                ui.row().gap(12).children(|ui| {
-                    avatar(ui, t, "Mika Tan", None, AvatarSize::Small);
-                    avatar(ui, t, "Studio", Some(image), AvatarSize::Large);
+                let sizes =
+                    Theme { control_height_sm: 32.0, control_height: 40.0, control_height_lg: 48.0, ..ui.theme() };
+                ui.with_theme(sizes, |ui| {
+                    ui.row().gap(12).children(|ui| {
+                        avatar(ui, t, "Mika Tan", None, AvatarSize::Small);
+                        avatar(ui, t, "Ren Ito", None, AvatarSize::Medium);
+                        avatar(ui, t, "Studio", Some(image), AvatarSize::Large);
+                    });
                 });
             }),
         );
-        let r = rect_of(&b.node(Role::Image, "Studio"));
-        assert!(r.w > rect_of(&b.node(Role::Image, "Mika Tan")).w);
+        let small = rect_of(&b.node(Role::Image, "Mika Tan"));
+        let medium = rect_of(&b.node(Role::Image, "Ren Ito"));
+        let large = rect_of(&b.node(Role::Image, "Studio"));
+        assert_eq!((small.w, medium.w, large.w), (32.0, 40.0, 48.0));
         let shot = b.target.snapshot();
         let pixel = |x: f32, y: f32| shot.pixels[y as usize * shot.width as usize + x as usize] & 0xffffff;
-        assert_eq!(pixel(r.x + r.w / 2., r.y + r.h / 2.), 0xff0000);
-        assert_ne!(pixel(r.x, r.y), 0xff0000);
+        assert_eq!(pixel(large.x + large.w / 2., large.y + large.h / 2.), 0xff0000);
+        assert_ne!(pixel(large.x, large.y), 0xff0000);
     }
 
     #[test]
