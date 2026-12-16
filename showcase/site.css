@@ -61,7 +61,7 @@ dl { display:grid; grid-template-columns:1fr auto; color:var(--soft); font:14px/
 dt,dd { border-bottom:1px solid var(--line) }
 dd { text-align:right; margin:0 }
 .motion { padding:22px; border-top:1px solid var(--line) }
-.motion .bar { margin:0 }
+.motion .bar { margin:0; flex-wrap:wrap; overflow-wrap:anywhere }
 .motion .stage { min-height:136px; margin-top:18px }
 .mark { width:44px; height:44px; border-radius:12px; background:var(--primary) }
 input[type=checkbox] { accent-color:var(--primary); width:18px; height:18px }
