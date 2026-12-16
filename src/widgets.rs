@@ -853,6 +853,29 @@ fn indeterminate_progress(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone
     })
 }
 
+/// Fill the available width. Leave step unset for continuous dragging.
+/// The caller formats the value and units beside the control.
+pub fn slider<N: cpui::Num>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    value: &mut N,
+    range: std::ops::RangeInclusive<N>,
+    step: Option<N>,
+    disabled: bool,
+) -> Response {
+    let p = theme.palette;
+    let scoped =
+        Theme { muted: p.track, accent: p.text, border_strong: p.secondary_text, surface: p.surface, ..ui.theme() };
+    ui.with_theme(scoped, |ui| {
+        let control = ui.slider(value, range).aria_label(label).disabled(disabled);
+        match step {
+            Some(n) => control.step(n),
+            None => control,
+        }
+        .response()
+    })
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -2649,5 +2672,34 @@ mod tests {
         bench.click(Role::Button, STOP);
         assert_eq!(bench.app.pressed, 2);
         bench.tab_to(Role::Button, CLOSE);
+    }
+
+    struct Sample<T>(T, fn(&mut Ui<'_>, &SegalTheme, &mut T));
+    impl<T: 'static> App for Sample<T> {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            (self.1)(ui, &SegalTheme::default(), &mut self.0);
+        }
+    }
+    #[test]
+    fn slider_steps_and_stops_at_the_bounds() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(0.5, |ui, t, v| {
+                slider(ui, t, "Gain", v, 0.25..=1., Some(0.25), false);
+                slider(ui, t, "Locked", v, 0.25..=1., None, true);
+            }),
+        );
+        assert!(b.node(Role::Slider, "Locked").is_disabled());
+        b.key(Key::Tab);
+        b.key(Key::Right);
+        assert_eq!(b.app.0, 0.75);
+        b.key(Key::Home);
+        assert_eq!(b.app.0, 0.25);
+        b.key(Key::End);
+        assert_eq!(b.app.0, 1.);
+        for preset in PRESETS {
+            let p = SegalTheme::from_colors(preset.colors).palette;
+            assert!(contrast_ratio(p.text, p.track) >= 4.5);
+        }
     }
 }

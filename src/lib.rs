@@ -57,5 +57,5 @@ pub use widgets::{
     ToastPlacement, ToastTone, combobox, confirm_dialog, danger_button, danger_theme, dialog, fading_tab_panel,
     focus_when_shown, fold, group, history_skeleton, idle_danger_theme, place_toasts, progress, scaled_switch,
     separator, settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group,
-    sidebar_group_rule, sidebar_item, sidebar_width, tab_panel, tabs, toast,
+    sidebar_group_rule, sidebar_item, sidebar_width, slider, tab_panel, tabs, toast,
 };
