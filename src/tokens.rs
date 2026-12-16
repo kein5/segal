@@ -666,6 +666,18 @@ mod tests {
     }
 
     #[test]
+    fn repeated_ui_scaling_is_absolute_and_reversible() {
+        let original =
+            SegalTheme::from_colors(crate::ThemeColors::from_rgb(0x10272b, 0x3fc8c2)).with_reduced_motion(true);
+        let mut theme = original;
+        for percent in [40, 200, 125, 125] {
+            theme = theme.with_ui_scaling(percent);
+            assert_eq!(theme, original.with_ui_scaling(percent), "{percent}%");
+        }
+        assert_eq!(theme.with_ui_scaling(100), original);
+    }
+
+    #[test]
     fn ui_scaling_clamps_to_safe_bounds() {
         let low = SegalTheme::dark_studio().with_ui_scaling(5);
         assert_eq!(low.ui_scaling_percent, UI_SCALING_MIN);
