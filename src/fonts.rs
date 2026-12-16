@@ -418,6 +418,10 @@ mod tests {
 
         let fonts = root.join("fonts");
         fs::create_dir(&fonts).unwrap();
+        let regular = fonts.join("NotoSansJP-Regular.ttf");
+        fs::write(&regular, b"dummy").unwrap();
+        assert_eq!(discover().font_file_path(), Some(regular.as_path()));
+
         let bundled = fonts.join("NotoSansJP[wght].ttf");
         fs::write(&bundled, b"dummy").unwrap();
         assert_eq!(discover(), FontStrategy::FontFile { path: bundled, fallback_os: true });
