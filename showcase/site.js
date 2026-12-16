@@ -74,6 +74,7 @@ function detail([id, name, purpose, code]) {
       await navigator.clipboard.writeText(code);
       button.textContent = "Copied";
     } catch {
+      if (!button.isConnected) return;
       const range = document.createRange();
       range.selectNodeContents(main.querySelector("code"));
       getSelection().removeAllRanges();
