@@ -31,7 +31,11 @@ fn render(out: &Path, preset: ThemePreset, id: &str, draw: fn(&mut Ui<'_>, &Sega
         ctx.input.keys.push(cpui::Key::Tab);
         ctx.input.time = Some(start + std::time::Duration::from_millis(16));
         ctx.frame(&mut target, &mut app);
-        ctx.input.time = Some(start + std::time::Duration::from_secs(1));
+        // Advance in frame-sized steps because CPUI caps the animation delta.
+        for frame in 2..=20 {
+            ctx.input.time = Some(start + std::time::Duration::from_millis(frame * 16));
+            ctx.frame(&mut target, &mut app);
+        }
     }
     for _ in 0..3 {
         ctx.frame(&mut target, &mut app);
@@ -161,7 +165,6 @@ fn main() {
         });
     });
     sample!("tooltip", "Tooltip", "Explain a control on hover or keyboard focus.", |ui, theme| {
-        let theme = &theme.with_reduced_motion(true);
         let button = ui.button("Archive").outline().response();
         tooltip(ui, theme, &button, "Move to archive");
     });
