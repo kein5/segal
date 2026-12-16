@@ -173,8 +173,8 @@ function presets() {
 }
 
 function route() {
-  const [tab, id] = location.hash.slice(1).split("/");
-  const component = components.find(row => row[0] === id);
+  const [tab] = location.hash.slice(1).split("/");
+  const component = components.find(([id]) => location.hash === `#components/${id}`);
   const page = ["tokens", "motion"].includes(tab) ? tab : "components";
   document.querySelectorAll("nav a").forEach(link => {
     if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
