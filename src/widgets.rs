@@ -876,6 +876,45 @@ pub fn slider<N: cpui::Num>(
         .response()
     })
 }
+
+/// Arrangement of choices within one keyboard group.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RadioLayout {
+    Vertical,
+    Horizontal,
+}
+/// Each item supplies its value, caption and disabled flag. Returns whether the selection changed.
+pub fn radio_group<V: PartialEq + Clone, T: Display>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    value: &mut V,
+    items: &[(V, T, bool)],
+    layout: RadioLayout,
+) -> bool {
+    let p = theme.palette;
+    ui.with_theme(
+        Theme {
+            foreground: p.text,
+            accent: p.text,
+            accent_foreground: p.surface,
+            border_strong: p.secondary_text,
+            ..ui.theme()
+        },
+        |ui| {
+            let group = ui.radio_group(value).aria_label(label);
+            let group = match layout {
+                RadioLayout::Vertical => group,
+                RadioLayout::Horizontal => group.horizontal(),
+            };
+            group.children(|g| {
+                for (v, text, disabled) in items {
+                    g.item(v.clone(), text).disabled(*disabled);
+                }
+            })
+        },
+    )
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -2700,6 +2739,23 @@ mod tests {
         for preset in PRESETS {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.text, p.track) >= 4.5);
+        }
+    }
+
+    #[test]
+    fn radio_arrows_skip_disabled_choices_in_both_layouts() {
+        for layout in [RadioLayout::Horizontal, RadioLayout::Vertical] {
+            let mut b = Bench::new(
+                SegalTheme::default(),
+                Sample((layout, 1), |ui, t, (layout, v)| {
+                    radio_group(ui, t, "Mode", v, &[(1, "A", false), (2, "B", true), (3, "C", false)], *layout);
+                }),
+            );
+            assert!(b.has(Role::RadioGroup, "Mode"));
+            assert!(b.node(Role::RadioButton, "B").is_disabled());
+            b.key(Key::Tab);
+            b.key(if layout == RadioLayout::Horizontal { Key::Right } else { Key::Down });
+            assert_eq!(b.app.0.1, 3);
         }
     }
 }
