@@ -1009,6 +1009,38 @@ fn editor(
 pub fn input(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, value: &mut String, mode: EditMode) -> Response {
     editor(ui, theme, label, value, None, mode)
 }
+
+/// Spinner diameters at the current UI scale.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpinnerSize {
+    Small,
+    Medium,
+    Large,
+}
+
+/// A named indeterminate indicator. Reduced motion holds the first frame.
+pub fn spinner(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, size: SpinnerSize) -> Response {
+    let side = scale(theme)
+        * match size {
+            SpinnerSize::Small => 16.,
+            SpinnerSize::Medium => 24.,
+            SpinnerSize::Large => 36.,
+        };
+    let phase = if theme.motion.reduced || ui.theme().motion <= 0. {
+        0.
+    } else {
+        ui.request_repaint();
+        (ui.elapsed().as_secs_f32() * 12.).floor()
+    };
+    ui.canvas(side, side).aria_role(Role::ProgressIndicator).aria_label(label).paint(|p| {
+        let center = side / 2.;
+        for i in 0..9 {
+            let (sin, cos) = ((phase + i as f32) * std::f32::consts::TAU / 12.).sin_cos();
+            let at = |r: f32| (center + r * side * cos, center + r * side * sin);
+            p.line(at(0.26), at(0.44), side * 0.09, theme.palette.text);
+        }
+    })
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -2946,5 +2978,25 @@ mod tests {
                     >= 4.5
             );
         }
+    }
+
+    #[test]
+    fn spinner_sizes_are_distinct_and_reduced_motion_holds_still() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(true, |ui, t, still| {
+                let t = t.with_reduced_motion(*still);
+                spinner(ui, &t, "Sync", SpinnerSize::Small);
+                spinner(ui, &t, "Load", SpinnerSize::Large);
+            }),
+        );
+        let role = Role::ProgressIndicator;
+        assert!(rect_of(&b.node(role, "Load")).w > rect_of(&b.node(role, "Sync")).w);
+        let first = b.target.snapshot().pixels.to_vec();
+        b.frames(10);
+        assert!(first == b.target.snapshot().pixels);
+        b.app.0 = false;
+        b.frames(10);
+        assert!(first != b.target.snapshot().pixels);
     }
 }
