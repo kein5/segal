@@ -976,8 +976,25 @@ pub fn textarea(
     rows: u32,
     mode: EditMode,
 ) -> Response {
+    editor(ui, theme, label, value, Some(rows), mode)
+}
+
+fn editor(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    value: &mut String,
+    rows: Option<u32>,
+    mode: EditMode,
+) -> Response {
     ui.with_theme(editor_theme(ui.theme(), theme), |ui| {
-        let field = ui.textarea(value).w_fill().multiline(rows).aria_label(label).placeholder(label);
+        let field = match rows {
+            Some(rows) => ui.textarea(value).multiline(rows),
+            None => ui.text_input(value),
+        }
+        .w_fill()
+        .aria_label(label)
+        .placeholder(label);
         match mode {
             EditMode::Editable => field,
             EditMode::ReadOnly => field.read_only(),
@@ -985,6 +1002,12 @@ pub fn textarea(
         }
         .response()
     })
+}
+
+/// A single-line editor with the label as its empty hint.
+/// For a search icon and optional keyboard hint, use [crate::search_field].
+pub fn input(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, value: &mut String, mode: EditMode) -> Response {
+    editor(ui, theme, label, value, None, mode)
 }
 #[cfg(test)]
 mod tests {
@@ -2896,5 +2919,32 @@ mod tests {
         b.ctx.input.text.push('x');
         b.frames(2);
         assert_eq!(b.app.0, "Hello");
+    }
+
+    #[test]
+    fn input_skips_disabled_fields_and_keeps_enter_out_of_the_value() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(String::new(), |ui, t, v| {
+                ui.column().w(240).children(|ui| {
+                    input(ui, t, "Locked", v, EditMode::Disabled);
+                    input(ui, t, "Name", v, EditMode::Editable);
+                });
+            }),
+        );
+        assert!(b.node(Role::TextInput, "Locked").is_disabled());
+        b.key(Key::Tab);
+        b.ctx.input.text.push_str("Kei");
+        b.frames(2);
+        b.key(Key::Enter);
+        assert_eq!(b.app.0, "Kei");
+        for preset in PRESETS {
+            let theme = SegalTheme::from_colors(preset.colors);
+            let t = editor_theme(theme.to_cpui_theme(), &theme);
+            assert!(
+                contrast_ratio(crate::tint_over(t.muted_foreground.alpha(t.disabled_opacity), t.surface), t.surface)
+                    >= 4.5
+            );
+        }
     }
 }
