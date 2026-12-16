@@ -124,6 +124,13 @@ fn main() {
             textarea(ui, theme, "Notes", &mut notes, 3, EditMode::Editable);
         });
     });
+    sample!("input", "Input", "Enter a single line of text.", |ui, theme| {
+        let mut name = String::new();
+        ui.column().w(240).gap(theme.spacing.small).children(|ui| {
+            ui.text("Display name");
+            input(ui, theme, "Enter a name", &mut name, EditMode::Editable);
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];

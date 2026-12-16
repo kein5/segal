@@ -2,7 +2,7 @@
 use cpui::{App, Options, Ui};
 use segal_cpui::{
     ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors,
-    ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, kbd, place_toasts, progress, radio_group,
+    ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd, place_toasts, progress, radio_group,
     scaled_switch, section_header, setting_group, setting_row, slider, status_readout, textarea, toast,
 };
 
@@ -16,6 +16,7 @@ const NOTICES: &[(ToastTone, &str)] = &[
 ];
 
 struct Gallery {
+    name: String,
     notes: String,
     items: [bool; 2],
     alerts: &'static str,
@@ -31,6 +32,7 @@ impl Default for Gallery {
             alerts: "mentions",
             items: [true, false],
             notes: String::new(),
+            name: String::new(),
             volume: 65,
             notice: ToastTone::Info,
             colors: ThemeColors::DEFAULT,
@@ -114,6 +116,9 @@ impl App for Gallery {
                 });
                 setting_group(ui, theme, "Textarea", |ui| {
                     textarea(ui, theme, "Notes", &mut self.notes, 3, EditMode::Editable);
+                });
+                setting_group(ui, theme, "Input", |ui| {
+                    input(ui, theme, "Display name", &mut self.name, EditMode::Editable);
                 });
                 status_readout(
                     ui,
