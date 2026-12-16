@@ -675,6 +675,17 @@ mod tests {
     }
 
     #[test]
+    fn custom_colors_round_trip_through_saved_settings() {
+        for original in sweep() {
+            let base = original.base_hex();
+            let accent = original.accent_hex();
+            assert_eq!(base, base.to_ascii_lowercase());
+            assert_eq!(accent, accent.to_ascii_lowercase());
+            assert_eq!(ThemeColors::for_setting(CUSTOM_PRESET, &base, &accent), original, "{base} {accent}");
+        }
+    }
+
+    #[test]
     fn a_theme_keeps_its_colors_under_ui_scaling_and_reduced_motion() {
         for preset in PRESETS {
             let plain = SegalTheme::from_colors(preset.colors);
