@@ -1071,19 +1071,75 @@ pub fn skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, shape: Skeleto
     });
 }
 
-/// Attach a hint to an existing response. CPUI manages hover delay, focus and Escape.
+/// Attach an immediate hint. CPUI owns visibility, Escape, accessibility and the fade.
 pub fn tooltip(ui: &mut Ui<'_>, theme: &SegalTheme, target: &Response, text: impl Display) {
-    let p = theme.palette;
+    // CPUI's outer layer has fixed padding. Keep it transparent and draw the bubble inside.
     let scoped = Theme {
-        tooltip: p.text,
-        tooltip_foreground: p.surface,
-        radius_sm: theme.radii.small,
+        tooltip: clear(theme.palette.text),
+        tooltip_foreground: theme.palette.canvas,
         motion: ui.theme().motion.min(theme.motion.effective_fast()),
         ..ui.theme()
     };
     ui.with_theme(scoped, |ui| {
-        ui.tooltip_with(target, text).side(cpui::Side::Top).align(cpui::Align::Center);
+        let active = target.hovered() || target.focused();
+        let dismiss = target.clicked() || ui.key_pressed(cpui::Key::Escape);
+        let entering = ui.local_mut(
+            ("tip-motion", target.id()),
+            || false,
+            |closed| {
+                *closed = active && (*closed || dismiss);
+                active && !*closed && !target.pressed()
+            },
+        );
+        let progress = ui.animate(("tip-scale", target.id()), if entering { 1. } else { 0. });
+        ui.tooltip_with(target, &text)
+            .side(cpui::Side::Top)
+            .align(cpui::Align::Center)
+            .delay(std::time::Duration::ZERO)
+            .children(|ui| {
+                let scale = 0.95 + 0.05 * progress;
+                let pad = (theme.spacing.small + theme.spacing.xsmall) * scale;
+                let radius = (theme.radii.small + theme.radii.control) * 0.5 * scale;
+                let size = scoped.font_size_sm * scale;
+                let anchor = target.rect();
+                let slide = if entering { theme.spacing.small * (1. - progress) } else { 0. };
+                let below = ui.local("below", || false);
+                let offset = if below { -slide } else { slide };
+                let arrow = ui.container(Style::stack().offset(0, offset)).children(|ui| {
+                    ui.column().py(pad / 2.).children(|ui| {
+                        ui.column().px(pad).py(pad / 2.).bg(theme.palette.text).rounded(radius).children(|ui| {
+                            ui.text(text).text_size(size).line_height(size * 4. / 3.).text_color(theme.palette.canvas);
+                        });
+                    });
+                    ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|p| {
+                        tooltip_arrow(p, anchor, pad, radius, theme.palette.text);
+                    })
+                });
+                ui.local_mut("below", || false, |below| *below = arrow.rect().y >= anchor.bottom());
+            });
     });
+}
+
+// The canvas covers the bubble and a half-pad strip on each side for the rounded tip.
+fn tooltip_arrow(p: &mut cpui::Painter<'_>, anchor: Rect, pad: f32, radius: f32, fill: Color) {
+    let r = p.response().rect();
+    let (w, h) = p.size();
+    if w <= 0. || h <= 0. {
+        return;
+    }
+    // Follow the actual placement after CPUI flips or clamps a wrapped hint.
+    let down = r.y < anchor.y;
+    let edge = if down { h - pad / 2. } else { pad / 2. };
+    let d = if down { pad / 2. } else { -pad / 2. };
+    let inset = (radius + d.abs()).min(w / 2.);
+    let x = (anchor.x + anchor.w / 2. - r.x).clamp(inset, w - inset);
+    let mut path = cpui::Path::new();
+    path.move_to(x - pad / 2., edge)
+        .line_to(x - pad / 8., edge + d * 0.75)
+        .quad_to(x, edge + d, x + pad / 8., edge + d * 0.75)
+        .line_to(x + pad / 2., edge)
+        .close();
+    p.fill_path(&path, cpui::FillRule::NonZero, fill);
 }
 
 /// Match the heights of Segal's small, regular and large controls.
@@ -3122,6 +3178,64 @@ mod tests {
     }
 
     #[test]
+    fn tooltip_grows_on_entry_and_fades_after_escape() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((), |ui, t, _| {
+                ui.column().fill().center().children(|ui| {
+                    let button = ui.button("Help").response();
+                    tooltip(ui, t, &button, "Open the user guide");
+                });
+            }),
+        );
+        let bounds = |b: &Bench<Sample<()>>| {
+            b.ctx.accessibility().nodes.iter().find(|(_, n)| n.role() == Role::Tooltip).map(|(_, n)| rect_of(n))
+        };
+        let background = rgb(SegalTheme::default().palette.canvas);
+        let visible = |b: &Bench<Sample<()>>| {
+            let shot = b.target.snapshot();
+            shot.pixels[..shot.width as usize * 170].iter().any(|p| p & 0xffffff != background)
+        };
+        assert!(!visible(&b));
+        b.key(Key::Tab);
+        let opening = bounds(&b).unwrap();
+        b.frames(12);
+        assert!(bounds(&b).unwrap().w > opening.w);
+        b.key(Key::Escape);
+        assert!(bounds(&b).is_none());
+        assert!(visible(&b), "only the fading pixels remain");
+        b.frames(12);
+        assert!(!visible(&b));
+    }
+
+    #[test]
+    fn tooltip_flips_at_the_top_and_points_at_the_trigger_without_a_hover_delay() {
+        let theme = SegalTheme::default();
+        let mut b = Bench::new(
+            theme,
+            Sample((), |ui, t, _| {
+                let button = ui.button("Help").response();
+                tooltip(ui, &t.with_reduced_motion(true), &button, "A longer explanation for this control");
+            }),
+        );
+        let r = rect_of(&b.node(Role::Button, "Help"));
+        let x = r.x + r.w / 2.;
+        b.ctx.input.pointer = Some((x, r.y + r.h / 2.));
+        b.frames(2);
+        assert!(b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
+        let shot = b.target.snapshot();
+        let pixel = |x: f32, y: f32| shot.pixels[(y as u32 * shot.width + x as u32) as usize] & 0xffffff;
+        // The clamped bubble extends to the right. Only the tip reaches into the gap.
+        let y = r.bottom() + 11.;
+        assert_eq!(pixel(x, y), rgb(theme.palette.text));
+        assert_eq!(pixel(x + 14., y), rgb(theme.palette.canvas));
+        assert_eq!(pixel(x + 14., y + 7.), rgb(theme.palette.text));
+        b.ctx.input.pointer = None;
+        b.frames(2);
+        assert!(!b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
+    }
+
+    #[test]
     fn tooltip_opens_on_focus_and_escape_closes_it() {
         let mut b = Bench::new(
             SegalTheme::default(),
@@ -3141,7 +3255,7 @@ mod tests {
         assert!(!visible(&b));
         for preset in PRESETS {
             let p = SegalTheme::from_colors(preset.colors).palette;
-            assert!(contrast_ratio(p.text, p.surface) >= 4.5);
+            assert!(contrast_ratio(p.text, p.canvas) >= 4.5);
         }
     }
 
