@@ -92,3 +92,9 @@ input[type=checkbox] { accent-color:var(--primary); width:18px; height:18px }
 }
 h1:focus { outline:none }
 button:disabled { color:var(--soft); cursor:default }
+.detail .stage { position:relative }
+.stage iframe { position:absolute; width:min(100%,360px); height:100%; border:0 }
+.stage iframe[inert] { opacity:0 }
+.stage:has(iframe:not([inert])) img { visibility:hidden }
+.live-hint { display:none; font-size:14px }
+.stage:has(iframe:not([inert])) + .live-hint { display:block }

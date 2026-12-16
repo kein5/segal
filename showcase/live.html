@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>SEGAL live preview</title>
+<style>
+  body { margin:0 }
+  canvas { display:block; width:100vw; height:100vh; touch-action:none }
+  canvas:focus-visible { outline:2px solid white; outline-offset:-2px }
+</style>
+<canvas id="cpui" tabindex="0"></canvas>
+<script type="module">
+  const frame = window.frameElement;
+  const canvas = document.querySelector("canvas");
+  function fallback() {
+    frame?.remove();
+  }
+  window.addEventListener("error", fallback);
+  window.addEventListener("unhandledrejection", fallback);
+  if (frame) {
+    try {
+      const {default: init, start, configure} = await import("./wasm/showcase.js");
+      await init();
+      const data = frame.dataset;
+      canvas.setAttribute("aria-label", frame.title);
+      start(data.component, data.theme, data.reduced === "true");
+      frame.addEventListener("configure", () => configure(data.theme, data.reduced === "true"));
+      window.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !event.isComposing) frame.dispatchEvent(new Event("leave"));
+      }, true);
+      // CPUI starts asynchronously. Keep the image until the canvas has painted.
+      const timeout = setTimeout(fallback, 10000);
+      function reveal() {
+        if (!frame.isConnected) return;
+        if (canvas.getContext("2d").getImageData(0, 0, 1, 1).data[3]) {
+          clearTimeout(timeout);
+          frame.inert = false;
+        } else {
+          requestAnimationFrame(reveal);
+        }
+      }
+      requestAnimationFrame(reveal);
+    } catch (error) {
+      console.warn("Using the native SEGAL image", error);
+      fallback();
+    }
+  }
+</script>
+</html>

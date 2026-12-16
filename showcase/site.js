@@ -23,6 +23,7 @@ function changeTheme() {
     image.src = theme.path + image.dataset.file;
     image.alt = previewLabel(image.dataset.name);
   }
+  updatePreview();
   if (main.querySelector(".swatches")) palette();
 }
 
@@ -65,12 +66,31 @@ function catalog() {
   if (catalogSearch) filter();
 }
 
+function updatePreview() {
+  const frame = main.querySelector(".stage iframe");
+  if (!frame) return;
+  frame.dataset.theme = theme.id;
+  frame.dataset.reduced = reduced;
+  frame.dispatchEvent(new Event("configure"));
+}
+
 function detail([id, name, purpose, code]) {
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
     ${heading(name, purpose)}${preview(id, name)}
+    <p class="live-hint">Live preview · Press Esc to leave the preview.</p>
     <div class="bar"><h2>Rust example</h2><button>Copy code</button></div>
     <p>Use inside App::ui with a SegalTheme reference named theme.</p>
     <pre><code></code></pre></article>`;
+  if (location.protocol === "https:" || location.protocol === "http:") {
+    const frame = document.createElement("iframe");
+    frame.inert = true;
+    frame.title = name + " live preview. Press Escape to leave.";
+    frame.addEventListener("leave", () => main.querySelector(".bar button").focus());
+    frame.dataset.component = id;
+    frame.src = "live.html";
+    main.querySelector(".stage").append(frame);
+    updatePreview();
+  }
   main.querySelector("code").textContent = code;
   main.querySelector("button").onclick = async ({currentTarget: button}) => {
     try {
@@ -101,6 +121,7 @@ function palette() {
 preference.onchange = event => {
   if (reduced === event.matches) return;
   reduced = event.matches;
+  updatePreview();
   if (!main.querySelector(".motion")) return;
   const controls = "h1, input, button";
   const index = [...main.querySelectorAll(controls)].indexOf(document.activeElement);

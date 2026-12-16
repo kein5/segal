@@ -1867,6 +1867,7 @@ name = "segal-cpui"
 version = "0.0.0"
 dependencies = [
  "cpui",
+ "wasm-bindgen",
 ]
 
 [[package]]
