@@ -3149,6 +3149,10 @@ mod tests {
         assert!(rect_of(&b.node(role, "Notes")).h > rect_of(&b.node(role, "Locked")).h);
         assert!(b.node(role, "Locked").is_disabled());
         b.click(role, "Notes");
+        b.key(Key::SelectAll);
+        b.ctx.input.keys.push(Key::Copy);
+        let output = b.ctx.frame(&mut b.target, &mut b.app);
+        assert_eq!(output.clipboard.as_deref(), Some("Hello"));
         b.ctx.input.text.push('x');
         b.frames(2);
         assert_eq!(b.app.0, "Hello");
