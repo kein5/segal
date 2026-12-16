@@ -2,8 +2,8 @@
 use cpui::{App, Options, Ui};
 use segal_cpui::{
     ConfirmDialog, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors,
-    ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, place_toasts, progress, radio_group, scaled_switch,
-    section_header, setting_group, setting_row, slider, status_readout, toast,
+    ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, kbd, place_toasts, progress, radio_group,
+    scaled_switch, section_header, setting_group, setting_row, slider, status_readout, toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -102,6 +102,12 @@ impl App for Gallery {
                         for (item, label) in items.iter_mut().zip(["Audio", "Video"]) {
                             checkbox(ui, theme, label, item, false, false);
                         }
+                    });
+                });
+                setting_group(ui, theme, "Kbd", |ui| {
+                    ui.row().items_center().gap(theme.spacing.large).children(|ui| {
+                        kbd(ui, theme, &["Esc"]);
+                        kbd(ui, theme, &["Ctrl", "Shift", "P"]);
                     });
                 });
                 status_readout(

@@ -112,6 +112,12 @@ fn main() {
             }
         });
     });
+    sample!("kbd", "Kbd", "Display a single key or a keyboard shortcut.", |ui, theme| {
+        ui.row().items_center().gap(theme.spacing.large).children(|ui| {
+            kbd(ui, theme, &["Esc"]);
+            kbd(ui, theme, &["Ctrl", "Shift", "P"]);
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
