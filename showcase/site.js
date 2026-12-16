@@ -150,8 +150,11 @@ function route() {
   window.scrollTo(0, 0);
 }
 
-window.onhashchange = () => {
+window.onhashchange = event => {
   route();
-  main.querySelector("h1").focus({preventScroll:true});
+  const previous = new URL(event.oldURL).hash;
+  const tile = [...main.querySelectorAll(".tile:not([hidden])")].find(link => link.hash === previous);
+  if (tile) tile.focus();
+  else main.querySelector("h1").focus({preventScroll:true});
 };
 route();
