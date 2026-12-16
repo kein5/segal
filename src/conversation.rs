@@ -161,7 +161,7 @@ pub fn message_scroller(
             });
             let m = ui.scroll_metrics(&area).unwrap_or_default();
             let at_end = ui.is_scrolled_to_end(&area);
-            ui.row().gap(theme.spacing.small).children(|ui| {
+            ui.flow().w_fill().gap(theme.spacing.small).children(|ui| {
                 let mut button = |name: &str, icon, disabled| {
                     ui.button(name).outline().icon(icon).icon_only().tooltip(name).disabled(disabled).clicked()
                 };
@@ -262,6 +262,38 @@ mod tests {
                 let lines: &[&str] = if self.translated { &["First", "Second"] } else { &[" "] };
                 message_bubble(ui, theme, "話者", "12:34", ORIGINAL, lines, self.translated);
             });
+        }
+    }
+
+    #[test]
+    fn history_controls_fit_a_narrow_column_at_large_scale() {
+        struct History(SegalTheme);
+        impl App for History {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(220).h(480).children(|ui| {
+                    message_scroller(ui, &self.0, "chat", ["Older", "Newer", "Latest"], |ui| {
+                        ui.text("Hello");
+                    });
+                });
+            }
+        }
+        for scale in [40, 100, 200] {
+            let theme = SegalTheme::default().with_ui_scaling(scale);
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut target = Offscreen::new(480., 500., 1.).unwrap();
+            let mut app = History(theme);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            for label in ["Older", "Newer", "Latest"] {
+                let (_, node) =
+                    tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(label)).unwrap();
+                let b = node.bounds().unwrap();
+                assert!(b.x0 >= 0. && b.x1 <= 220. && b.y0 >= 0. && b.y1 <= 480., "{scale}% {label} {b:?}");
+                assert_eq!(b.width(), theme.to_cpui_theme().control_height as f64);
+                assert_eq!(b.height(), b.width());
+            }
         }
     }
 
