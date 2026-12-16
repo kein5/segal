@@ -447,6 +447,23 @@ pub fn combobox<V: PartialEq + Clone, T: Display>(
     })
 }
 
+/// Find a settings page by name. Returns its ID only on activation, so the same
+/// destination can be requested again. The host owns navigation and shortcuts.
+/// Typing filters the list, arrows move through matches and Escape cancels.
+/// The field returns to its prompt after a choice.
+pub fn settings_command<'a, V: PartialEq, T: Display>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    prompt: &str,
+    pages: &'a [(V, T)],
+) -> Option<&'a V> {
+    // None is the resting state. Borrow IDs so activating a command never clones app data.
+    let options: Vec<_> = pages.iter().map(|(id, label)| (Some(id), label)).collect();
+    let mut requested = None;
+    combobox(ui, theme, prompt, prompt, &mut requested, &options);
+    requested
+}
+
 /// Dialogs use the dialog background, border and corner radius, with no shadow.
 /// The panel title uses Segal's title size.
 fn dialog_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -1433,6 +1450,47 @@ mod tests {
             stage.click_at(field.x + inset, field.y + 2.0);
             assert_eq!(expanded(&stage), Some(true), "{percent}%: a press at the field's top left opens the list");
         }
+    }
+
+    #[test]
+    fn settings_commands_cancel_and_repeat_without_retaining_a_selection() {
+        #[derive(Default)]
+        struct Finder(Vec<u8>);
+        impl App for Finder {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let pages = [(1, "Audio"), (2, "表示設定")];
+                if let Some(&page) = settings_command(ui, &SegalTheme::default(), "設定を検索", &pages) {
+                    self.0.push(page);
+                }
+            }
+        }
+        let mut app = Finder::default();
+        let mut target = Offscreen::new(320., 280., 1.).unwrap();
+        let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut step = |text: &str, keys: &[Key]| {
+            ctx.input.text.push_str(text);
+            ctx.input.keys.extend_from_slice(keys);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+        };
+        step("", &[]);
+        step("", &[Key::Tab]);
+        step("Audio", &[]);
+        step("", &[Key::Escape]);
+        for _ in 0..2 {
+            step("表示", &[]);
+            step("", &[Key::Enter]);
+        }
+        step("", &[Key::Down]);
+        step("", &[Key::Enter]);
+        assert_eq!(app.0, [2, 2, 1]);
+        let tree = ctx.accessibility();
+        let (_, field) = tree.nodes.iter().find(|(_, n)| n.role() == Role::ComboBox).unwrap();
+        assert_eq!(field.label(), Some("設定を検索"));
+        assert_eq!(field.is_expanded(), Some(false));
+        assert!(field.value().unwrap_or_default().is_empty());
     }
 
     #[test]
