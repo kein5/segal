@@ -12,12 +12,12 @@ use crate::tokens::{
 };
 use crate::widgets::{danger_theme, progress_fill};
 
-/// The knob of CPUI's switch while it is off, white whatever the theme (`cpui` 0.2.0,
+/// The knob of CPUI's switch while it is off, white whatever the theme (`cpui` 0.3.0,
 /// `paint.rs`). On, the knob takes `accent_foreground`.
-const SWITCH_KNOB_OFF: Color = Color::hex(0xffffff);
+pub(crate) const SWITCH_KNOB_OFF: Color = Color::hex(0xffffff);
 /// How far CPUI moves the track of a switch that is off toward `muted_foreground` under the
 /// pointer.
-const SWITCH_TRACK_HOVER: f32 = 0.3;
+pub(crate) const SWITCH_TRACK_HOVER: f32 = 0.3;
 /// How far CPUI moves the fill of an outline or ghost button toward its words while it is
 /// pressed (`ui/button.rs`).
 const OUTLINE_PRESS: f32 = 0.06;
