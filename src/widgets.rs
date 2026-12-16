@@ -3079,6 +3079,8 @@ mod tests {
     }
     #[test]
     fn mixed_checkbox_selects_all_and_items_remain_independent() {
+        use cpui::accesskit::Toggled;
+
         let mut b = Bench::new(
             SegalTheme::default(),
             Sample([true, false], |ui, t, items| {
@@ -3090,11 +3092,18 @@ mod tests {
                 checkbox(ui, t, "Last", &mut items[1], false, true);
             }),
         );
+        assert_eq!(b.node(Role::CheckBox, "All").toggled(), Some(Toggled::Mixed));
         b.click(Role::CheckBox, "All");
         assert_eq!(b.app.0, [true, true]);
+        assert_eq!(b.node(Role::CheckBox, "All").toggled(), Some(Toggled::True));
         b.click(Role::CheckBox, "First");
         b.click(Role::CheckBox, "Last");
         assert_eq!(b.app.0, [false, true]);
+        assert_eq!(b.node(Role::CheckBox, "All").toggled(), Some(Toggled::Mixed));
+        b.click(Role::CheckBox, "All");
+        b.click(Role::CheckBox, "All");
+        assert_eq!(b.app.0, [false, false]);
+        assert_eq!(b.node(Role::CheckBox, "All").toggled(), Some(Toggled::False));
     }
 
     #[test]
