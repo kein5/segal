@@ -161,7 +161,7 @@ pub fn message_scroller(
             });
             let m = ui.scroll_metrics(&area).unwrap_or_default();
             let at_end = ui.is_scrolled_to_end(&area);
-            ui.row().gap(theme.spacing.small).children(|ui| {
+            ui.flow().w_fill().gap(theme.spacing.small).children(|ui| {
                 let mut button = |name: &str, icon, disabled| {
                     ui.button(name).outline().icon(icon).icon_only().tooltip(name).disabled(disabled).clicked()
                 };
@@ -290,7 +290,9 @@ mod tests {
                 let (_, node) =
                     tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(label)).unwrap();
                 let b = node.bounds().unwrap();
-                assert!(b.x0 >= 0. && b.x1 <= 220. && b.width() == b.height(), "{scale}% {label} {b:?}");
+                assert!(b.x0 >= 0. && b.x1 <= 220. && b.y0 >= 0. && b.y1 <= 480., "{scale}% {label} {b:?}");
+                assert_eq!(b.width(), theme.to_cpui_theme().control_height as f64);
+                assert_eq!(b.height(), b.width());
             }
         }
     }
