@@ -49,8 +49,9 @@ function catalog() {
   main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
     '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
     '<div class="grid">' + components.map(([id, name, purpose]) =>
-      `<a class="tile" href="#components/${id}">${preview(id, name)}
-        <div class="caption"><h2>${name}</h2><p>${purpose}</p></div></a>`).join("") +
+      `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}">
+        ${preview(id, name)}
+        <div class="caption"><h2>${name}</h2><p id="purpose-${id}">${purpose}</p></div></a>`).join("") +
     '</div><p role="status" hidden>No components found. Try a different name.</p>';
   const input = main.querySelector("input");
   input.value = catalogSearch;
