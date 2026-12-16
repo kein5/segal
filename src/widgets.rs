@@ -936,7 +936,7 @@ pub fn kbd(ui: &mut Ui<'_>, theme: &SegalTheme, keys: &[&str]) {
     if keys.is_empty() {
         return;
     }
-    ui.row().items_center().gap(theme.spacing.xsmall).children(|ui| {
+    ui.flow().items_center().gap(theme.spacing.xsmall).children(|ui| {
         for key in keys {
             crate::shortcut_hint(ui, theme, key);
         }
@@ -3069,6 +3069,25 @@ mod tests {
         b.click(Role::CheckBox, "First");
         b.click(Role::CheckBox, "Last");
         assert_eq!(b.app.0, [false, true]);
+    }
+
+    #[test]
+    fn keycaps_fit_a_narrow_column_at_large_scale() {
+        let theme = SegalTheme::default().with_ui_scaling(200);
+        let b = Bench::new(
+            theme,
+            Sample(theme, |ui, _, t| {
+                ui.column().w(220).children(|ui| {
+                    kbd(ui, t, &["Ctrl", "Shift", "Enter"]);
+                });
+            }),
+        );
+        let tree = b.ctx.accessibility();
+        let keys: Vec<_> = tree.nodes.iter().filter_map(|(_, n)| Some((n.value()?, n.bounds()?))).collect();
+        assert_eq!(keys.iter().map(|k| k.0).collect::<Vec<_>>(), ["Ctrl", "Shift", "Enter"]);
+        for (label, bounds) in keys {
+            assert!(bounds.x0 >= 0. && bounds.x1 <= 220., "{label} {bounds:?}");
+        }
     }
 
     #[test]
