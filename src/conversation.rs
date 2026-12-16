@@ -392,6 +392,8 @@ mod tests {
 
     #[test]
     fn only_the_regular_button_paints_its_name() {
+        use std::time::{Duration, Instant};
+
         struct Action(&'static str, bool);
         impl App for Action {
             fn ui(&mut self, ui: &mut Ui<'_>) {
@@ -405,9 +407,28 @@ mod tests {
         let render = |name, round| {
             let mut target = Offscreen::new(260., 60., 1.).unwrap();
             let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
-            ctx.frame(&mut target, &mut Action(name, round));
-            assert!(ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Button && n.label() == Some(name)));
-            target.snapshot().pixels.clone()
+            let mut action = Action(name, round);
+            let start = Instant::now();
+            ctx.input.time = Some(start);
+            ctx.frame(&mut target, &mut action);
+            let pixels = target.snapshot().pixels.clone();
+            let nodes = ctx.accessibility().nodes;
+            let (_, button) = nodes.iter().find(|(_, n)| n.role() == Role::Button).unwrap();
+            assert_eq!(button.label(), Some(name));
+            if round {
+                assert!(!nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
+                let b = button.bounds().unwrap();
+                ctx.input.pointer = Some(((b.x0 + b.width() / 2.) as f32, (b.y0 + b.height() / 2.) as f32));
+                for ms in [16, 516] {
+                    ctx.input.time = Some(start + Duration::from_millis(ms));
+                    ctx.frame(&mut target, &mut action);
+                }
+                let nodes = ctx.accessibility().nodes;
+                let (_, tip) = nodes.iter().find(|(_, n)| n.role() == Role::Tooltip).unwrap();
+                let text = nodes.iter().filter(|(id, _)| tip.children().contains(id)).find_map(|(_, n)| n.value());
+                assert_eq!(text, Some(name));
+            }
+            pixels
         };
         assert!(render("Start", true) == render("Start conversation", true));
         assert!(render("Start", false) != render("Start conversation", false));
