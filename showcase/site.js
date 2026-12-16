@@ -86,7 +86,12 @@ function detail([id, name, purpose, code]) {
     const frame = document.createElement("iframe");
     frame.inert = true;
     frame.title = name + " live preview. Press Escape to leave.";
-    frame.addEventListener("leave", () => main.querySelector(".bar button").focus());
+    frame.addEventListener("leave", () => {
+      const copy = main.querySelector(".bar button");
+      frame.tabIndex = -1;
+      copy.addEventListener("blur", () => frame.removeAttribute("tabindex"), {once:true});
+      copy.focus();
+    });
     frame.dataset.component = id;
     frame.src = "live.html";
     main.querySelector(".stage").append(frame);
