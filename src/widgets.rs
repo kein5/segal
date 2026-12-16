@@ -1070,6 +1070,21 @@ pub fn skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, shape: Skeleto
         });
     });
 }
+
+/// Attach a hint to an existing response. CPUI manages hover delay, focus and Escape.
+pub fn tooltip(ui: &mut Ui<'_>, theme: &SegalTheme, target: &Response, text: impl Display) {
+    let p = theme.palette;
+    let scoped = Theme {
+        tooltip: p.text,
+        tooltip_foreground: p.surface,
+        radius_sm: theme.radii.small,
+        motion: ui.theme().motion.min(theme.motion.effective_fast()),
+        ..ui.theme()
+    };
+    ui.with_theme(scoped, |ui| {
+        ui.tooltip_with(target, text).side(cpui::Side::Top).align(cpui::Align::Center);
+    });
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -3048,5 +3063,29 @@ mod tests {
         let pixels = b.target.snapshot().pixels.to_vec();
         b.frames(30);
         assert!(pixels == b.target.snapshot().pixels);
+    }
+
+    #[test]
+    fn tooltip_opens_on_focus_and_escape_closes_it() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((), |ui, t, _| {
+                ui.column().fill().center().children(|ui| {
+                    let button = ui.button("Help").response();
+                    tooltip(ui, &t.with_reduced_motion(true), &button, "Open guide");
+                });
+            }),
+        );
+        let visible =
+            |b: &Bench<Sample<()>>| b.ctx.accessibility().nodes.iter().any(|(_, n)| n.value() == Some("Open guide"));
+        assert!(!visible(&b));
+        b.key(Key::Tab);
+        assert!(visible(&b));
+        b.key(Key::Escape);
+        assert!(!visible(&b));
+        for preset in PRESETS {
+            let p = SegalTheme::from_colors(preset.colors).palette;
+            assert!(contrast_ratio(p.text, p.surface) >= 4.5);
+        }
     }
 }
