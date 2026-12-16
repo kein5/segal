@@ -99,6 +99,19 @@ fn main() {
         let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
         radio_group(ui, theme, "Alerts", &mut selected, &choices, RadioLayout::Horizontal);
     });
+    sample!("checkbox", "Checkbox", "Toggle one item or select a whole list.", |ui, theme| {
+        let mut items = [true, false];
+        ui.column().gap(theme.spacing.small).children(|ui| {
+            let mut all = items.iter().all(|v| *v);
+            let mixed = !all && items.iter().any(|v| *v);
+            if checkbox(ui, theme, "Select all", &mut all, mixed, false).changed() {
+                items.fill(all);
+            }
+            for (item, label) in items.iter_mut().zip(["Audio", "Video"]) {
+                checkbox(ui, theme, label, item, false, false);
+            }
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
