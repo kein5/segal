@@ -629,10 +629,10 @@ pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, te
         .bg(colors.background)
         .border(1.0, theme.palette.border)
         .rounded(theme.radii.control)
+        .overflow_hidden()
         .items_stretch()
         .children(|ui| {
-            // 3 px vertical rule on the left edge (DESIGN.md: env-readout borderLeft).
-            ui.column().w(RULE).bg(colors.rule).rounded(theme.radii.hairline);
+            ui.column().w(RULE).bg(colors.rule);
             ui.row().w_fill().px(PADDING).py(8.0).items_center().children(|ui| {
                 let label = ui.text(text);
                 let label = if let Some(width) = width { label.w(width) } else { label };
@@ -705,6 +705,32 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn status_accent_stays_inside_both_rounded_corners() {
+        struct Card(SegalTheme);
+        impl App for Card {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                status_readout(ui, &self.0, ReadoutTone::Warning, "Waiting");
+            }
+        }
+        let theme = SegalTheme::default();
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        let mut target = Offscreen::new(300., 144., 2.).unwrap();
+        let mut card = Card(theme);
+        for _ in 0..3 {
+            ctx.frame(&mut target, &mut card);
+        }
+        let shot = target.snapshot();
+        let rows = shot.pixels.chunks_exact(shot.width as usize);
+        let canvas = shot.pixels.last().copied().unwrap();
+        let card: Vec<_> = rows.filter(|row| row[row.len() / 2] != canvas).collect();
+        assert_eq!(card.first().unwrap()[2], canvas);
+        assert_eq!(card.last().unwrap()[2], canvas);
+        let middle = card[card.len() / 2];
+        assert_ne!(middle[2], canvas);
+        assert_ne!(middle[2], middle[20]);
     }
 
     #[test]
