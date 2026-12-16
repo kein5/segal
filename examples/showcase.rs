@@ -173,10 +173,10 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         ui.local_mut("volume", || 65, |value| *value = volume);
     });
     sample!("radio-group", "Radio group", "Choose one option from a set.", |ui, theme| {
-        let mut selected = ui.local("selected", || "mentions");
+        let mut selected = ui.local("alert-filter", || "mentions");
         let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
         radio_group(ui, theme, "Alerts", &mut selected, &choices, RadioLayout::Horizontal);
-        ui.local_mut("selected", || "mentions", |value| *value = selected);
+        ui.local_mut("alert-filter", || "mentions", |value| *value = selected);
     });
     sample!("checkbox", "Checkbox", "Toggle one item or select a whole list.", |ui, theme| {
         let mut items = ui.local("items", || [true, false]);
@@ -247,7 +247,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
     });
     sample!("table", "Table", "Compare rows and inspect their status.", |ui, theme| {
-        let mut selected = ui.local("selected", || Some(0));
+        let mut selected = ui.local("service-row", || Some(0));
         ui.column().w(268).children(|ui| {
             let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("Status")];
             let rows = [("Audio", ReadoutTone::Active, "Ready"), ("Video", ReadoutTone::Warning, "Retry")];
@@ -257,15 +257,15 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 row.cell(|ui| status_badge(ui, theme, tone, state));
             });
         });
-        ui.local_mut("selected", || Some(0), |value| *value = selected);
+        ui.local_mut("service-row", || Some(0), |value| *value = selected);
     });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
-        let mut page = ui.local("page", || 0);
+        let mut page = ui.local("settings-tab", || 0);
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
         ui.column().w(240).children(|ui| {
             tabs(ui, theme, "Settings", &mut page, &pages);
         });
-        ui.local_mut("page", || 0, |value| *value = page);
+        ui.local_mut("settings-tab", || 0, |value| *value = page);
     });
     sample!("message", "Message bubble", "Pair a speaker’s words with their translation.", |ui, theme| {
         message_bubble(ui, theme, "Mika", "10:24", "See you tomorrow!", &["À demain !"], false);
@@ -293,7 +293,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         let pages = [(0, "Audio"), (1, "Display")];
         let request = settings_command(ui, theme, "Find a setting", &pages);
         let page = ui.local_mut(
-            "page",
+            "command-page",
             || 0,
             |current| {
                 if let Some(&id) = request {
