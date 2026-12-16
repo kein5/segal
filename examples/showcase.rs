@@ -118,6 +118,12 @@ fn main() {
             kbd(ui, theme, &["Ctrl", "Shift", "P"]);
         });
     });
+    sample!("textarea", "Textarea", "Edit several lines of text.", |ui, theme| {
+        let mut notes = String::from("Meeting notes\nReview the transcript.");
+        ui.column().w(248).children(|ui| {
+            textarea(ui, theme, "Notes", &mut notes, 3, EditMode::Editable);
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];

@@ -944,6 +944,48 @@ pub fn kbd(ui: &mut Ui<'_>, theme: &SegalTheme, keys: &[&str]) {
         }
     });
 }
+
+/// Read-only fields allow selection and copying. Disabled fields skip keyboard focus.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EditMode {
+    #[default]
+    Editable,
+    ReadOnly,
+    Disabled,
+}
+
+fn editor_theme(base: Theme, theme: &SegalTheme) -> Theme {
+    let p = theme.palette;
+    Theme {
+        foreground: p.text,
+        muted_foreground: p.secondary_text,
+        surface: p.surface,
+        border: p.field_border,
+        radius: theme.radii.control,
+        disabled_opacity: 0.8,
+        ..base
+    }
+}
+
+/// A fixed number of visible rows (at least one). Longer content scrolls.
+pub fn textarea(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    value: &mut String,
+    rows: u32,
+    mode: EditMode,
+) -> Response {
+    ui.with_theme(editor_theme(ui.theme(), theme), |ui| {
+        let field = ui.textarea(value).w_fill().multiline(rows).aria_label(label).placeholder(label);
+        match mode {
+            EditMode::Editable => field,
+            EditMode::ReadOnly => field.read_only(),
+            EditMode::Disabled => field.disabled(true),
+        }
+        .response()
+    })
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -2834,5 +2876,25 @@ mod tests {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.secondary_text, p.surface) >= 4.5);
         }
+    }
+
+    #[test]
+    fn textarea_reserves_rows_and_protects_read_only_text() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(String::from("Hello"), |ui, t, v| {
+                ui.column().w(260).children(|ui| {
+                    textarea(ui, t, "Notes", v, 3, EditMode::ReadOnly);
+                    textarea(ui, t, "Locked", v, 1, EditMode::Disabled);
+                });
+            }),
+        );
+        let role = Role::MultilineTextInput;
+        assert!(rect_of(&b.node(role, "Notes")).h > rect_of(&b.node(role, "Locked")).h);
+        assert!(b.node(role, "Locked").is_disabled());
+        b.click(role, "Notes");
+        b.ctx.input.text.push('x');
+        b.frames(2);
+        assert_eq!(b.app.0, "Hello");
     }
 }
