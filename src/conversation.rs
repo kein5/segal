@@ -414,6 +414,41 @@ mod tests {
     }
 
     #[test]
+    fn unbroken_messages_and_translations_wrap_inside_the_bubble() {
+        const SOURCE: &str = "0123456789abcdef0123456789abcdef0123456789abcdef";
+        const TRANSLATED: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        struct Bubble(SegalTheme);
+        impl App for Bubble {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(220).children(|ui| {
+                    message_bubble(ui, &self.0, "Mika", "12:34", SOURCE, &[TRANSLATED], false);
+                });
+            }
+        }
+        for scale in [100, 200] {
+            let theme = SegalTheme::default().with_ui_scaling(scale);
+            let mut app = Bubble(theme);
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut target = Offscreen::new(480., 1200., 1.).unwrap();
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            let inset = f64::from(theme.spacing.medium);
+            let bounds = |text, size: f32| {
+                let (_, node) = tree.nodes.iter().find(|(_, n)| n.value() == Some(text)).unwrap();
+                let b = node.bounds().unwrap();
+                assert!(b.x0 >= inset && b.x1 <= 220. - inset, "{scale}% {text} {b:?}");
+                assert!(b.height() > 2. * f64::from(size), "{scale}% {text} {b:?}");
+                b
+            };
+            let source = bounds(SOURCE, theme.typography.body_large);
+            let translation = bounds(TRANSLATED, theme.typography.readout);
+            assert!(source.y1 < translation.y0);
+        }
+    }
+
+    #[test]
     fn conversation_controls_fit_and_keep_their_keyboard_order() {
         for (scale, width, hint, translated) in
             [(40, 380., true, false), (100, 380., true, true), (100, 240., false, false), (200, 380., false, true)]
