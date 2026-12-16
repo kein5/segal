@@ -3,7 +3,7 @@ use cpui::{App, Options, Ui};
 use segal_cpui::{
     ConfirmDialog, FontConfig, PRESETS, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors, ToastPlacement, ToastTone,
     combobox, confirm_dialog, place_toasts, progress, scaled_switch, section_header, setting_group, setting_row,
-    status_readout, toast,
+    slider, status_readout, toast,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -16,6 +16,7 @@ const NOTICES: &[(ToastTone, &str)] = &[
 ];
 
 struct Gallery {
+    volume: i32,
     notice: ToastTone,
     colors: ThemeColors,
     theme: SegalTheme,
@@ -23,7 +24,7 @@ struct Gallery {
 
 impl Default for Gallery {
     fn default() -> Self {
-        Self { notice: ToastTone::Info, colors: ThemeColors::DEFAULT, theme: SegalTheme::default() }
+        Self { volume: 65, notice: ToastTone::Info, colors: ThemeColors::DEFAULT, theme: SegalTheme::default() }
     }
 }
 
@@ -52,6 +53,10 @@ impl App for Gallery {
                     if ui.button("Reset theme and scale…").clicked() {
                         ui.open_dialog("reset");
                     }
+                });
+                setting_group(ui, theme, "Slider", |ui| {
+                    ui.text(format!("Volume · {}%", self.volume));
+                    slider(ui, theme, "Volume", &mut self.volume, 0..=100, Some(5), false);
                 });
                 setting_group(ui, theme, "Progress", |ui| {
                     ui.text("Downloading · 60%");
@@ -145,7 +150,7 @@ fn resetting_the_preview_requires_confirmation_and_keeps_accessibility_settings(
     use cpui::{Context, Key, Offscreen};
     let colors = PRESETS[1].colors;
     let theme = SegalTheme::from_colors(colors).with_ui_scaling(125).with_reduced_motion(true);
-    let mut app = Gallery { colors, theme, notice: ToastTone::Warning };
+    let mut app = Gallery { colors, theme, notice: ToastTone::Warning, ..Default::default() };
     let mut ctx = Context::new(theme.to_cpui_theme());
     ctx.set_window_focused(true);
     let mut target = Offscreen::new(900.0, 720.0, 1.0).unwrap();

@@ -87,6 +87,13 @@ fn main() {
         let mut enabled = true;
         scaled_switch(ui, theme, &mut enabled, "Live captions", SwitchOptions::default());
     });
+    sample!("slider", "Slider", "Adjust a value within a range.", |ui, theme| {
+        let mut volume = 65;
+        ui.column().w(220).gap(theme.spacing.small).children(|ui| {
+            ui.text(format!("Volume · {volume}%"));
+            slider(ui, theme, "Volume", &mut volume, 0..=100, Some(5), false);
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
