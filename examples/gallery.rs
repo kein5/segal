@@ -2,7 +2,7 @@
 use cpui::{App, Options, Ui};
 use segal_cpui::{
     ConfirmDialog, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SwitchOptions, ThemeColors,
-    ToastPlacement, ToastTone, combobox, confirm_dialog, place_toasts, progress, radio_group, scaled_switch,
+    ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, place_toasts, progress, radio_group, scaled_switch,
     section_header, setting_group, setting_row, slider, status_readout, toast,
 };
 
@@ -16,6 +16,7 @@ const NOTICES: &[(ToastTone, &str)] = &[
 ];
 
 struct Gallery {
+    items: [bool; 2],
     alerts: &'static str,
     volume: i32,
     notice: ToastTone,
@@ -27,6 +28,7 @@ impl Default for Gallery {
     fn default() -> Self {
         Self {
             alerts: "mentions",
+            items: [true, false],
             volume: 65,
             notice: ToastTone::Info,
             colors: ThemeColors::DEFAULT,
@@ -88,6 +90,19 @@ impl App for Gallery {
                 setting_group(ui, theme, "Radio group", |ui| {
                     let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
                     radio_group(ui, theme, "Alerts", &mut self.alerts, &choices, RadioLayout::Horizontal);
+                });
+                setting_group(ui, theme, "Checkbox", |ui| {
+                    let items = &mut self.items;
+                    ui.column().gap(theme.spacing.small).children(|ui| {
+                        let mut all = items.iter().all(|v| *v);
+                        let mixed = !all && items.iter().any(|v| *v);
+                        if checkbox(ui, theme, "Select all", &mut all, mixed, false).changed() {
+                            items.fill(all);
+                        }
+                        for (item, label) in items.iter_mut().zip(["Audio", "Video"]) {
+                            checkbox(ui, theme, label, item, false, false);
+                        }
+                    });
                 });
                 status_readout(
                     ui,

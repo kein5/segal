@@ -877,6 +877,18 @@ pub fn slider<N: cpui::Num>(
     })
 }
 
+fn choice_theme(base: Theme, theme: &SegalTheme) -> Theme {
+    let p = theme.palette;
+    Theme {
+        foreground: p.text,
+        accent: p.text,
+        accent_foreground: p.surface,
+        border_strong: p.secondary_text,
+        disabled_opacity: 0.72,
+        ..base
+    }
+}
+
 /// Arrangement of choices within one keyboard group.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RadioLayout {
@@ -892,28 +904,33 @@ pub fn radio_group<V: PartialEq + Clone, T: Display>(
     items: &[(V, T, bool)],
     layout: RadioLayout,
 ) -> bool {
-    let p = theme.palette;
-    ui.with_theme(
-        Theme {
-            foreground: p.text,
-            accent: p.text,
-            accent_foreground: p.surface,
-            border_strong: p.secondary_text,
-            ..ui.theme()
-        },
-        |ui| {
-            let group = ui.radio_group(value).aria_label(label);
-            let group = match layout {
-                RadioLayout::Vertical => group,
-                RadioLayout::Horizontal => group.horizontal(),
-            };
-            group.children(|g| {
-                for (v, text, disabled) in items {
-                    g.item(v.clone(), text).disabled(*disabled);
-                }
-            })
-        },
-    )
+    ui.with_theme(choice_theme(ui.theme(), theme), |ui| {
+        let group = ui.radio_group(value).aria_label(label);
+        let group = match layout {
+            RadioLayout::Vertical => group,
+            RadioLayout::Horizontal => group.horizontal(),
+        };
+        group.children(|g| {
+            for (v, text, disabled) in items {
+                g.item(v.clone(), text).disabled(*disabled);
+            }
+        })
+    })
+}
+
+/// Use one boolean per item. Derive the parent's mixed state from the children.
+/// Activating a mixed parent checks it. Apply the new value when the response changes.
+pub fn checkbox(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    checked: &mut bool,
+    mixed: bool,
+    disabled: bool,
+) -> Response {
+    ui.with_theme(choice_theme(ui.theme(), theme), |ui| {
+        ui.checkbox(checked, label).indeterminate(mixed).disabled(disabled).response()
+    })
 }
 #[cfg(test)]
 mod tests {
@@ -2757,5 +2774,35 @@ mod tests {
             b.key(if layout == RadioLayout::Horizontal { Key::Right } else { Key::Down });
             assert_eq!(b.app.0.1, 3);
         }
+    }
+
+    #[test]
+    fn disabled_choices_keep_readable_labels() {
+        for preset in PRESETS {
+            let theme = SegalTheme::from_colors(preset.colors);
+            let t = choice_theme(theme.to_cpui_theme(), &theme);
+            for bg in [theme.palette.canvas, theme.palette.surface] {
+                assert!(contrast_ratio(crate::tint_over(t.foreground.alpha(t.disabled_opacity), bg), bg) >= 4.5);
+            }
+        }
+    }
+    #[test]
+    fn mixed_checkbox_selects_all_and_items_remain_independent() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample([true, false], |ui, t, items| {
+                let mut all = items[0] && items[1];
+                if checkbox(ui, t, "All", &mut all, items[0] != items[1], false).changed() {
+                    items.fill(all);
+                }
+                checkbox(ui, t, "First", &mut items[0], false, false);
+                checkbox(ui, t, "Last", &mut items[1], false, true);
+            }),
+        );
+        b.click(Role::CheckBox, "All");
+        assert_eq!(b.app.0, [true, true]);
+        b.click(Role::CheckBox, "First");
+        b.click(Role::CheckBox, "Last");
+        assert_eq!(b.app.0, [false, true]);
     }
 }
