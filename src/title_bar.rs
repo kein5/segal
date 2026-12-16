@@ -939,15 +939,6 @@ mod tests {
         stage.key(Key::Tab);
         assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Minimize));
         let tree = stage.ctx.accessibility();
-        let named = |label: &str| {
-            let mut nodes = tree.nodes.iter().filter(|(_, n)| n.label() == Some(label));
-            let node = nodes.next().map(|(id, n)| (*id, n.role()));
-            assert!(nodes.next().is_none(), "{label} is named once");
-            node
-        };
-        for label in [LABELS.minimize, LABELS.maximize, LABELS.close] {
-            assert_eq!(named(label).map(|(_, role)| role), Some(Role::Button), "{label}");
-        }
         assert!(tree.nodes.iter().all(|(_, n)| n.role() != Role::Tooltip));
         assert!(
             tree.nodes.iter().all(|(_, n)| n.value() != Some(LABELS.minimize)),
@@ -955,12 +946,21 @@ mod tests {
         );
 
         // A screen reader's default action presses the button.
-        let (close, _) = named(LABELS.close).expect("close button");
-        let request =
-            ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: close, data: None };
-        assert!(stage.ctx.accessibility_action(request));
-        stage.frames(1);
-        assert!(stage.app.actions.close);
+        for (label, expected) in [
+            (LABELS.minimize, TitleBarActions { minimize: true, ..Default::default() }),
+            (LABELS.maximize, TitleBarActions { toggle_maximize: true, ..Default::default() }),
+            (LABELS.close, TitleBarActions { close: true, ..Default::default() }),
+        ] {
+            let mut nodes = tree.nodes.iter().filter(|(_, n)| n.label() == Some(label));
+            let (id, node) = nodes.next().expect(label);
+            assert!(nodes.next().is_none(), "{label} is named once");
+            assert_eq!(node.role(), Role::Button, "{label}");
+            let request =
+                ActionRequest { action: Action::Click, target_tree: TreeId::ROOT, target_node: *id, data: None };
+            assert!(stage.ctx.accessibility_action(request), "{label}");
+            stage.frames(1);
+            assert_eq!(stage.app.actions, expected, "{label}");
+        }
     }
 
     #[test]
