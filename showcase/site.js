@@ -95,6 +95,19 @@ function palette() {
         `<dt>${key}</dt><dd>${value}px</dd>`).join("") + "</dl></section>").join("") + "</div>";
 }
 
+preference.onchange = event => {
+  if (reduced === event.matches) return;
+  reduced = event.matches;
+  if (!main.querySelector(".motion")) return;
+  const controls = "h1, input, button";
+  const index = [...main.querySelectorAll(controls)].indexOf(document.activeElement);
+  presets();
+  if (index >= 0) {
+    const target = main.querySelectorAll(controls)[index];
+    (target.disabled ? main.querySelector("input") : target).focus({preventScroll:true});
+  }
+};
+
 function presets() {
   main.innerHTML = heading("Motion", "Play one cycle sampled from each SEGAL preset.",
     `<label><input type="checkbox" ${reduced ? "checked" : ""}>Reduce motion</label>`) +
