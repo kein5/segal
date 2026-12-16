@@ -290,7 +290,11 @@ mod tests {
     #[test]
     fn custom_tokens_set_the_pace() {
         let motion = SegalMotion { fast: 0.075, normal: 0.25, reduced: false };
-        let reduced = SegalMotion { reduced: true, ..motion };
+        let theme = SegalTheme { motion, ..SegalTheme::default() };
+        let reduced = theme.with_reduced_motion(true);
+        let restored = reduced.with_reduced_motion(false);
+        assert_eq!(reduced.to_cpui_theme().motion, 0.0);
+        assert_eq!(restored.to_cpui_theme().motion, motion.fast);
         for preset in MotionPreset::ALL {
             let (normal_ms, reduced_ms) = match preset {
                 Enter | Exit => (75, 75),
@@ -300,7 +304,8 @@ mod tests {
                 DrawAttention => (1250, 0),
             };
             assert_eq!(motion.preset(preset).duration_ms, normal_ms, "{preset:?}");
-            assert_eq!(reduced.preset(preset).duration_ms, reduced_ms, "reduced {preset:?}");
+            assert_eq!(reduced.motion.preset(preset).duration_ms, reduced_ms, "reduced {preset:?}");
+            assert_eq!(restored.motion.preset(preset), motion.preset(preset), "restored {preset:?}");
         }
 
         let instant = SegalMotion { fast: 0.0, normal: 0.0, reduced: false };
