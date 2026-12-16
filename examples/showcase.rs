@@ -115,6 +115,21 @@ fn main() {
         let options = [(0, "English"), (1, "Japanese")];
         combobox(ui, theme, "Language", "Select language", &mut language, &options);
     });
+    sample!("command", "Settings command", "Find a settings page and jump to it.", |ui, theme| {
+        let pages = [(0, "Audio"), (1, "Display")];
+        let request = settings_command(ui, theme, "Find a setting", &pages);
+        let page = ui.local_mut(
+            "page",
+            || 0,
+            |current| {
+                if let Some(&id) = request {
+                    *current = id;
+                }
+                *current
+            },
+        );
+        ui.text(format!("{} settings", pages[page].1));
+    });
     sample!("fold", "Accordion", "Reveal details without leaving the current view.", |ui, theme| {
         let mut open = false;
         fold(ui, theme, "Audio settings", &mut open, |ui| {
