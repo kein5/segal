@@ -55,11 +55,14 @@ function catalog() {
     '</div><p role="status" hidden>No components found. Try a different name.</p>';
   const input = main.querySelector("input");
   input.value = catalogSearch;
+  function searchText(text) {
+    return text.toLowerCase().replace(/[\s_-]+/g, " ").trim();
+  }
   function filter() {
     catalogSearch = input.value;
-    const query = catalogSearch.trim().toLowerCase();
+    const query = searchText(catalogSearch);
     main.querySelectorAll(".tile").forEach(tile => {
-      tile.hidden = !tile.textContent.toLowerCase().includes(query);
+      tile.hidden = !searchText(tile.textContent).includes(query);
     });
     main.querySelector("[role=status]").hidden = !!main.querySelector(".tile:not([hidden])");
   }
