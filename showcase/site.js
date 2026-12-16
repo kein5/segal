@@ -14,7 +14,10 @@ function changeTheme() {
   const style = document.documentElement.style;
   style.setProperty("--canvas", theme.canvas);
   style.setProperty("--primary", theme.primary);
-  style.setProperty("--highlight", theme.colors.find(([step]) => step === 300)[1]);
+  for (const [step, brand, neutral] of theme.colors) {
+    style.setProperty(`--brand-${step}`, brand);
+    style.setProperty(`--neutral-${step}`, neutral);
+  }
   // Change only the previews so a search, scroll position or playing animation survives.
   for (const image of main.querySelectorAll(".stage img")) {
     image.src = theme.path + image.dataset.file;
