@@ -1,10 +1,10 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape, SpinnerSize,
-    SwitchOptions, ThemeColors, ToastPlacement, ToastTone, checkbox, combobox, confirm_dialog, input, kbd,
-    place_toasts, progress, radio_group, scaled_switch, section_header, setting_group, setting_row, skeleton, slider,
-    spinner, status_readout, textarea, toast, tooltip,
+    AvatarSize, ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape,
+    SpinnerSize, SwitchOptions, ThemeColors, ToastPlacement, ToastTone, avatar, checkbox, combobox, confirm_dialog,
+    input, kbd, place_toasts, progress, radio_group, scaled_switch, section_header, setting_group, setting_row,
+    skeleton, slider, spinner, status_readout, textarea, toast, tooltip,
 };
 
 const SCALES: &[(i64, &str)] = &[(40, "40%"), (75, "75%"), (100, "100%"), (125, "125%"), (150, "150%"), (200, "200%")];
@@ -140,6 +140,19 @@ impl App for Gallery {
                 setting_group(ui, theme, "Tooltip", |ui| {
                     let button = ui.button("Archive").outline().response();
                     tooltip(ui, theme, &button, "Move to archive");
+                });
+                setting_group(ui, theme, "Avatar", |ui| {
+                    let image = cpui::Bitmap::from_rgba(
+                        2,
+                        2,
+                        vec![53, 70, 158, 255, 104, 202, 198, 255, 235, 160, 124, 255, 155, 92, 190, 255],
+                    )
+                    .unwrap();
+                    ui.row().items_center().gap(theme.spacing.medium).children(|ui| {
+                        avatar(ui, theme, "Mika Tan", None, AvatarSize::Small);
+                        avatar(ui, theme, "Studio", Some(&image), AvatarSize::Medium);
+                        avatar(ui, theme, "Kei", None, AvatarSize::Large);
+                    });
                 });
                 status_readout(
                     ui,
