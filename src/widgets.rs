@@ -932,6 +932,18 @@ pub fn checkbox(
         ui.checkbox(checked, label).indeterminate(mixed).disabled(disabled).response()
     })
 }
+
+/// Display one keycap per entry, in shortcut order. This registers no key bindings.
+pub fn kbd(ui: &mut Ui<'_>, theme: &SegalTheme, keys: &[&str]) {
+    if keys.is_empty() {
+        return;
+    }
+    ui.row().items_center().gap(theme.spacing.xsmall).children(|ui| {
+        for key in keys {
+            crate::shortcut_hint(ui, theme, key);
+        }
+    });
+}
 #[cfg(test)]
 mod tests {
     use std::time::{Duration, Instant};
@@ -2804,5 +2816,23 @@ mod tests {
         b.click(Role::CheckBox, "First");
         b.click(Role::CheckBox, "Last");
         assert_eq!(b.app.0, [false, true]);
+    }
+
+    #[test]
+    fn keycaps_preserve_the_order_and_the_literal_plus_key() {
+        let b = Bench::new(
+            SegalTheme::default(),
+            Sample((), |ui, t, _| {
+                kbd(ui, t, &["Esc"]);
+                kbd(ui, t, &["Ctrl", "+"]);
+            }),
+        );
+        let tree = b.ctx.accessibility();
+        let keys: Vec<_> = tree.nodes.iter().filter_map(|(_, n)| n.value()).collect();
+        assert_eq!(keys, ["Esc", "Ctrl", "+"]);
+        for preset in PRESETS {
+            let p = SegalTheme::from_colors(preset.colors).palette;
+            assert!(contrast_ratio(p.secondary_text, p.surface) >= 4.5);
+        }
     }
 }
