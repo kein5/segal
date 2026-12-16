@@ -782,9 +782,7 @@ pub fn scaled_switch(
 /// content when ready so CPUI stops requesting frames for the pulse.
 pub fn history_skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str) {
     let style = Style::column().w_fill().gap(theme.spacing.small);
-    let base = ui.theme();
-    let scoped =
-        Theme { secondary: theme.palette.track, motion: base.motion.min(theme.motion.effective_fast()), ..base };
+    let scoped = skeleton_theme(ui.theme(), theme);
     region(ui, style, Role::ProgressIndicator, label, |ui| {
         ui.with_theme(scoped, |ui| {
             ui.skeleton().w(Sizing::Percent(0.5)).h(theme.typography.description).rounded(theme.radii.small);
@@ -1040,6 +1038,37 @@ pub fn spinner(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, size: SpinnerSi
             p.line(at(0.26), at(0.44), side * 0.09, theme.palette.text);
         }
     })
+}
+
+/// Line and card fill the available width. Dimensions are logical pixels at 100%.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SkeletonShape {
+    Line,
+    Card(f32),
+    Circle(f32),
+}
+
+fn skeleton_theme(base: Theme, theme: &SegalTheme) -> Theme {
+    Theme { secondary: theme.palette.track, motion: base.motion.min(theme.motion.effective_fast()), ..base }
+}
+
+/// A named placeholder using the same pulse as [history_skeleton].
+pub fn skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, shape: SkeletonShape) {
+    let scaled = |v: f32| v.max(1.) * scale(theme);
+    let (style, radius) = match shape {
+        SkeletonShape::Line => (Style::column().w_fill().h(theme.typography.body), theme.radii.small),
+        SkeletonShape::Card(h) => (Style::column().w_fill().h(scaled(h)), theme.radii.group),
+        SkeletonShape::Circle(d) => {
+            let side = scaled(d);
+            (Style::column().w(side).h(side), side / 2.)
+        }
+    };
+    let scoped = skeleton_theme(ui.theme(), theme);
+    region(ui, style, Role::ProgressIndicator, label, |ui| {
+        ui.with_theme(scoped, |ui| {
+            ui.skeleton().fill().rounded(radius);
+        });
+    });
 }
 #[cfg(test)]
 mod tests {
@@ -2998,5 +3027,26 @@ mod tests {
         b.app.0 = false;
         b.frames(10);
         assert!(first != b.target.snapshot().pixels);
+    }
+
+    #[test]
+    fn skeleton_scales_shapes_and_stops_pulsing() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((), |ui, t, _| {
+                let t = t.with_ui_scaling(150).with_reduced_motion(true);
+                ui.column().w(300).children(|ui| {
+                    skeleton(ui, &t, "Icon", SkeletonShape::Circle(40.));
+                    skeleton(ui, &t, "Bio", SkeletonShape::Line);
+                    skeleton(ui, &t, "Card", SkeletonShape::Card(80.));
+                });
+            }),
+        );
+        let bounds = |label: &str| rect_of(&b.node(Role::ProgressIndicator, label));
+        assert_eq!((bounds("Icon").w, bounds("Icon").h), (60., 60.));
+        assert_eq!((bounds("Bio").w, bounds("Card").h), (300., 120.));
+        let pixels = b.target.snapshot().pixels.to_vec();
+        b.frames(30);
+        assert!(pixels == b.target.snapshot().pixels);
     }
 }

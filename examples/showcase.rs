@@ -139,6 +139,16 @@ fn main() {
             }
         });
     });
+    sample!("skeleton", "Skeleton", "Reserve space for content while it loads.", |ui, theme| {
+        let theme = &theme.with_reduced_motion(true);
+        ui.column().w(220).gap(theme.spacing.small).children(|ui| {
+            ui.row().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
+                skeleton(ui, theme, "Profile", SkeletonShape::Circle(36.));
+                skeleton(ui, theme, "Name", SkeletonShape::Line);
+            });
+            skeleton(ui, theme, "Details", SkeletonShape::Card(52.));
+        });
+    });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = 0;
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
