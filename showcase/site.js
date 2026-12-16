@@ -69,6 +69,7 @@ function detail([id, name, purpose, code]) {
     <p>Use inside App::ui with a SegalTheme reference named theme.</p>
     <pre><code></code></pre></article>`;
   main.querySelector("code").textContent = code;
+  let resetTimer;
   main.querySelector("button").onclick = async ({currentTarget: button}) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -81,7 +82,8 @@ function detail([id, name, purpose, code]) {
       getSelection().addRange(range);
       button.textContent = "Code selected";
     }
-    setTimeout(() => button.textContent = "Copy code", 2000);
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => button.textContent = "Copy code", 2000);
   };
 }
 
