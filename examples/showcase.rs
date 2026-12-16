@@ -23,9 +23,15 @@ fn render(out: &Path, preset: ThemePreset, id: &str, draw: fn(&mut Ui<'_>, &Sega
     let mut ctx = Context::new(theme.to_cpui_theme());
     let mut target = Offscreen::new(300., 144., 2.).unwrap();
     if id == "tooltip" {
+        // Settle the focus ring at the same instant on every run.
+        let start = std::time::Instant::now();
+        ctx.input.time = Some(start);
         ctx.set_window_focused(true);
         ctx.frame(&mut target, &mut app);
         ctx.input.keys.push(cpui::Key::Tab);
+        ctx.input.time = Some(start + std::time::Duration::from_millis(16));
+        ctx.frame(&mut target, &mut app);
+        ctx.input.time = Some(start + std::time::Duration::from_secs(1));
     }
     for _ in 0..3 {
         ctx.frame(&mut target, &mut app);
