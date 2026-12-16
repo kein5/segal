@@ -2723,6 +2723,32 @@ mod tests {
     }
 
     #[test]
+    fn switch_pixels_match_the_knob_and_track_colors_used_for_contrast() {
+        use crate::rules::{SWITCH_KNOB_OFF, SWITCH_TRACK_HOVER};
+
+        let mut bench = switch_bench(100, false);
+        let theme = bench.app.theme.to_cpui_theme();
+        let rect = rect_of(&bench.node(Role::Switch, AUTO));
+        let y = rect.y + rect.h / 2.0;
+        let left = rect.x + SWITCH_TRACK.1 / 2.0;
+        let right = rect.x + SWITCH_TRACK.0 - SWITCH_TRACK.1 / 2.0;
+        let hovered_off = theme.border_strong.mix(theme.muted_foreground, SWITCH_TRACK_HOVER);
+        for (on, hover, expected) in [
+            (false, false, [SWITCH_KNOB_OFF, theme.border_strong]),
+            (false, true, [SWITCH_KNOB_OFF, hovered_off]),
+            (true, false, [theme.accent, theme.accent_foreground]),
+            (true, true, [theme.accent_hover, theme.accent_foreground]),
+        ] {
+            bench.app.on = on;
+            bench.ctx.input.pointer = hover.then_some((left, y));
+            bench.frames(3);
+            let shot = bench.target.snapshot();
+            let pixels = [left, right].map(|x| shot.pixels[y as usize * shot.width as usize + x as usize] & 0xffffff);
+            assert_eq!(pixels, expected.map(rgb), "on={on}, hover={hover}");
+        }
+    }
+
+    #[test]
     fn a_switch_takes_a_press_anywhere_on_the_track_it_would_have_at_the_ui_scaling() {
         for percent in [100, 150, 200] {
             let mut bench = switch_bench(percent, false);
