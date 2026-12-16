@@ -3072,6 +3072,25 @@ mod tests {
     }
 
     #[test]
+    fn keycaps_fit_a_narrow_column_at_large_scale() {
+        let theme = SegalTheme::default().with_ui_scaling(200);
+        let b = Bench::new(
+            theme,
+            Sample(theme, |ui, _, t| {
+                ui.column().w(220).children(|ui| {
+                    kbd(ui, t, &["Ctrl", "Shift", "Enter"]);
+                });
+            }),
+        );
+        let tree = b.ctx.accessibility();
+        let keys: Vec<_> = tree.nodes.iter().filter_map(|(_, n)| Some((n.value()?, n.bounds()?))).collect();
+        assert_eq!(keys.iter().map(|k| k.0).collect::<Vec<_>>(), ["Ctrl", "Shift", "Enter"]);
+        for (label, bounds) in keys {
+            assert!(bounds.x0 >= 0. && bounds.x1 <= 220., "{label} {bounds:?}");
+        }
+    }
+
+    #[test]
     fn keycaps_preserve_the_order_and_the_literal_plus_key() {
         let b = Bench::new(
             SegalTheme::default(),
