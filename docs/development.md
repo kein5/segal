@@ -34,16 +34,24 @@ The browser interpolates those samples on a marker and plays one cycle per click
 
 ### Run the WebAssembly build locally
 
-Run these commands from the repository root with mise active. Match the CLI to
-the wasm-bindgen version in Cargo.lock. Use a fresh output directory.
+From the repository root with mise active, install the target and CLI once.
+Match the CLI to the wasm-bindgen version in Cargo.lock.
 
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --locked --version 0.2.130
+```
+
+Build and serve the site. To rebuild, stop the server with Ctrl+C and repeat
+this block starting at `cargo build`. If you rename or remove assets, use a
+fresh output directory to avoid serving old files.
+
+```sh
 cargo build --locked --release --target wasm32-unknown-unknown --example showcase
-cp -R showcase target/site
-cp docs/brand/*.svg target/site/
-sed -i 's|"\.\./docs/brand/|"|' target/site/index.html
+mkdir -p target/site
+cp -R showcase/. target/site/
+cp docs/brand/icon.svg docs/brand/logo-horizontal-dark.svg target/site/
+sed 's|"\.\./docs/brand/|"|' showcase/index.html > target/site/index.html
 wasm-bindgen --target web --no-typescript --out-dir target/site/wasm --out-name showcase \
   target/wasm32-unknown-unknown/release/examples/showcase.wasm
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/site
