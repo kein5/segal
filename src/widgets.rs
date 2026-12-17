@@ -3140,6 +3140,9 @@ mod tests {
         b.click(Role::CheckBox, "All");
         assert_eq!(b.app.0, [true, true]);
         assert_eq!(b.node(Role::CheckBox, "All").toggled(), Some(Toggled::True));
+        let last = b.node(Role::CheckBox, "Last");
+        assert!(last.is_disabled());
+        assert_eq!(last.toggled(), Some(Toggled::True));
         b.click(Role::CheckBox, "First");
         b.click(Role::CheckBox, "Last");
         assert_eq!(b.app.0, [false, true]);
@@ -3148,6 +3151,7 @@ mod tests {
         b.click(Role::CheckBox, "All");
         assert_eq!(b.app.0, [false, false]);
         assert_eq!(b.node(Role::CheckBox, "All").toggled(), Some(Toggled::False));
+        assert_eq!(b.node(Role::CheckBox, "Last").toggled(), Some(Toggled::False));
     }
 
     #[test]
