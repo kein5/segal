@@ -533,6 +533,18 @@ mod tests {
             assert!(app.started);
             ctx.frame(&mut target, &mut app);
             assert!(ctx.accessibility().nodes.iter().any(|(_, n)| n.label() == Some("Start") && n.is_disabled()));
+            if hint {
+                let b = bounds("Ctrl K");
+                ctx.input.pointer = Some(((b.x0 + b.width() / 2.) as f32, (b.y0 + b.height() / 2.) as f32));
+                ctx.frame(&mut target, &mut app);
+                (ctx.input.pressed, ctx.input.down) = (true, true);
+                ctx.frame(&mut target, &mut app);
+                (ctx.input.released, ctx.input.down) = (true, false);
+                ctx.frame(&mut target, &mut app);
+                ctx.input.text.push('語');
+                ctx.frame(&mut target, &mut app);
+                assert!(app.query.contains('語'));
+            }
         }
     }
 }
