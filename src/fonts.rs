@@ -329,6 +329,11 @@ mod tests {
             .to_cpui_font_set_for_platform(true, false);
         assert_eq!(without_fallback.ui, [FontSpec::Bytes(DUMMY)]);
 
+        let selected = FontConfig::from_user_family("Meiryo")
+            .with_strategy(FontStrategy::BundledBytes { ui: DUMMY, mono: None, fallback_os: false })
+            .to_cpui_font_set_for_platform(false, false);
+        assert_eq!(selected.ui, [FontSpec::Name("Meiryo".into()), FontSpec::Bytes(DUMMY)]);
+
         static MONO: &[u8] = b"mono-font-bytes";
         let with_mono = FontConfig::default()
             .with_strategy(FontStrategy::BundledBytes { ui: DUMMY, mono: Some(MONO), fallback_os: true })
