@@ -102,18 +102,24 @@ function detail([id, name, purpose, code]) {
   }
   main.querySelector("code").textContent = code;
   let resetTimer;
+  let latestRequest = 0;
   main.querySelector("button").onclick = async ({currentTarget: button}) => {
+    const request = ++latestRequest;
+    let copied;
     try {
       await navigator.clipboard.writeText(code);
-      button.textContent = "Copied";
+      copied = true;
     } catch {
-      if (!button.isConnected) return;
+      copied = false;
+    }
+    if (request !== latestRequest || !button.isConnected) return;
+    if (!copied) {
       const range = document.createRange();
       range.selectNodeContents(main.querySelector("code"));
       getSelection().removeAllRanges();
       getSelection().addRange(range);
-      button.textContent = "Code selected";
     }
+    button.textContent = copied ? "Copied" : "Code selected";
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => button.textContent = "Copy code", 2000);
   };
