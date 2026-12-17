@@ -3382,6 +3382,9 @@ mod tests {
         assert_eq!((small.w, medium.w, large.w), (32.0, 40.0, 48.0));
         let shot = b.target.snapshot();
         let pixel = |x: f32, y: f32| shot.pixels[y as usize * shot.width as usize + x as usize] & 0xffffff;
+        for face in [small, medium] {
+            assert_eq!(pixel(face.x + face.w / 2., face.y + 3.), rgb(SegalTheme::default().palette.track));
+        }
         assert_eq!(pixel(large.x + large.w / 2., large.y + large.h / 2.), 0xff0000);
         assert_ne!(pixel(large.x, large.y), 0xff0000);
     }
