@@ -1,19 +1,26 @@
 # Stage 1 compatibility for Segal 0.1.0
 
-Segal 0.1.0 targets dark themes on CPUI 0.4.0. The open decision is whether
-to run the independent settings app on that version separately while
-keeping [draft #149](https://github.com/kein5/segal/pull/149) as the baseline.
+Segal 0.1.0 targets dark themes on CPUI 0.4.0. The Stage 1 compatibility
+check moves to CPUI 0.4.0, including the independent settings app in
+[draft #149](https://github.com/kein5/segal/pull/149). That was decided on
+18 December 2026 at 02:46 JST. Running the old 0.3.0 check after
+26 December was not chosen, and neither was recording both versions.
+#211 has since landed CPUI 0.4.0 on main.
 
-| Option | Evidence it would provide |
+| Check | Status and evidence |
 | --- | --- |
-| Keep the [original check](https://github.com/kein5/segal/blob/bd3fd4cfe16050f2800ea127241aebf071906ea8/docs/stage1-compatibility.md) | A run against Segal `2af9315` would cover CPUI 0.3.0 only. The draft records dependency resolution. Its build and keyboard test are pending. |
-| Run a separate check against [#211 at ce983c8](https://github.com/kein5/segal/blob/ce983c8696684ac0087815c4ec2626f6a0d7bb95/Cargo.toml) | A passing run would show that a separate Git consumer can build and use the settings controls with CPUI 0.4.0. The published crate would still need its own check. |
+| The [original 0.3.0 check](https://github.com/kein5/segal/blob/bd3fd4cfe16050f2800ea127241aebf071906ea8/docs/stage1-compatibility.md) | Not chosen. A run against Segal `2af9315` would cover CPUI 0.3.0 only. The draft records dependency resolution there. Its build and keyboard test did not run on that version, and they will not. |
+| The 0.4.0 check against [#211 at ce983c8](https://github.com/kein5/segal/blob/ce983c8696684ac0087815c4ec2626f6a0d7bb95/Cargo.toml) | Chosen. A passing run would show that a separate Git consumer can build and use the settings controls with CPUI 0.4.0. The published crate would still need its own check. |
 
-The draft schedules the 0.3.0 age check for 26 December 2026 at 07:21 UTC.
-The 14-day exception covers the CPUI 0.4.0 upgrade only. Other dependencies
-and tools still need an age check.
+There is no need to wait for the 0.3.0 age check the draft scheduled for
+26 December 2026 at 07:21 UTC. Rebase the #149 branch onto main, move its
+pins to CPUI 0.4.0, and push a new commit without `[skip ci]` so CI runs.
+#149 stays a draft until that work happens, and Stage 1 closes only when
+the app builds and the tests pass. The approved 14-day exception covers
+CPUI 0.4.0 only. Other dependencies and tools still need an age check, so
+do not raise them along the way.
 
-## What a separate 0.4.0 run would require
+## What the 0.4.0 run requires
 
 Copy the [reader workspace](https://github.com/kein5/segal/tree/bd3fd4cfe16050f2800ea127241aebf071906ea8/tests/settings)
 outside the Segal checkout. In that copy, change both the direct `cpui`

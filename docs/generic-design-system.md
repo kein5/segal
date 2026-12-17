@@ -141,12 +141,15 @@ files referenced by examples and tests or keep the catalog outside the
 package. Check font redistribution terms and include the OFL if shipping the
 font. Verify the unpacked package, rustdoc, license and `cargo publish --dry-run`.
 Publish only after approval. Use tools and dependencies at least 14 days old.
-The [registry index](https://index.crates.io/cp/ui/cpui) dates CPUI 0.3.0 to
-12 December 2026 at 07:20 UTC. Wait until 26 December at 07:21 UTC or later
-and recheck the entire resolved set before adoption. Apply the same wait to
-new SEGAL releases before ASTAROT adopts them.
+CPUI 0.4.0 is an approved exception to that wait, and #211 has landed it on
+main. The Stage 1 compatibility check, including #149, moves to 0.4.0
+instead of waiting for the CPUI 0.3.0 age check on 26 December 2026. That
+was decided on 18 December 2026 at 02:46 JST, and
+[the Stage 1 record](stage1-cpui-0.4.md) holds the conditions. The exception
+covers CPUI 0.4.0 only, so other dependencies and tools still need an age
+check. Apply the same wait to new SEGAL releases before ASTAROT adopts them.
 
-Keep `cpui = "=0.3.0"` initially. CPUI types cross public signatures.
+The manifest pins `cpui = "=0.4.0"`. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
 before changing the pin. Treat a pin change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking
