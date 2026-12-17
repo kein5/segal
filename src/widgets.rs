@@ -3275,6 +3275,11 @@ mod tests {
         let pixels = b.target.snapshot().pixels.to_vec();
         b.frames(30);
         assert!(pixels != b.target.snapshot().pixels);
+        b.ctx.set_theme(SegalTheme::default().with_reduced_motion(true).to_cpui_theme());
+        b.frames(2);
+        let pixels = b.target.snapshot().pixels.to_vec();
+        b.frames(30);
+        assert!(pixels == b.target.snapshot().pixels);
     }
 
     #[test]
