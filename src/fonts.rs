@@ -195,6 +195,17 @@ impl FontConfig {
     /// Builds a [`FontConfig`] from the saved `FONT_FAMILY`, where `built_in` is the value the
     /// setting has before the user chooses a font. A saved value equal to it is no choice of the
     /// user's: it counts as none, so the packaged font, when there is one, is drawn first.
+    ///
+    /// ```
+    /// use segal_cpui::FontConfig;
+    ///
+    /// let built_in = "Noto Sans JP";
+    /// let default_font = FontConfig::from_saved_family(" Noto Sans JP ", built_in);
+    /// assert_eq!(default_font.user_family.as_deref(), None);
+    ///
+    /// let selected = FontConfig::from_saved_family(" Yu Gothic UI ", built_in);
+    /// assert_eq!(selected.user_family.as_deref(), Some("Yu Gothic UI"));
+    /// ```
     pub fn from_saved_family(saved: &str, built_in: &str) -> Self {
         Self::from_user_family(chosen_family(saved, built_in))
     }
