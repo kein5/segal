@@ -267,15 +267,15 @@ mod tests {
 
     #[test]
     fn search_field_hides_only_the_shortcut_that_would_crowd_the_editor() {
-        struct Search(SegalTheme, &'static str);
+        struct Search(SegalTheme, Option<&'static str>);
         impl App for Search {
             fn ui(&mut self, ui: &mut Ui<'_>) {
-                search_field(ui, &self.0, &mut String::new(), "Search", Some(self.1));
+                search_field(ui, &self.0, &mut String::new(), "Search", self.1);
             }
         }
 
         let theme = SegalTheme::default().with_ui_scaling(100);
-        for (binding, visible) in [("Ctrl K", true), ("Ctrl Shift Alt Backspace", false)] {
+        let editor_width = |binding, visible| {
             let mut ctx = Context::new(theme.to_cpui_theme());
             let mut target = Offscreen::new(330., 80., 1.).unwrap();
             let mut app = Search(theme, binding);
@@ -283,9 +283,16 @@ mod tests {
                 ctx.frame(&mut target, &mut app);
             }
             let tree = ctx.accessibility();
-            assert!(tree.nodes.iter().any(|(_, n)| n.role() == Role::TextInput));
-            assert_eq!(tree.nodes.iter().any(|(_, n)| n.value() == Some(binding)), visible, "{binding}");
-        }
+            if let Some(key) = binding.filter(|key| !key.is_empty()) {
+                assert_eq!(tree.nodes.iter().any(|(_, n)| n.value() == Some(key)), visible, "{key}");
+            }
+            let (_, input) = tree.nodes.iter().find(|(_, n)| n.role() == Role::TextInput).unwrap();
+            input.bounds().unwrap().width()
+        };
+        let full_width = editor_width(None, false);
+        assert_eq!(editor_width(Some(""), false), full_width);
+        assert_eq!(editor_width(Some("Ctrl Shift Alt Backspace"), false), full_width);
+        assert!(editor_width(Some("Ctrl K"), true) < full_width);
     }
 
     #[test]
