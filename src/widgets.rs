@@ -2298,7 +2298,9 @@ mod tests {
         };
         press(&mut stage, OPEN);
         assert!(stage.find(Role::Dialog, REVIEW_TITLE).is_some());
+        let opening = stage.rect(Role::Dialog, REVIEW_TITLE);
         settled(&mut stage, "a dialog opening");
+        assert_eq!(stage.rect(Role::Dialog, REVIEW_TITLE).y, opening.y);
         stage.key(Key::Escape);
         settled(&mut stage, "a dialog closing");
         press(&mut stage, NOTIFY);
@@ -2311,19 +2313,22 @@ mod tests {
         stage.frames(1);
         settled(&mut stage, "the tabs' mark");
 
-        // With motion, the same steps move.
-        let moves = |stage: &mut Stage, what: &str| {
-            let first = stage.shot();
-            let moved = (0..12).any(|_| {
+        let mut stage = Stage::with(SegalTheme::dark_studio(), 900.0, 600.0, false);
+        let first = stage.shot();
+        assert!(
+            (0..12).any(|_| {
                 stage.frames(1);
                 stage.shot() != first
-            });
-            assert!(moved, "{what} does not move");
-        };
-        let mut stage = Stage::with(SegalTheme::dark_studio(), 900.0, 600.0, false);
-        moves(&mut stage, "the bar of work of unknown length");
+            }),
+            "the bar of work of unknown length does not move"
+        );
+
+        // The progress bar keeps moving behind the dialog. Track the panel itself as it rises.
         press(&mut stage, OPEN);
-        moves(&mut stage, "a dialog opening");
+        let opening = stage.rect(Role::Dialog, REVIEW_TITLE);
+        stage.frames(12);
+        let settled = stage.rect(Role::Dialog, REVIEW_TITLE);
+        assert!(settled.y < opening.y, "the dialog did not rise: {opening:?} -> {settled:?}");
     }
 
     /// Not a check: with `SEGAL_WIDGETS_DUMP` set, leaves pictures of the widgets to look at.
