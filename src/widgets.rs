@@ -3363,15 +3363,14 @@ mod tests {
             assert!(tree.nodes.iter().any(|(_, n)| n.value() == Some(text)), "{text}");
         }
         b.key(Key::Tab);
-        b.key(Key::Down);
-        assert_eq!(b.app.0.1, Some(0));
-        b.key(Key::Down);
-        assert_eq!(b.app.0.1, Some(1));
-        let tree = b.ctx.accessibility();
-        assert_eq!(
-            tree.nodes.iter().filter(|(_, n)| n.role() == Role::Row && n.is_selected() == Some(true)).count(),
-            1
-        );
+        for (index, expected) in [(0, [Some(true), Some(false)]), (1, [Some(false), Some(true)])] {
+            b.key(Key::Down);
+            assert_eq!(b.app.0.1, Some(index));
+            let tree = b.ctx.accessibility();
+            let selected: Vec<_> =
+                tree.nodes.iter().filter(|(_, n)| n.role() == Role::Row).map(|(_, n)| n.is_selected()).collect();
+            assert_eq!(selected, expected);
+        }
 
         b.app.0.0 = 1;
         b.frames(2);
