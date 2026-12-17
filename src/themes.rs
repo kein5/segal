@@ -675,6 +675,18 @@ mod tests {
     }
 
     #[test]
+    fn saved_presets_restore_their_own_colors_even_when_custom_colors_differ() {
+        for preset in PRESETS {
+            assert_eq!(
+                SegalTheme::for_setting(preset.id, "#123456", "#abcdef"),
+                SegalTheme::from_colors(preset.colors),
+                "{}",
+                preset.id
+            );
+        }
+    }
+
+    #[test]
     fn custom_colors_round_trip_through_saved_settings() {
         for original in sweep() {
             let base = original.base_hex();
