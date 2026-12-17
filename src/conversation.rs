@@ -289,6 +289,7 @@ mod tests {
             for label in ["Older", "Newer", "Latest"] {
                 let (_, node) =
                     tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(label)).unwrap();
+                assert!(node.is_disabled(), "{scale}% {label}");
                 let b = node.bounds().unwrap();
                 assert!(b.x0 >= 0. && b.x1 <= 220. && b.y0 >= 0. && b.y1 <= 480., "{scale}% {label} {b:?}");
                 assert_eq!(b.width(), theme.to_cpui_theme().control_height as f64);
