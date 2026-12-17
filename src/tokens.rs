@@ -486,7 +486,11 @@ impl SegalTheme {
         }
     }
 
-    /// Returns a copy scaled by `percent` (clamped to `40..=200`).
+    /// Returns a copy with the UI scale set to `percent`, clamped to `40..=200`.
+    ///
+    /// Each call scales spacing and typography from their defaults, replacing custom
+    /// values even at 100%. Apply overrides after scaling. The palette, radii, and
+    /// motion settings stay unchanged.
     #[must_use]
     pub fn with_ui_scaling(mut self, percent: i64) -> Self {
         let clamped = percent.clamp(UI_SCALING_MIN, UI_SCALING_MAX);
