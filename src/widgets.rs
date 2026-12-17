@@ -3233,13 +3233,17 @@ mod tests {
         let mut b = Bench::new(
             SegalTheme::default(),
             Sample(true, |ui, t, still| {
-                let t = t.with_reduced_motion(*still);
+                let t = t.with_ui_scaling(150).with_reduced_motion(*still);
                 spinner(ui, &t, "Sync", SpinnerSize::Small);
+                spinner(ui, &t, "Update", SpinnerSize::Medium);
                 spinner(ui, &t, "Load", SpinnerSize::Large);
             }),
         );
         let role = Role::ProgressIndicator;
-        assert!(rect_of(&b.node(role, "Load")).w > rect_of(&b.node(role, "Sync")).w);
+        for (label, diameter) in [("Sync", 24.), ("Update", 36.), ("Load", 54.)] {
+            let bounds = rect_of(&b.node(role, label));
+            assert_eq!((bounds.w, bounds.h), (diameter, diameter), "{label}");
+        }
         let first = b.target.snapshot().pixels.to_vec();
         b.frames(10);
         assert!(first == b.target.snapshot().pixels);
