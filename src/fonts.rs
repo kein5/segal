@@ -399,6 +399,16 @@ mod tests {
     }
 
     #[test]
+    fn macos_default_uses_japanese_ui_fonts_as_monospace_fallbacks() {
+        let set = FontConfig::default().to_cpui_font_set_for_platform(false, true);
+        let japanese = [FontSpec::Name("Hiragino Sans".into()), FontSpec::Name("YuGothic".into())];
+        assert_eq!(set.cjk_language.as_deref(), Some("ja"));
+        assert_eq!(set.ui, japanese);
+        assert_eq!(set.mono[0], FontSpec::Name("Consolas".into()));
+        assert!(set.mono.ends_with(&japanese));
+    }
+
+    #[test]
     fn discover_bundled_in_prefers_fonts_then_internal_then_os() {
         use std::fs;
 
