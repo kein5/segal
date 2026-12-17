@@ -273,6 +273,7 @@ mod tests {
             assert_eq!(spec.playback == Playback::Repeat, preset == DrawAttention);
         }
         let press = motion.preset(ConfirmPress);
+        assert!((press.sample(0.125).scale - 0.99375).abs() < f32::EPSILON);
         assert_eq!(press.sample(0.5).scale, 0.96);
         assert_eq!(press.sample(0.25), press.sample(0.75));
         assert!(motion.preset(AnnounceArrival).sample(0.23).scale > 1.0);
