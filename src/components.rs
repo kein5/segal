@@ -1143,7 +1143,7 @@ mod tests {
                 .filter(|(_, n)| n.description().is_some_and(|d| d.contains(DETAILS)))
                 .map(|(_, n)| (n.role(), n.description()))
                 .collect();
-            let described = lead_description(LEAD, DETAILS);
+            let described = format!("{LEAD} {DETAILS}");
             assert_eq!(told, [(Role::Switch, Some(described.as_str()))], "{width}");
             assert!(tree.nodes.iter().all(|(_, n)| n.role() != Role::Note), "{width}: the mark is not read");
 
