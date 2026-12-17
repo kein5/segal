@@ -411,6 +411,33 @@ mod tests {
     }
 
     #[test]
+    fn round_action_uses_an_opaque_secondary_fill_when_disabled() {
+        struct Action(bool);
+        impl App for Action {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                round_action(ui, IconName::Info, "Start", self.0);
+            }
+        }
+
+        let (accent, secondary) = (0x123456, 0x654321);
+        let mut theme = SegalTheme::default().to_cpui_theme();
+        theme.accent = cpui::Color::hex(accent);
+        theme.secondary = cpui::Color::hex(secondary);
+        for (disabled, expected) in [(false, accent), (true, secondary)] {
+            let mut ctx = Context::new(theme);
+            let mut target = Offscreen::new(80., 60., 1.).unwrap();
+            ctx.frame(&mut target, &mut Action(disabled));
+            let tree = ctx.accessibility();
+            let (_, button) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Button).unwrap();
+            let b = button.bounds().unwrap();
+            let x = (b.x0 + b.width() / 8.) as u32;
+            let y = (b.y0 + b.height() / 2.) as u32;
+            let shot = target.snapshot();
+            assert_eq!(shot.pixels[(y * shot.width + x) as usize] & 0x00ff_ffff, expected, "disabled={disabled}");
+        }
+    }
+
+    #[test]
     fn only_the_regular_button_paints_its_name() {
         use std::time::{Duration, Instant};
 
