@@ -463,6 +463,16 @@ mod tests {
         fs::write(&fallback, b"dummy").unwrap();
         assert_eq!(discover().font_file_path(), Some(fallback.as_path()));
 
+        let other = root.join("other");
+        let other_fonts = other.join("fonts");
+        fs::create_dir_all(&other_fonts).unwrap();
+        let other_font = other_fonts.join("NotoSansJP[wght].ttf");
+        fs::write(&other_font, b"dummy").unwrap();
+        let root_first = FontStrategy::discover_bundled_in(&[&root, &other]);
+        let other_first = FontStrategy::discover_bundled_in(&[&other, &root]);
+        assert_eq!(root_first.font_file_path(), Some(fallback.as_path()));
+        assert_eq!(other_first.font_file_path(), Some(other_font.as_path()));
+
         let fonts = root.join("fonts");
         fs::create_dir(&fonts).unwrap();
         fs::create_dir(fonts.join("NotoSansJP-VF.ttf")).unwrap();
