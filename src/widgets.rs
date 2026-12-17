@@ -1932,6 +1932,18 @@ mod tests {
     }
 
     #[test]
+    fn pressing_enter_twice_cancels_a_destructive_action() {
+        let mut stage = Stage::new();
+        stage.tab_to(Role::Button, REMOVE);
+        stage.key(Key::Enter);
+        assert!(stage.is_focused(Role::Button, CANCEL));
+        stage.key(Key::Enter);
+        assert_eq!(stage.app.confirmed, 0);
+        assert!(stage.first(Role::Dialog).is_none());
+        assert!(stage.is_focused(Role::Button, REMOVE));
+    }
+
+    #[test]
     fn a_question_starts_on_cancel_and_answers_from_the_keyboard() {
         let mut stage = Stage::new();
         stage.tab_to(Role::Button, REMOVE);
