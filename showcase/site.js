@@ -179,7 +179,7 @@ function presets() {
 }
 
 function route() {
-  const [tab] = location.hash.slice(1).split("/");
+  const tab = location.hash.slice(1);
   const component = components.find(([id]) => location.hash === `#components/${id}`);
   const page = ["tokens", "motion"].includes(tab) ? tab : "components";
   document.querySelectorAll("nav a").forEach(link => {
