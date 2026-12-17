@@ -517,6 +517,28 @@ mod tests {
     }
 
     #[test]
+    fn blank_translations_leave_the_message_bubble_unchanged() {
+        struct Bubble(&'static [&'static str]);
+        impl App for Bubble {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                message_bubble(ui, &SegalTheme::default(), "Mika", "12:34", "Hello", self.0, false);
+            }
+        }
+        let render = |translations| {
+            let mut app = Bubble(translations);
+            let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
+            let mut target = Offscreen::new(320., 160., 1.).unwrap();
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            target.snapshot().pixels.clone()
+        };
+        let original = render(&[]);
+        assert!(render(&["", " ", "\t", "\u{3000}"]) == original);
+        assert!(render(&["Bonjour"]) != original);
+    }
+
+    #[test]
     fn bubbles_use_the_elevated_surface_only_for_the_local_speaker() {
         struct Bubble {
             theme: SegalTheme,
