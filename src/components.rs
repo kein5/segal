@@ -661,6 +661,7 @@ mod tests {
     impl App for LayoutHarness {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             ui.column().fill().p(16.0).gap(12.0).children(|ui| {
+                section_header(ui, &self.theme, "設定一覧", None);
                 section_header(ui, &self.theme, "見出し", Some("補足説明"));
                 setting_group(ui, &self.theme, "グループ", |ui| {
                     setting_row(ui, &self.theme, "スイッチ項目", Some("説明文"), |ui| {
@@ -774,9 +775,12 @@ mod tests {
             let mut app = LayoutHarness { theme, checked: true };
             let out = ctx.frame(&mut target, &mut app);
             assert!(out.drawn);
-            for (role, name) in
-                [(Role::Heading, "見出し"), (Role::Heading, "グループ"), (Role::Status, "設定を読み込みました")]
-            {
+            for (role, name) in [
+                (Role::Heading, "設定一覧"),
+                (Role::Heading, "見出し"),
+                (Role::Heading, "グループ"),
+                (Role::Status, "設定を読み込みました"),
+            ] {
                 assert!(
                     ctx.accessibility().nodes.iter().any(|(_, node)| node.role() == role && node.label() == Some(name)),
                     "{role:?}: {name}"
