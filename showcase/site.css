@@ -58,7 +58,7 @@ pre { padding:22px; font-size:14px; color:var(--brand-200); white-space:pre-wrap
   display:grid; grid-template-columns:repeat(auto-fit,minmax(max(76px,9ch),1fr));
   gap:18px 6px; margin:15px 0 36px; font:13px/1.7 monospace; color:var(--soft)
 }
-.swatches span { display:block; height:90px; border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); border-radius:8px; margin-bottom:8px }
+.swatches span { display:block; height:90px; border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); border-radius:8px; margin-bottom:8px; forced-color-adjust:none }
 dl { display:grid; grid-template-columns:1fr auto; color:var(--soft); font:14px/2.2 monospace }
 dt,dd { border-bottom:1px solid var(--line) }
 dt { overflow-wrap:anywhere }
