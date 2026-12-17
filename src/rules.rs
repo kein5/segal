@@ -12,8 +12,7 @@ use crate::tokens::{
 };
 use crate::widgets::{danger_theme, progress_fill};
 
-/// The knob of CPUI's switch while it is off, white whatever the theme (`cpui` 0.3.0,
-/// `paint.rs`). On, the knob takes `accent_foreground`.
+/// The off switch keeps CPUI 0.3's white knob in every theme.
 pub(crate) const SWITCH_KNOB_OFF: Color = Color::hex(0xffffff);
 /// How far CPUI moves the track of a switch that is off toward `muted_foreground` under the
 /// pointer.
@@ -197,6 +196,7 @@ fn projected(t: &Theme) -> Vec<(&'static str, Color)> {
         muted_foreground,
         border,
         border_strong,
+        switch_thumb_off,
         accent,
         accent_hover,
         accent_active,
@@ -241,6 +241,7 @@ fn projected(t: &Theme) -> Vec<(&'static str, Color)> {
         ("muted_foreground", muted_foreground),
         ("border", border),
         ("border_strong", border_strong),
+        ("switch_thumb_off", switch_thumb_off),
         ("accent", accent),
         ("accent_hover", accent_hover),
         ("accent_active", accent_active),
@@ -384,7 +385,7 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
 }
 
 /// Rule 3: CPUI draws only the roles. Every color of the projection is one, the focus ring at its
-/// fixed alpha.
+/// fixed alpha and the off switch knob in its fixed color.
 #[test]
 fn every_color_cpui_draws_is_a_role() {
     let mut found = Findings::default();
@@ -392,10 +393,10 @@ fn every_color_cpui_draws_is_a_role() {
         let p = case.theme.palette;
         let roles = roles(&p);
         for (name, color) in projected(&case.theme.to_cpui_theme()) {
-            let holds = if name == "ring" {
-                color == p.focus.alpha(FOCUS_RING_ALPHA)
-            } else {
-                roles.iter().any(|&(_, role, _)| role == color)
+            let holds = match name {
+                "ring" => color == p.focus.alpha(FOCUS_RING_ALPHA),
+                "switch_thumb_off" => color == SWITCH_KNOB_OFF,
+                _ => roles.iter().any(|&(_, role, _)| role == color),
             };
             found.expect(holds, || format!("{}: CPUI's {name} is no role", case.name));
         }
@@ -652,8 +653,8 @@ fn edges_marks_and_the_focus_reach_3_on_what_is_beside_them() {
         found.reaches(name, "the focus ring on the dialog", (tint_over(t.ring, p.dialog), p.dialog), 3.0);
         // A switch that is off: CPUI's white knob on the track, at rest and under the pointer.
         let hovered = t.border_strong.mix(t.muted_foreground, SWITCH_TRACK_HOVER);
-        found.reaches(name, "an off switch's knob on its track", (SWITCH_KNOB_OFF, t.border_strong), 3.0);
-        found.reaches(name, "an off switch's knob on its track under the pointer", (SWITCH_KNOB_OFF, hovered), 3.0);
+        found.reaches(name, "an off switch's knob on its track", (t.switch_thumb_off, t.border_strong), 3.0);
+        found.reaches(name, "an off switch's knob on its track under the pointer", (t.switch_thumb_off, hovered), 3.0);
         // A switch that is on: the knob in the accent's text color on the accent.
         found.reaches(name, "an on switch's knob on its track", (t.accent_foreground, t.accent), 3.0);
         found.reaches(

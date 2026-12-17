@@ -545,6 +545,7 @@ impl SegalTheme {
             // lighter step would leave the knob below 3:1, so a field's edge does not change
             // under the pointer.
             border_strong: p.field_border,
+            switch_thumb_off: Color::hex(0xffffff),
             accent: p.primary,
             accent_hover: p.primary_hover,
             accent_active: p.primary_active,
