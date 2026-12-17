@@ -670,6 +670,7 @@ mod tests {
         assert_eq!(at(200, 120.0).button_width, 32.0);
         let maximized = TitleBarMetrics::new(&SegalTheme::dark_studio(), 860.0, true, 1.0);
         assert_eq!((maximized.frame_inset, maximized.bar_bottom()), (0.0, 34.0));
+        assert_eq!(maximized.content_top(), 35.0);
 
         // On a display that is not at 100%, each size is a whole number of physical pixels.
         for pixels in [1.25_f32, 1.5, 1.75, 2.0, 2.25] {
