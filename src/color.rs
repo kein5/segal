@@ -202,6 +202,14 @@ mod tests {
     }
 
     #[test]
+    fn hue_preserving_rounding_treats_zero_and_360_degrees_as_the_same_hue() {
+        let asked = Oklch { lightness: 0.26, chroma: 0.03, hue: 0.0 };
+        let rgb = from_oklch_keeping_hue(asked);
+        assert!(hue_apart(to_oklch(rgb).hue, asked.hue) < 0.1);
+        assert_eq!(rgb, from_oklch_keeping_hue(Oklch { hue: 360.0, ..asked }));
+    }
+
+    #[test]
     fn hues_are_apart_by_the_short_way_round() {
         assert_eq!(hue_apart(10.0, 350.0), 20.0);
         assert_eq!(hue_apart(350.0, 10.0), 20.0);
