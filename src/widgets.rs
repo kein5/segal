@@ -3300,7 +3300,11 @@ mod tests {
         b.key(Key::Tab);
         let opening = bounds(&b).unwrap();
         b.frames(12);
-        assert!(bounds(&b).unwrap().w > opening.w);
+        let opened = bounds(&b).unwrap();
+        assert!(opened.w > opening.w);
+        let button = rect_of(&b.node(Role::Button, "Help"));
+        let center = |r: Rect| r.x + r.w / 2.;
+        assert!((center(opened) - center(button)).abs() <= 1., "{opened:?} {button:?}");
         b.key(Key::Escape);
         assert!(bounds(&b).is_none());
         assert!(visible(&b), "only the fading pixels remain");
