@@ -36,11 +36,11 @@ pub const DEFAULT_MONO_FONTS: &[&str] =
 pub const PRESET_JAPANESE_FAMILIES: &[&str] =
     &["", "Yu Gothic UI", "BIZ UDGothic", "Meiryo", "IBM Plex Sans JP", "Noto Sans CJK JP"];
 
-/// Candidate filenames probed inside `<app_dir>/fonts/` or `<data_dir>/fonts/` when locating a
-/// bundled Japanese UI typeface at startup.
+/// Filenames that [`FontStrategy::discover_bundled_in`] checks in order in each font directory.
 ///
-/// The bundled variable font (`NotoSansJP[wght].ttf`, weights 100–900 in a single file) is probed
-/// first, followed by alternate variable/static filenames for local overrides.
+/// Applications that bundle a Japanese UI font can use this list to choose a filename that
+/// Segal recognizes. The list is part of the public API at
+/// `segal_cpui::fonts::BUNDLED_FONT_CANDIDATES` only.
 pub const BUNDLED_FONT_CANDIDATES: &[&str] = &[
     "NotoSansJP[wght].ttf",
     "NotoSansJP-VF.ttf",
