@@ -3205,8 +3205,8 @@ mod tests {
     fn skeleton_scales_shapes_and_stops_pulsing() {
         let mut b = Bench::new(
             SegalTheme::default(),
-            Sample((), |ui, t, _| {
-                let t = t.with_ui_scaling(150).with_reduced_motion(true);
+            Sample(true, |ui, t, still| {
+                let t = t.with_ui_scaling(150).with_reduced_motion(*still);
                 ui.column().w(300).children(|ui| {
                     skeleton(ui, &t, "Icon", SkeletonShape::Circle(40.));
                     skeleton(ui, &t, "Bio", SkeletonShape::Line);
@@ -3220,6 +3220,11 @@ mod tests {
         let pixels = b.target.snapshot().pixels.to_vec();
         b.frames(30);
         assert!(pixels == b.target.snapshot().pixels);
+        b.app.0 = false;
+        b.frames(2);
+        let pixels = b.target.snapshot().pixels.to_vec();
+        b.frames(30);
+        assert!(pixels != b.target.snapshot().pixels);
     }
 
     #[test]
