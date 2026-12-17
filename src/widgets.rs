@@ -1870,6 +1870,15 @@ mod tests {
         stage.key(Key::Enter);
         assert_eq!(stage.app.engine, "c");
         assert_eq!(expanded(&stage), Some(false));
+
+        stage.shift_tab();
+        stage.tab_to(Role::ComboBox, ENGINE_LABEL);
+        stage.type_text("br");
+        assert_eq!(stage.node(Role::ComboBox, ENGINE_LABEL).value(), Some("br"));
+        stage.key(Key::Escape);
+        assert_eq!(stage.node(Role::ComboBox, ENGINE_LABEL).value(), Some("Charlie"));
+        assert_eq!(stage.app.engine, "c");
+        assert_eq!(expanded(&stage), Some(false));
     }
 
     #[test]
