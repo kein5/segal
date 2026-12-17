@@ -454,6 +454,38 @@ mod tests {
     }
 
     #[test]
+    fn bubbles_use_the_elevated_surface_only_for_the_local_speaker() {
+        struct Bubble {
+            theme: SegalTheme,
+            local: bool,
+        }
+        impl App for Bubble {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                message_bubble(ui, &self.theme, "Mika", "12:34", "Hello", &[], self.local);
+            }
+        }
+        let (surface, elevated) = (0x123456, 0x654321);
+        let mut theme = SegalTheme::default();
+        theme.palette.surface = cpui::Color::hex(surface);
+        theme.palette.surface_elevated = cpui::Color::hex(elevated);
+        for (local, expected) in [(false, surface), (true, elevated)] {
+            let mut app = Bubble { theme, local };
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut target = Offscreen::new(320., 160., 1.).unwrap();
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            let (_, node) = tree.nodes.iter().find(|(_, n)| n.value() == Some("Hello")).unwrap();
+            let b = node.bounds().unwrap();
+            let x = ((b.x0 + b.x1) / 2.) as u32;
+            let y = (b.y0 - f64::from(theme.spacing.small + theme.spacing.xsmall) / 2.) as u32;
+            let shot = target.snapshot();
+            assert_eq!(shot.pixels[(y * shot.width + x) as usize] & 0x00ff_ffff, expected, "local={local}");
+        }
+    }
+
+    #[test]
     fn unbroken_messages_and_translations_wrap_inside_the_bubble() {
         const SOURCE: &str = "0123456789abcdef0123456789abcdef0123456789abcdef";
         const TRANSLATED: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
