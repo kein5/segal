@@ -212,7 +212,6 @@ fn keyboard_changes_the_preview() {
     ctx.set_window_focused(true);
     let mut target = Offscreen::new(900.0, 720.0, 1.0).unwrap();
     ctx.frame(&mut target, &mut app);
-    let initial = ctx.theme().background;
     let mut key = |key| {
         ctx.input.keys.push(key);
         ctx.frame(&mut target, &mut app);
@@ -227,7 +226,11 @@ fn keyboard_changes_the_preview() {
     }
     key(Key::Tab);
     key(Key::Space);
-    assert_ne!(ctx.theme().background, initial);
+    let colors = PRESETS[1].colors;
+    let palette = SegalTheme::from_colors(colors).palette;
+    assert_eq!(app.colors, colors);
+    assert_eq!(ctx.theme().background, palette.canvas);
+    assert_eq!(ctx.theme().accent, palette.primary);
     assert_eq!(app.theme.ui_scaling_percent, 125);
     assert_eq!(ctx.theme().motion, 0.0);
 }
