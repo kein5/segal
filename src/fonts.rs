@@ -82,6 +82,10 @@ fn font_spec_for_name(name: &str, is_windows: bool) -> FontSpec {
 }
 
 /// How Segal for CPUI supplies the Japanese UI typeface.
+///
+/// For `BundledBytes` and `FontFile`, `fallback_os` controls whether Segal appends the
+/// platform's Japanese fonts to `FontSet::ui`. `FontSet::mono` includes those fallback
+/// fonts either way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FontStrategy {
     /// Use platform-native Japanese system fonts (`FontSpec::Name`).
