@@ -64,7 +64,7 @@ function catalog() {
   const input = main.querySelector("input");
   input.value = catalogSearch;
   function searchText(text) {
-    return text.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/[\s_-]+/g, " ").trim();
+    return text.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/[\s_\u2010-]+/g, " ").trim();
   }
   function filter() {
     catalogSearch = input.value;
