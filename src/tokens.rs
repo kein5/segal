@@ -658,6 +658,7 @@ mod tests {
         let cpui = segal.to_cpui_theme();
         assert!(cpui.is_dark());
         assert_eq!(cpui.background, SegalPalette::dark_studio().canvas);
+        assert_eq!(cpui.selection, segal.palette.selection);
         assert_eq!(cpui.accent, SegalPalette::dark_studio().primary);
         assert_eq!(cpui.accent_foreground, SegalPalette::dark_studio().on_primary);
         assert_eq!(cpui.motion, 0.0);
