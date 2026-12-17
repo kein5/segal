@@ -27,7 +27,6 @@ skip = [
     { crate = "getrandom@0.3.4", reason = "ahash uses 0.3 while tempfile uses 0.4" },
     { crate = "rustix@0.38.44", reason = "calloop uses 0.38 while async-io uses 1.x" },
     { crate = "linux-raw-sys@0.4.15", reason = "rustix 0.38 uses 0.4 while rustix 1.x uses 0.12" },
-    { crate = "linux-raw-sys@0.9.4", reason = "drm-sys requires 0.9" },
     { crate = "syn@2.0.119", reason = "enumflags2_derive uses 2.x while async-recursion uses 3.x" },
     { crate = "windows-sys@0.52.0", reason = "winit uses 0.52 while async-io uses 0.61" },
     { crate = "windows-sys@0.59.0", reason = "CPUI 0.2.0 uses 0.59" },
