@@ -1,4 +1,10 @@
 const main = document.querySelector("main");
+document.querySelector(".skip").onclick = event => {
+  event.preventDefault();
+  main.focus({preventScroll:true});
+  main.scrollIntoView();
+};
+
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
 
