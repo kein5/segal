@@ -48,7 +48,7 @@ input::placeholder { color:var(--neutral-200) }
 .caption { padding:18px 22px 22px; border-top:1px solid var(--line); flex:1; overflow-wrap:anywhere }
 .tile h2::after { content:"↗"; float:right; font-weight:400; color:var(--soft) }
 .tile p { font-size:14px }
-footer { border-top:1px solid var(--line); padding:24px 0 42px }
+footer { border-top:1px solid var(--line); padding:24px 0 42px; flex-wrap:wrap }
 .detail { max-width:800px; margin:auto }
 .detail h1 { margin-top:26px }
 .back,footer a { color:var(--highlight) }
