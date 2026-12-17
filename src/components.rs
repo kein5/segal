@@ -615,8 +615,10 @@ pub fn status_alert(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, titl
     });
 }
 
-/// Environment/status readout modeled after `DESIGN.md`'s `env-readout` (surface card with a
-/// 3 px colored accent bar on the left).
+/// Status card modeled after `DESIGN.md`'s `env-readout`.
+///
+/// The left strip spans 3 logical pixels. The border covers 1 of them, leaving
+/// 2 logical pixels of accent color along the straight edge.
 pub fn status_readout(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, text: &str) {
     let colors = tone.colors(&theme.palette);
     const RULE: f32 = 3.0;
