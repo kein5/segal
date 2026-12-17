@@ -387,6 +387,9 @@ mod tests {
                     tree.nodes.iter().find(|(_, n)| n.role() == role && n.label().or(n.value()) == Some(text)).unwrap();
                 let b = node.bounds().unwrap();
                 assert!(b.x0 >= 0. && b.x1 <= 220., "{scale}% {text} {b:?}");
+                if role == Role::Button && scale == 100 {
+                    assert!(b.width() > b.height(), "{scale}% {text} {b:?}");
+                }
                 if role == Role::Button && scale == 200 {
                     assert_eq!(b.width(), b.height());
                     assert!(!tree.nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
