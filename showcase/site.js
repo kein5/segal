@@ -56,7 +56,7 @@ function catalog() {
   const input = main.querySelector("input");
   input.value = catalogSearch;
   function searchText(text) {
-    return text.toLowerCase().replace(/[\s_-]+/g, " ").trim();
+    return text.toLowerCase().replace(/’/g, "'").replace(/[\s_-]+/g, " ").trim();
   }
   function filter() {
     catalogSearch = input.value;
