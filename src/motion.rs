@@ -243,6 +243,13 @@ mod tests {
     }
 
     #[test]
+    fn notification_slide_and_fade_ease_out_together() {
+        let halfway = SegalMotion::default_motion().preset(ShowNotification).sample(0.5);
+        assert_eq!(halfway.offset_x, -3.0);
+        assert_eq!(halfway.opacity, 0.875);
+    }
+
+    #[test]
     fn every_intent_has_the_documented_duration_and_endpoints() {
         let motion = SegalMotion::default_motion();
         let rest = MotionValues::REST;
