@@ -2,8 +2,8 @@
 
 On 18 December 2026, the example built and ran on CachyOS Linux x86_64
 with rustc 1.100.1. The keyboard test used nested Xwayland without a window manager.
-It covered local Segal source only. Installation from crates.io and other
-platforms remain unverified.
+The tests used a local checkout and an unpacked Segal archive. Installing
+Segal from crates.io and running on other platforms remain unverified.
 
 ## Build the example
 
@@ -31,7 +31,9 @@ platforms remain unverified.
 
 In a separate run, resizing **Settings** from 800×600 to 820×610 before the first keypress also revealed the checked checkbox.
 
-The Space key worked as documented. The cause of the black initial capture is unknown.
+The Space key worked as documented. [PR #226](https://github.com/kein5/segal/pull/226)
+traced the black window to CPUI 0.4.0. X11 can discard pixels drawn before
+the window appears. CPUI skips sending the frame again if the UI is unchanged.
 
 ### Compare startup without input
 
@@ -54,3 +56,16 @@ With `DISPLAY` unset and `WAYLAND_DEBUG=client`, the same demo attached an
 after launch, one of the demo's two `softbuffer` shared memory buffers showed
 **Show notifications** checked. This confirms that the app drew the checkbox.
 The trace and buffer inspection cannot confirm what appeared on screen.
+
+### Check the X11 workaround with the Segal archive
+
+The demo used the unpacked `segal-cpui-0.1.0.crate` from `4e5e22a` as its
+local Segal dependency. On nested Xwayland, the
+[first-frame test from #226](https://github.com/kein5/segal/blob/b5f88facfb3ffd8c7e41396c3ff91b09456e5a17/tests/x11/README.md)
+ran once per build before any keypress. It compared the initial 800×600
+window with the same area after resizing to 820×610.
+
+With `cpui-render` 0.4.0 from crates.io, the captures differed. When the
+application overrode that dependency with the patched 0.4.0 renderer, the
+captures matched and showed content. The Segal archive alone does not
+apply the override.
