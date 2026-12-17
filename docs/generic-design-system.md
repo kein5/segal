@@ -169,6 +169,27 @@ downstream application builds.
 
 ## What we can claim today
 
+### Dark-only SEGAL 0.1.0 with CPUI 0.4.0, 18 December 2026
+
+These checks ran on CachyOS Linux x86_64 with rustc 1.100.1 against
+[the source at 4e5e22a](https://github.com/kein5/segal/tree/4e5e22a313f5fe66f1d079b495e19cbf96704f80)
+from [#217](https://github.com/kein5/segal/pull/217). They establish no
+minimum OS version and do not validate a published crate.
+
+| Target | Command | Result and limit |
+| --- | --- | --- |
+| Linux x86_64 | `cargo test --locked` | 157 library tests, 3 gallery tests and 4 doctests passed. |
+| Windows x86_64 | `cargo check --locked --target x86_64-pc-windows-msvc --lib --example gallery` | Type check passed. No linking or Windows run. |
+| Web via WASM | `cargo build --locked --release --target wasm32-unknown-unknown --example showcase` | Showcase built. No browser run. |
+| macOS, iOS, Android | None | Unconfirmed for this revision. |
+
+Separate Xwayland gallery runs used [#211 at ce983c8](https://github.com/kein5/segal/pull/211).
+They covered [resizing and 125% UI scale](https://github.com/kein5/segal/pull/219),
+[Japanese input with Mozc](https://github.com/kein5/segal/pull/220) and
+[font fallback](https://github.com/kein5/segal/pull/221).
+
+### Historical CPUI 0.3.0 proposal, 17 December 2026
+
 The upstream column follows [CPUI 0.3.0's platform table](https://github.com/DEEIX-AI/cpui/tree/6987c46fff839ce23111bcb3754d167e0b4d6978#platforms).
 Its minimum versions describe CPUI. SEGAL has no independent minimum OS
 guarantee. The last column limits each claim to the evidence available on
