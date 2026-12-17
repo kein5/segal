@@ -977,6 +977,13 @@ mod tests {
                 let x = ((860.0 - inset - 132.0 + 1.0) * scale).ceil() as u32
                     ..((860.0 - inset - 44.0 - 1.0) * scale) as u32;
                 let y = ((inset + 2.0) * scale).ceil() as u32..((inset + 32.0) * scale) as u32;
+                let center = ((860.0 - inset - 66.0) * scale).round() as u32;
+                let ink = rgb(p.secondary_text);
+                let strokes = y
+                    .clone()
+                    .filter(|&row| stage.pixel(center, row) == ink && stage.pixel(center, row - 1) != ink)
+                    .count();
+                assert_eq!(strokes, if maximized { 3 } else { 2 }, "scale {scale}, maximized={maximized}");
                 let mut inked = 0;
                 for (x, y) in x.flat_map(|x| y.clone().map(move |y| (x, y))) {
                     let pixel = stage.pixel(x, y);
