@@ -298,6 +298,13 @@ mod tests {
     }
 
     #[test]
+    fn user_family_trims_surrounding_whitespace_and_ignores_blank_choices() {
+        let cfg = FontConfig::from_user_family("  BIZ UDGothic\t");
+        assert_eq!(cfg.user_family.as_deref(), Some("BIZ UDGothic"));
+        assert_eq!(FontConfig::from_user_family(" \t ").user_family, None);
+    }
+
+    #[test]
     fn user_family_precedes_os_fallback_without_duplicates() {
         let cfg = FontConfig::from_user_family("BIZ UDGothic");
         let set = cfg.to_cpui_font_set_for_platform(true, false);
