@@ -640,7 +640,10 @@ mod tests {
         assert_eq!(cpui.accent, SegalPalette::dark_studio().primary);
         assert_eq!(cpui.accent_foreground, SegalPalette::dark_studio().on_primary);
         assert_eq!(cpui.motion, 0.0);
-        assert!(cpui.font_size > SegalTypography::default_scale().body);
+        assert_eq!(cpui.font_size_sm, 15.0);
+        assert_eq!(cpui.font_size, 18.0);
+        assert_eq!(cpui.font_size_heading, 25.0);
+        assert_eq!(cpui.font_size_title, 30.0);
         assert!(cpui.spacing > SegalSpacing::default_scale().small);
     }
 
