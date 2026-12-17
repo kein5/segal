@@ -327,7 +327,10 @@ mod tests {
         for preset in MotionPreset::ALL {
             let spec = instant.preset(preset);
             assert_ne!(spec.playback, Playback::Repeat);
-            assert_eq!(spec.sample(0.0), motion.preset(preset).sample(1.0));
+            let expected = motion.preset(preset).sample(1.0);
+            for fraction in [0.0, 0.5, 1.0] {
+                assert_eq!(spec.sample(fraction), expected, "{preset:?} at {fraction}");
+            }
         }
     }
 
