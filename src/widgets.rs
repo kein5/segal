@@ -3182,6 +3182,23 @@ mod tests {
     }
 
     #[test]
+    fn editable_textarea_inserts_a_newline_on_enter() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(String::new(), |ui, t, v| {
+                textarea(ui, t, "Notes", v, 3, EditMode::Editable);
+            }),
+        );
+        b.key(Key::Tab);
+        b.ctx.input.text.push_str("First");
+        b.frames(2);
+        b.key(Key::Enter);
+        b.ctx.input.text.push_str("Second");
+        b.frames(2);
+        assert_eq!(b.app.0, "First\nSecond");
+    }
+
+    #[test]
     fn textarea_reserves_rows_and_protects_read_only_text() {
         let mut b = Bench::new(
             SegalTheme::default(),
