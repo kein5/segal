@@ -679,9 +679,11 @@ mod tests {
 
     #[test]
     fn ui_scaling_clamps_to_safe_bounds() {
-        let low = SegalTheme::dark_studio().with_ui_scaling(5);
-        assert_eq!(low.ui_scaling_percent, UI_SCALING_MIN);
-        let high = SegalTheme::dark_studio().with_ui_scaling(999);
-        assert_eq!(high.ui_scaling_percent, UI_SCALING_MAX);
+        let theme = SegalTheme::dark_studio();
+        for (percent, bound) in [(5, UI_SCALING_MIN), (999, UI_SCALING_MAX)] {
+            let scaled = theme.with_ui_scaling(percent);
+            assert_eq!(scaled.ui_scaling_percent, bound);
+            assert_eq!(scaled, theme.with_ui_scaling(bound), "{percent}%");
+        }
     }
 }
