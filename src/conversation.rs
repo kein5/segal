@@ -301,6 +301,7 @@ mod tests {
     #[test]
     fn keyboard_paging_preserves_position_until_returning_to_latest() {
         struct History {
+            key: &'static str,
             count: usize,
             offset: f32,
             viewport: f32,
@@ -308,7 +309,7 @@ mod tests {
         }
         impl App for History {
             fn ui(&mut self, ui: &mut Ui<'_>) {
-                let area = message_scroller(ui, &SegalTheme::default(), "chat", ["Older", "Newer", "Latest"], |ui| {
+                let area = message_scroller(ui, &SegalTheme::default(), self.key, ["Older", "Newer", "Latest"], |ui| {
                     for n in 0..self.count {
                         ui.text(format!("Message {n}"));
                     }
@@ -318,7 +319,7 @@ mod tests {
                 self.following = ui.is_scrolled_to_end(&area);
             }
         }
-        let mut app = History { count: 30, offset: 0., viewport: 0., following: false };
+        let mut app = History { key: "chat", count: 30, offset: 0., viewport: 0., following: false };
         let mut target = Offscreen::new(320., 220., 1.).unwrap();
         let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
         ctx.set_window_focused(true);
@@ -351,6 +352,14 @@ mod tests {
         app.count += 1;
         render(&mut app, &[]);
         assert!(app.following && app.offset > latest);
+
+        let end = app.offset;
+        render(&mut app, &[Key::Tab, Key::Enter]);
+        assert!(!app.following);
+        app.key = "other";
+        render(&mut app, &[]);
+        assert!(app.following);
+        assert_eq!(app.offset, end);
     }
 
     #[test]
