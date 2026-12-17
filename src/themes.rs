@@ -664,7 +664,14 @@ mod tests {
         assert_eq!(ThemeColors::for_setting("a_newer_preset", "#10272b", "#3fc8c2"), ThemeColors::DEFAULT);
         assert_eq!(ThemeColors::for_setting("", "#10272b", "#3fc8c2"), ThemeColors::DEFAULT);
         // The user's own colors must be two "#rrggbb", whichever preset is in use.
-        for (base, accent) in [("teal", "#3fc8c2"), ("#10272b", "#3fc8c2ff"), ("#10272b", ""), ("10272b", "#3fc8c2")] {
+        for (base, accent) in [
+            ("teal", "#3fc8c2"),
+            ("#10272b", "#3fc8c2ff"),
+            ("#10272b", ""),
+            ("10272b", "#3fc8c2"),
+            ("#+0272b", "#3fc8c2"),
+            ("#10272b", "#+fc8c2"),
+        ] {
             assert_eq!(ThemeColors::for_setting(CUSTOM_PRESET, base, accent), ThemeColors::DEFAULT, "{base} {accent}");
             assert_eq!(ThemeColors::for_setting("midnight", base, accent), ThemeColors::DEFAULT, "{base} {accent}");
             assert_eq!(ThemeColors::from_hex(base, accent), None);
