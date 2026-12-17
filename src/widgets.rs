@@ -3036,14 +3036,20 @@ mod tests {
                 slider(ui, t, "Locked", v, 0.25..=1., None, true);
             }),
         );
-        assert!(b.node(Role::Slider, "Locked").is_disabled());
+        let gain = b.node(Role::Slider, "Gain");
+        assert_eq!(gain.numeric_value(), Some(0.5));
+        assert_eq!(gain.min_numeric_value(), Some(0.25));
+        assert_eq!(gain.max_numeric_value(), Some(1.));
+        assert_eq!(gain.numeric_value_step(), Some(0.25));
+        let locked = b.node(Role::Slider, "Locked");
+        assert!(locked.is_disabled());
+        assert_eq!(locked.numeric_value_step(), None);
         b.key(Key::Tab);
-        b.key(Key::Right);
-        assert_eq!(b.app.0, 0.75);
-        b.key(Key::Home);
-        assert_eq!(b.app.0, 0.25);
-        b.key(Key::End);
-        assert_eq!(b.app.0, 1.);
+        for (key, expected) in [(Key::Right, 0.75), (Key::Home, 0.25), (Key::End, 1.)] {
+            b.key(key);
+            assert_eq!(b.app.0, expected);
+            assert_eq!(b.node(Role::Slider, "Gain").numeric_value(), Some(expected));
+        }
         for preset in PRESETS {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.text, p.track) >= 4.5);
