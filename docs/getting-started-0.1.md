@@ -1,7 +1,7 @@
 # Verify the Segal 0.1.0 README example
 
 On 18 December 2026, the example built and ran on CachyOS Linux x86_64
-with rustc 1.100.1. The test used nested Xwayland without a window manager.
+with rustc 1.100.1. The keyboard test used nested Xwayland without a window manager.
 It covered local Segal source only. Installation from crates.io and other
 platforms remain unverified.
 
@@ -32,3 +32,25 @@ platforms remain unverified.
 In a separate run, resizing **Settings** from 800×600 to 820×610 before the first keypress also revealed the checked checkbox.
 
 The Space key worked as documented. The cause of the black initial capture is unknown.
+
+### Compare startup without input
+
+The test launched the same binary three times per environment and checked
+**Settings** about seven seconds after each launch. It sent no input and
+made no explicit focus request.
+
+| Environment | Observations |
+| --- | --- |
+| Nested Xwayland without a window manager | All three 800×600 captures were entirely black. |
+| Xwayland under KDE Plasma's KWin | All three windows had `_NET_WM_STATE_HIDDEN`. No capture was available. |
+
+In a separate KWin run, `XGetWindowAttributes` reported `IsUnmapped` before
+and after an activation request. The initial appearance on KWin’s Xwayland remains unknown.
+
+### Check the native Wayland frame
+
+With `DISPLAY` unset and `WAYLAND_DEBUG=client`, the same demo attached an
+800×600 buffer and committed the surface before any test input. Three seconds
+after launch, one of the demo's two `softbuffer` shared memory buffers showed
+**Show notifications** checked. This confirms that the app drew the checkbox.
+The trace and buffer inspection cannot confirm what appeared on screen.
