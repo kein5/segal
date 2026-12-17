@@ -610,7 +610,15 @@ mod tests {
     #[test]
     fn contrast_against_black_matches_known_ratios_in_either_order() {
         let black = Color::hex(0x000000);
-        let cases = [(0x000000, 1.0), (0xffffff, 21.0), (0xff0000, 5.252), (0x00ff00, 15.304), (0x0000ff, 2.444)];
+        let cases = [
+            (0x000000, 1.0),
+            (0x0a0a0a, 1.0607054),
+            (0x0b0b0b, 1.0669307),
+            (0xffffff, 21.0),
+            (0xff0000, 5.252),
+            (0x00ff00, 15.304),
+            (0x0000ff, 2.444),
+        ];
         for (hex, expected) in cases {
             let color = Color::hex(hex);
             let ratio = contrast_ratio(black, color);
