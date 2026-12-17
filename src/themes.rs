@@ -47,6 +47,16 @@ impl ThemeColors {
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
     /// colors. A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
+    ///
+    /// ```
+    /// use segal_cpui::ThemeColors;
+    ///
+    /// let midnight = ThemeColors::for_setting("midnight", "#112233", "#abcdef");
+    /// assert_eq!(midnight, ThemeColors::from_rgb(0x14203a, 0x6ea8fe));
+    ///
+    /// let missing_hash = ThemeColors::for_setting("midnight", "#112233", "abcdef");
+    /// assert_eq!(missing_hash, ThemeColors::DEFAULT);
+    /// ```
     pub fn for_setting(preset: &str, custom_base: &str, custom_accent: &str) -> Self {
         let Some(custom) = Self::from_hex(custom_base, custom_accent) else {
             return Self::DEFAULT;
