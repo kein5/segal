@@ -715,7 +715,9 @@ mod tests {
                 status_readout(ui, &self.0, ReadoutTone::Warning, "Waiting");
             }
         }
-        let theme = SegalTheme::default();
+        const WARNING: u32 = 0x12ab34;
+        let mut theme = SegalTheme::default();
+        theme.palette.state_warning = Color::hex(WARNING);
         let mut ctx = Context::new(theme.to_cpui_theme());
         let mut target = Offscreen::new(300., 144., 2.).unwrap();
         let mut card = Card(theme);
@@ -729,7 +731,7 @@ mod tests {
         assert_eq!(card.first().unwrap()[2], canvas);
         assert_eq!(card.last().unwrap()[2], canvas);
         let middle = card[card.len() / 2];
-        assert_ne!(middle[2], canvas);
+        assert_eq!(middle[2] & 0xffffff, WARNING);
         assert_ne!(middle[2], middle[20]);
     }
 
