@@ -33,8 +33,10 @@ order as `FontStrategy::discover_bundled_in`.
 - Public signatures expose CPUI types. For example, `SegalPalette` fields use
   `cpui::Color` and `SegalTheme::to_cpui_theme` returns `cpui::Theme`.
   A consumer that passes these values to CPUI needs a matching CPUI version.
-- No public identifier contains `ASTAROT`. The crate introduction, the
-  `components` and `tokens` module docs, both `dark_studio` constructors,
+- No public identifier contains `ASTAROT`. The crate introduction in #211
+  mentioned ASTAROT. [The 0.1.0 candidate in #217](https://github.com/kein5/segal/commit/4e5e22a313f5fe66f1d079b495e19cbf96704f80)
+  removed that reference. The `components` and `tokens` module docs,
+  both `dark_studio` constructors,
   and `FontConfig::from_user_family` still describe ASTAROT ownership or settings.
   The reference in `widgets::destructive_confirm_theme` is private.
 - Applications can depend on product conventions without importing an
@@ -50,3 +52,23 @@ In a clean checkout of `ce983c8696684ac0087815c4ec2626f6a0d7bb95`, run
 Compare its re-exports with the items defined on each module page. Count
 functions, constants, structs, enums, and traits. Exclude module headings,
 re-exports, methods, fields, and variants from the definition count.
+
+### Check imports against the 0.1.0 archive
+
+An external Rust 2024 library resolved all 232 paths from #211 against
+the archive from #217. These cover 116 defining paths, 115 crate-root
+re-exports and `components::ReadoutTone`. The paths also matched the
+archive’s generated API documentation. The check does not compare
+signatures, exercise runtime behavior or test installation from crates.io.
+
+1. Check out `4e5e22a313f5fe66f1d079b495e19cbf96704f80` and run
+   `cargo package --offline --locked --no-verify` with dependencies cached.
+2. Extract `target/package/segal-cpui-0.1.0.crate` outside the checkout.
+   Create a library beside the extracted directory with
+   `cargo new --lib --edition 2024 api-consumer`.
+3. Under `[dependencies]` in the library's `Cargo.toml`, add
+   `cpui = "=0.4.0"` and
+   `segal-cpui = { path = "../segal-cpui-0.1.0", version = "=0.1.0" }`.
+4. In `src/lib.rs`, import each path from the inventory individually, as in
+   `use segal_cpui::components::ReadoutTone as _;`. Run `cargo check --offline`
+   in the library directory.
