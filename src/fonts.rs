@@ -25,8 +25,8 @@ pub const DEFAULT_LINUX_UI_FONTS: &[&str] = &["Noto Sans CJK JP", "IBM Plex Sans
 /// Default Japanese UI font stack on macOS.
 pub const DEFAULT_MACOS_UI_FONTS: &[&str] = &["Hiragino Sans", "YuGothic"];
 
-/// The monospace stack starts with `Consolas` so Windows can resolve `consola.ttf`
-/// directly without scanning the Fonts directory.
+/// The default monospace stack starts with `Consolas` so Windows can resolve `consola.ttf`
+/// directly without scanning the Fonts directory. A bundled monospace font takes precedence.
 pub const DEFAULT_MONO_FONTS: &[&str] =
     &["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "Noto Sans Mono", "Liberation Mono"];
 
@@ -323,6 +323,14 @@ mod tests {
             second_debug.contains("yu gothic ui") || second_debug.contains("yugothr.ttc"),
             "unexpected fallback font: {second_debug}"
         );
+
+        static MONO: &[u8] = b"mono-font-bytes";
+        let with_mono = FontConfig::default()
+            .with_strategy(FontStrategy::BundledBytes { ui: DUMMY, mono: Some(MONO), fallback_os: true })
+            .to_cpui_font_set_for_platform(true, false);
+        assert_eq!(with_mono.ui, bundled.ui);
+        assert_eq!(with_mono.mono[0], FontSpec::Bytes(MONO));
+        assert_eq!(with_mono.mono[1..], bundled.mono);
 
         let file = FontConfig::default()
             .with_strategy(FontStrategy::FontFile {
