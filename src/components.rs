@@ -828,6 +828,9 @@ mod tests {
         let high_scale = SegalTheme::dark_studio().with_ui_scaling(150);
         assert_eq!(setting_row_label_width(720.0, &high_scale), None);
         assert!(setting_row_label_width(1280.0, &high_scale).is_some());
+        let double_scale = normal.with_ui_scaling(200);
+        assert_eq!(setting_row_label_width(991.0, &double_scale), None);
+        assert_eq!(setting_row_label_width(992.0, &double_scale), Some(440.0));
     }
 
     #[test]
