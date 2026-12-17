@@ -738,15 +738,19 @@ mod tests {
         let mut stage = Stage::new(860.0, 640.0);
         stage.key(Key::Tab);
         stage.key(Key::Tab);
+        assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Minimize));
         stage.ctx.input.keys.push(Key::Space);
         stage.frames(1);
         assert_eq!(stage.app.actions, TitleBarActions { minimize: true, ..Default::default() });
         stage.frames(1);
+        assert_eq!(stage.app.state.tooltip(), None);
         stage.key(Key::Tab);
+        assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Maximize));
         stage.ctx.input.keys.push(Key::Enter);
         stage.frames(1);
         assert_eq!(stage.app.actions, TitleBarActions { toggle_maximize: true, ..Default::default() });
         stage.frames(1);
+        assert_eq!(stage.app.state.tooltip(), None);
         assert_eq!(stage.app.actions, TitleBarActions::default(), "one action for one key");
 
         let mut stage = Stage::new(860.0, 640.0);
