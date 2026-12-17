@@ -386,6 +386,7 @@ mod tests {
     fn a_saved_family_that_is_still_the_built_in_one_is_no_choice() {
         assert_eq!(chosen_family("Yu Gothic UI", "Yu Gothic UI"), "");
         assert_eq!(chosen_family("  Yu Gothic UI ", "Yu Gothic UI"), "");
+        assert_eq!(chosen_family("Yu Gothic UI", "  Yu Gothic UI "), "");
         assert_eq!(chosen_family("", "Yu Gothic UI"), "");
         assert_eq!(chosen_family("Meiryo", "Yu Gothic UI"), "Meiryo");
 
