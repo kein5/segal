@@ -734,8 +734,9 @@ mod tests {
         assert_eq!(card.first().unwrap()[2], canvas);
         assert_eq!(card.last().unwrap()[2], canvas);
         let middle = card[card.len() / 2];
-        assert_eq!(middle[2] & 0xffffff, WARNING);
-        assert_ne!(middle[2], middle[20]);
+        assert_ne!(middle[1] & 0xffffff, WARNING);
+        assert!(middle[2..6].iter().all(|pixel| pixel & 0xffffff == WARNING));
+        assert_ne!(middle[6] & 0xffffff, WARNING);
     }
 
     #[test]
