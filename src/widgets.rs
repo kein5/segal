@@ -3245,6 +3245,9 @@ mod tests {
         assert!(rect_of(&b.node(role, "Notes")).h > rect_of(&b.node(role, "Locked")).h);
         assert!(b.node(role, "Locked").is_disabled());
         for (role, label) in [(role, "Notes"), (Role::TextInput, "Name")] {
+            let node = b.node(role, label);
+            assert!(node.is_read_only(), "{label}");
+            assert!(!node.is_disabled(), "{label}");
             b.click(role, label);
             b.key(Key::SelectAll);
             b.ctx.input.keys.push(Key::Copy);
