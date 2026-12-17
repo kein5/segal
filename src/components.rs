@@ -816,6 +816,7 @@ mod tests {
         let normal = SegalTheme::dark_studio();
         assert_eq!(setting_row_label_width(480.0, &normal), None);
         assert_eq!(setting_row_label_width(699.0, &normal), None);
+        assert!(setting_row_label_width(700.0, &normal).is_some());
         // 860 logical px window (1077 physical px at 125% DPI) has ~802 px inside the group card.
         let at_860_inner = setting_row_label_width(802.0, &normal).expect("two-column at 802px");
         assert!((220.0..=280.0).contains(&at_860_inner));
