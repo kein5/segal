@@ -160,7 +160,8 @@ preference.onchange = event => {
   presets();
   if (index >= 0) {
     const target = main.querySelectorAll(controls)[index];
-    (target.disabled ? main.querySelector("input") : target).focus({preventScroll:true});
+    if (target.disabled) main.querySelector("input").focus();
+    else target.focus({preventScroll:true});
   }
 };
 
