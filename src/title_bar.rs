@@ -752,6 +752,12 @@ mod tests {
         stage.frames(1);
         assert_eq!(stage.app.state.tooltip(), None);
         assert_eq!(stage.app.actions, TitleBarActions::default(), "one action for one key");
+        stage.key(Key::Tab);
+        stage.ctx.input.keys.push(Key::Enter);
+        stage.frames(1);
+        assert_eq!(stage.app.actions, TitleBarActions { close: true, ..Default::default() });
+        stage.frames(1);
+        assert_eq!(stage.app.actions, TitleBarActions::default());
 
         let mut stage = Stage::new(860.0, 640.0);
         stage.click(middle(TitleBarButton::Close));
