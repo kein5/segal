@@ -25,6 +25,9 @@ header img { display:block }
 nav { flex-wrap:wrap; gap:0 30px }
 nav a { padding:23px 0 21px; border-bottom:2px solid transparent }
 nav a[aria-current] { color:var(--highlight); border-color:var(--primary) }
+@media(forced-colors:active) {
+  nav a:not([aria-current]) { border-bottom:0; margin-bottom:2px }
+}
 nav,.repo,footer,label,button,input { font-size:14px; font-weight:500; color:var(--soft) }
 .theme { margin-left:auto; flex-wrap:wrap; gap:10px }
 .theme select {
