@@ -671,6 +671,8 @@ mod tests {
             ("10272b", "#3fc8c2"),
             ("#+0272b", "#3fc8c2"),
             ("#10272b", "#+fc8c2"),
+            (" #10272b", "#3fc8c2"),
+            ("#10272b", "#3fc8c2 "),
         ] {
             assert_eq!(ThemeColors::for_setting(CUSTOM_PRESET, base, accent), ThemeColors::DEFAULT, "{base} {accent}");
             assert_eq!(ThemeColors::for_setting("midnight", base, accent), ThemeColors::DEFAULT, "{base} {accent}");
