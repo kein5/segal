@@ -142,9 +142,14 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool)
     })
 }
 
-/// A bounded, full-size transcript. Supply a stable conversation key and append messages
-/// in reading order. CPUI keeps the offset while reading back and follows arrivals at the end.
+/// A bounded, full-size transcript. Append messages in reading order.
+///
+/// Draw the scroller with the same conversation key every frame. CPUI keeps the scroll
+/// offset while you read earlier messages and follows new messages at the end.
 /// Inserting or resizing earlier messages can move the text at that offset.
+/// If you omit the scroller for a frame, such as when you switch conversations,
+/// it opens at the latest message when you return.
+///
 /// The three labels name the previous page, next page and jump to latest buttons.
 /// The returned response belongs to the scroll area.
 pub fn message_scroller(
