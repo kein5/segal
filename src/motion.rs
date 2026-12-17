@@ -265,6 +265,9 @@ mod tests {
             assert_eq!(spec.sample(1.0), end);
             assert_eq!(spec.playback == Playback::Repeat, preset == DrawAttention);
         }
+        let ring = motion.preset(DrawAttention).sample(0.5);
+        assert_eq!(ring.scale, 1.4375);
+        assert_eq!(ring.opacity, 0.125);
         let press = motion.preset(ConfirmPress);
         assert_eq!(press.sample(0.5).scale, 0.96);
         assert_eq!(press.sample(0.25), press.sample(0.75));
