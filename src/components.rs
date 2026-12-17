@@ -761,6 +761,7 @@ mod tests {
             let (_, node) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Status).unwrap();
             assert_eq!(node.label(), Some(MESSAGE));
             let bounds = node.bounds().unwrap();
+            assert!(bounds.x0 >= 3.0 + 12.0, "{scale}%: {bounds:?}");
             assert!(bounds.x1 <= 240.0 - 12.0, "{scale}%: {bounds:?}");
             assert!(bounds.height() > 2.0 * f64::from(theme.typography.readout), "{scale}%: {bounds:?}");
         }
