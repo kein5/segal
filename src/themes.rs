@@ -696,7 +696,7 @@ mod tests {
     #[test]
     fn custom_preset_restores_the_saved_base_and_accent() {
         assert_eq!(
-            SegalTheme::for_setting(CUSTOM_PRESET, "#10272B", "#3fc8c2"),
+            SegalTheme::for_setting(CUSTOM_PRESET, "#10272B", "#3Fc8C2"),
             SegalTheme::from_colors(ThemeColors::from_rgb(0x10272b, 0x3fc8c2))
         );
     }
