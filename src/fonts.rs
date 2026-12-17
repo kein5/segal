@@ -324,6 +324,11 @@ mod tests {
             "unexpected fallback font: {second_debug}"
         );
 
+        let without_fallback = FontConfig::default()
+            .with_strategy(FontStrategy::BundledBytes { ui: DUMMY, mono: None, fallback_os: false })
+            .to_cpui_font_set_for_platform(true, false);
+        assert_eq!(without_fallback.ui, [FontSpec::Bytes(DUMMY)]);
+
         static MONO: &[u8] = b"mono-font-bytes";
         let with_mono = FontConfig::default()
             .with_strategy(FontStrategy::BundledBytes { ui: DUMMY, mono: Some(MONO), fallback_os: true })
