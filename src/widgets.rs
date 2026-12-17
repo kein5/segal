@@ -3072,7 +3072,15 @@ mod tests {
         assert!(locked.is_disabled());
         assert_eq!(locked.numeric_value_step(), None);
         b.key(Key::Tab);
-        for (key, expected) in [(Key::Right, 0.75), (Key::Home, 0.25), (Key::End, 1.)] {
+        for (key, expected) in [
+            (Key::Right, 0.75),
+            (Key::Home, 0.25),
+            (Key::Left, 0.25),
+            (Key::Right, 0.5),
+            (Key::End, 1.),
+            (Key::Right, 1.),
+            (Key::Left, 0.75),
+        ] {
             b.key(key);
             assert_eq!(b.app.0, expected);
             assert_eq!(b.node(Role::Slider, "Gain").numeric_value(), Some(expected));
