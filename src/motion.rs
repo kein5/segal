@@ -217,6 +217,13 @@ mod tests {
     use MotionPreset::*;
 
     #[test]
+    fn easing_curves_follow_cubic_and_smoothstep_at_one_quarter() {
+        assert_eq!(MotionCurve::EaseIn.sample(0.25), 1.0 / 64.0);
+        assert_eq!(MotionCurve::EaseOut.sample(0.25), 37.0 / 64.0);
+        assert_eq!(MotionCurve::EaseInOut.sample(0.25), 10.0 / 64.0);
+    }
+
+    #[test]
     fn curves_land_exactly_and_only_the_spring_reverses() {
         use MotionCurve::*;
         for curve in [EaseIn, EaseOut, EaseInOut, ArrivalSpring] {
