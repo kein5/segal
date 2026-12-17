@@ -143,6 +143,30 @@ pub struct MotionSpec {
 impl MotionSpec {
     /// Sample one cycle. The caller passes a fraction in 0..=1 and wraps repeating
     /// cycles itself. Instantaneous cues always yield their final appearance.
+    ///
+    /// # Examples
+    ///
+    /// Wrap elapsed time for the repeating attention ring. With reduced motion,
+    /// the ring has zero duration and disappears immediately.
+    ///
+    /// ```
+    /// use segal_cpui::{MotionPreset, MotionSpec, MotionValues, SegalTheme};
+    ///
+    /// fn ring_at(spec: MotionSpec, elapsed_ms: u64) -> MotionValues {
+    ///     let cycle_ms = u64::from(spec.duration_ms);
+    ///     if cycle_ms == 0 {
+    ///         return spec.sample(1.0);
+    ///     }
+    ///     spec.sample((elapsed_ms % cycle_ms) as f32 / cycle_ms as f32)
+    /// }
+    ///
+    /// let theme = SegalTheme::default();
+    /// let ring = theme.motion.preset(MotionPreset::DrawAttention);
+    /// assert_eq!(ring_at(ring, u64::from(ring.duration_ms)), ring_at(ring, 0));
+    ///
+    /// let reduced = theme.with_reduced_motion(true).motion.preset(MotionPreset::DrawAttention);
+    /// assert_eq!(ring_at(reduced, 0).opacity, 0.0);
+    /// ```
     pub fn sample(self, fraction: f32) -> MotionValues {
         if self.duration_ms == 0 {
             return if self.playback == Playback::Return { self.from } else { self.to };
