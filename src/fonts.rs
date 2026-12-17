@@ -404,6 +404,13 @@ mod tests {
         assert_eq!(family("BIZUDPGothic-Regular.ttf"), "BIZUDPGothic-Regular");
         assert_eq!(packaged_font(&FontStrategy::OsJapanese), None);
     }
+
+    #[test]
+    fn cpui_font_set_preserves_the_configured_cjk_language() {
+        let config = FontConfig { cjk_language: "ko".into(), ..FontConfig::default() };
+        assert_eq!(config.to_cpui_font_set().cjk_language.as_deref(), Some("ko"));
+    }
+
     #[test]
     fn linux_default_sets_japanese_cjk_language_and_stack() {
         let set = FontConfig::default().to_cpui_font_set_for_platform(false, false);
