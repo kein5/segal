@@ -306,6 +306,8 @@ mod tests {
         let theme = SegalTheme { motion, ..SegalTheme::default() };
         let reduced = theme.with_reduced_motion(true);
         let restored = reduced.with_reduced_motion(false);
+        assert_eq!(theme.with_ui_scaling(150).motion, motion);
+        assert_eq!(reduced.with_ui_scaling(150).motion, reduced.motion);
         assert_eq!(reduced.to_cpui_theme().motion, 0.0);
         assert_eq!(restored.to_cpui_theme().motion, motion.fast);
         for preset in MotionPreset::ALL {
