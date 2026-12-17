@@ -3089,14 +3089,15 @@ mod tests {
             let mut b = Bench::new(
                 SegalTheme::default(),
                 Sample((layout, 1, 0), |ui, t, (layout, v, changes)| {
-                    if radio_group(ui, t, "Mode", v, &[(1, "A", false), (2, "B", true), (3, "C", false)], *layout) {
+                    let items = [(1, "A", false), (2, "B", true), (3, "C", false), (4, "D", false)];
+                    if radio_group(ui, t, "Mode", v, &items, *layout) {
                         *changes += 1;
                     }
                 }),
             );
             assert!(b.has(Role::RadioGroup, "Mode"));
             assert!(b.node(Role::RadioButton, "B").is_disabled());
-            let bounds = ["A", "B", "C"].map(|label| b.node(Role::RadioButton, label).bounds().unwrap());
+            let bounds = ["A", "B", "C", "D"].map(|label| b.node(Role::RadioButton, label).bounds().unwrap());
             for [a, b] in bounds.array_windows() {
                 match layout {
                     RadioLayout::Horizontal => assert!(a.x1 <= b.x0 && a.y0 == b.y0),
@@ -3108,6 +3109,9 @@ mod tests {
             b.key(if layout == RadioLayout::Horizontal { Key::Right } else { Key::Down });
             assert_eq!(b.app.0.1, 3);
             assert_eq!(b.app.0.2, 1);
+            b.key(if layout == RadioLayout::Horizontal { Key::Left } else { Key::Up });
+            assert_eq!(b.app.0.1, 1);
+            assert_eq!(b.app.0.2, 2);
         }
     }
 
