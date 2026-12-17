@@ -53,6 +53,7 @@ footer { border-top:1px solid var(--line); padding:24px 0 42px }
 .detail h1 { margin-top:26px }
 .back,footer a { color:var(--highlight) }
 .detail .bar { margin-top:32px; flex-wrap:wrap }
+.detail .bar button::after { content:"Code selected"; display:block; height:0; overflow:hidden; visibility:hidden }
 pre { padding:22px; font-size:14px; color:var(--brand-200); white-space:pre-wrap; overflow-wrap:anywhere }
 .swatches {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(max(76px,9ch),1fr));
