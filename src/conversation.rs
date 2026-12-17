@@ -266,6 +266,29 @@ mod tests {
     }
 
     #[test]
+    fn search_field_hides_only_the_shortcut_that_would_crowd_the_editor() {
+        struct Search(SegalTheme, &'static str);
+        impl App for Search {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                search_field(ui, &self.0, &mut String::new(), "Search", Some(self.1));
+            }
+        }
+
+        let theme = SegalTheme::default().with_ui_scaling(100);
+        for (binding, visible) in [("Ctrl K", true), ("Ctrl Shift Alt Backspace", false)] {
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut target = Offscreen::new(330., 80., 1.).unwrap();
+            let mut app = Search(theme, binding);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            assert!(tree.nodes.iter().any(|(_, n)| n.role() == Role::TextInput));
+            assert_eq!(tree.nodes.iter().any(|(_, n)| n.value() == Some(binding)), visible, "{binding}");
+        }
+    }
+
+    #[test]
     fn history_controls_fit_a_narrow_column_at_large_scale() {
         struct History(SegalTheme);
         impl App for History {
