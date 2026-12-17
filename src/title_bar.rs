@@ -1126,5 +1126,7 @@ mod tests {
         stage.ctx.input.pointer = Some((859.0, 0.0));
         stage.frames(3);
         assert_eq!(stage.pixel(859, 0), rgb(p.danger), "the corner pixel is the close button");
+        stage.click((859.0, 0.0));
+        assert_eq!(stage.app.actions, TitleBarActions { close: true, ..Default::default() });
     }
 }
