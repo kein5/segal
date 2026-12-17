@@ -2558,6 +2558,7 @@ mod tests {
             let badge = rect_of(&bench.node(Role::Status, BADGE));
             let button = bench.node(Role::Button, BUTTON);
             assert_eq!(button.description(), Some(HINT));
+            assert_eq!(rect_of(&button).h, theme.to_cpui_theme().control_height_sm, "{percent}%");
             assert!(badge.y + badge.h <= rect_of(&button).y);
             bench.click(Role::Status, BADGE);
             assert_eq!(bench.app.requests, 0);
