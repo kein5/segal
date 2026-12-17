@@ -497,7 +497,12 @@ impl SegalTheme {
         self
     }
 
-    /// Applies the OS or user reduced-motion preference (`Theme::motion = 0.0` when true).
+    /// Applies the OS or user reduced-motion preference.
+    ///
+    /// When enabled, [`Self::to_cpui_theme`] sets CPUI's `Theme::motion` to zero.
+    /// [`SegalMotion::preset`] still uses [`SegalMotion::fast`] for fades.
+    /// [`ConfirmPress`](crate::MotionPreset::ConfirmPress) and
+    /// [`DrawAttention`](crate::MotionPreset::DrawAttention) take effect immediately.
     #[must_use]
     pub fn with_reduced_motion(mut self, reduced: bool) -> Self {
         self.motion.reduced = reduced;
