@@ -262,6 +262,12 @@ mod tests {
         assert_eq!(press.sample(0.5).scale, 0.96);
         assert_eq!(press.sample(0.25), press.sample(0.75));
         assert!(motion.preset(AnnounceArrival).sample(0.23).scale > 1.0);
+
+        let enter = MotionSpec { curve: MotionCurve::ArrivalSpring, ..motion.preset(EnterForeground) }.sample(0.23);
+        let exit = MotionSpec { curve: MotionCurve::ArrivalSpring, ..motion.preset(Exit) }.sample(0.23);
+        assert!(enter.scale > 1.0);
+        assert_eq!(enter.opacity, 1.0);
+        assert_eq!(exit.opacity, 0.0);
     }
 
     #[test]
