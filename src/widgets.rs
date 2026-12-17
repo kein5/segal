@@ -3205,6 +3205,24 @@ mod tests {
     }
 
     #[test]
+    fn textarea_reserves_one_row_when_given_zero() {
+        let b = Bench::new(
+            SegalTheme::default(),
+            Sample(String::new(), |ui, t, v| {
+                ui.column().w(260).children(|ui| {
+                    textarea(ui, t, "Zero", v, 0, EditMode::Editable);
+                    textarea(ui, t, "One", v, 1, EditMode::Editable);
+                    textarea(ui, t, "Two", v, 2, EditMode::Editable);
+                });
+            }),
+        );
+        let role = Role::MultilineTextInput;
+        let [zero, one, two] = ["Zero", "One", "Two"].map(|label| rect_of(&b.node(role, label)).h);
+        assert_eq!(zero, one);
+        assert!(one > 0.0 && one < two);
+    }
+
+    #[test]
     fn editable_textarea_inserts_a_newline_on_enter() {
         let mut b = Bench::new(
             SegalTheme::default(),
