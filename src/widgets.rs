@@ -3067,6 +3067,13 @@ mod tests {
             );
             assert!(b.has(Role::RadioGroup, "Mode"));
             assert!(b.node(Role::RadioButton, "B").is_disabled());
+            let bounds = ["A", "B", "C"].map(|label| b.node(Role::RadioButton, label).bounds().unwrap());
+            for [a, b] in bounds.array_windows() {
+                match layout {
+                    RadioLayout::Horizontal => assert!(a.x1 <= b.x0 && a.y0 == b.y0),
+                    RadioLayout::Vertical => assert!(a.y1 <= b.y0 && a.x0 == b.x0),
+                }
+            }
             b.key(Key::Tab);
             b.key(if layout == RadioLayout::Horizontal { Key::Right } else { Key::Down });
             assert_eq!(b.app.0.1, 3);
