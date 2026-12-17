@@ -2106,14 +2106,19 @@ mod tests {
             }
         }
 
-        let theme = SegalTheme::dark_studio().with_reduced_motion(true);
-        let bench = Bench::new(theme, Narrow(theme));
-        let bar = rect_of(&bench.node(Role::ProgressIndicator, START_LABEL));
-        assert_eq!(bar.w, 12.0);
-        let shot = bench.target.snapshot();
-        let row = (bar.y + bar.h / 2.0) as usize * shot.width as usize + bar.x as usize;
-        for (offset, color) in [(1, theme.palette.track), (6, theme.palette.state_warning), (10, theme.palette.track)] {
-            assert!(close(shot.pixels[row + offset], rgb(color), 2), "pixel {offset}");
+        let theme = SegalTheme::dark_studio();
+        let reduced = theme.with_reduced_motion(true);
+        for (context, widget) in [(reduced, theme), (theme, reduced), (reduced, reduced)] {
+            let bench = Bench::new(context, Narrow(widget));
+            let bar = rect_of(&bench.node(Role::ProgressIndicator, START_LABEL));
+            assert_eq!(bar.w, 12.0);
+            let shot = bench.target.snapshot();
+            let row = (bar.y + bar.h / 2.0) as usize * shot.width as usize + bar.x as usize;
+            for (offset, color) in
+                [(1, theme.palette.track), (6, theme.palette.state_warning), (10, theme.palette.track)]
+            {
+                assert!(close(shot.pixels[row + offset], rgb(color), 2), "pixel {offset}");
+            }
         }
     }
 
