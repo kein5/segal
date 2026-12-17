@@ -1,0 +1,13 @@
+--- a/src/present/soft.rs
++++ b/src/present/soft.rs
+@@ -240,5 +240,8 @@
+         }
+-        // The window keeps what was presented: an unchanged frame need not be drawn again.
++        // X11 can discard pixels while the window is unmapped or obscured.
++        // Present again on expose even if the application has no damage.
+         #[cfg(not(windows))]
+-        self.presented.is_some()
++        {
++            self.partial && self.presented.is_some()
++        }
+     }

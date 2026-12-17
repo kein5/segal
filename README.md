@@ -11,6 +11,8 @@ Version 0.1.0 supports dark mode only. Dark Studio is the default. Light mode is
 
 ## Getting started
 
+On X11, including Xwayland, CPUI 0.4.0 can leave the window black until the first input. Apply the [renderer fix](https://github.com/kein5/segal/blob/main/tests/x11/README.md) in the application workspace before running the example.
+
 Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `Cargo.toml` as shown below. Segal uses CPUI types in its public API, so the versions must match.
 
 ```toml
