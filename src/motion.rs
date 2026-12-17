@@ -274,6 +274,13 @@ mod tests {
     }
 
     #[test]
+    fn dialog_scale_and_fade_ease_out_together() {
+        let halfway = SegalMotion::default_motion().preset(OpenDialog).sample(0.5);
+        assert_eq!(halfway.opacity, 0.875);
+        assert!((halfway.scale - 0.995).abs() < f32::EPSILON);
+    }
+
+    #[test]
     fn every_intent_has_the_documented_duration_and_endpoints() {
         let motion = SegalMotion::default_motion();
         let rest = MotionValues::REST;
