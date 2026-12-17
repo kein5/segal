@@ -138,7 +138,12 @@ pub enum PackagedFont {
     File { file_name: String, family: String },
 }
 
-/// The font the app is packaged with, from its file's name: none with the system's fonts.
+/// Returns `None` for system fonts and [`PackagedFont::Embedded`] for bundled bytes.
+///
+/// For [`PackagedFont::File`], this function derives the `family` display label from the
+/// filename without opening the file. It maps known filenames to family names, for example
+/// `NotoSansJP[wght].ttf` to `Noto Sans JP`. Otherwise it uses the file stem, so
+/// `Local.Bold.otf` becomes `Local.Bold`.
 pub fn packaged_font(strategy: &FontStrategy) -> Option<PackagedFont> {
     match strategy {
         FontStrategy::OsJapanese => None,
