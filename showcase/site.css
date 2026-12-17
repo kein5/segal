@@ -38,6 +38,8 @@ p { color:var(--soft); margin-top:6px; font-size:15px }
 .heading p { margin-top:12px; font-size:16px }
 input[type=search] { width:260px; background:var(--neutral-800); padding:10px 14px; color:var(--ink) }
 input::placeholder { color:var(--neutral-200) }
+.results { margin:0 }
+.results:not(:empty) { margin-bottom:16px }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:22px }
 .tile,.stage,pre { border-radius:12px; overflow:hidden; border:1px solid var(--line); background:var(--neutral-800) }
 .tile { max-width:100%; display:flex; flex-direction:column }

@@ -48,11 +48,13 @@ let catalogSearch = "";
 function catalog() {
   main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
     '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
+    '<p class="results" role="status"></p>' +
     '<div class="grid">' + components.map(([id, name, purpose]) =>
       `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}">
         ${preview(id, name)}
         <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p></div></a>`).join("") +
-    '</div><p role="status" hidden>No components found. Try a different name.</p>';
+    '</div>';
+  const status = main.querySelector(".results");
   const input = main.querySelector("input");
   input.value = catalogSearch;
   function searchText(text) {
@@ -64,7 +66,14 @@ function catalog() {
     main.querySelectorAll(".tile").forEach(tile => {
       tile.hidden = !searchText(tile.textContent).includes(query);
     });
-    main.querySelector("[role=status]").hidden = !!main.querySelector(".tile:not([hidden])");
+    const count = main.querySelectorAll(".tile:not([hidden])").length;
+    let message = "";
+    if (query) {
+      message = count
+        ? `${count} component${count === 1 ? "" : "s"} found.`
+        : "No components found. Try a different name.";
+    }
+    if (status.textContent !== message) status.textContent = message;
   }
   input.oninput = filter;
   if (catalogSearch) filter();
