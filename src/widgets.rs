@@ -3073,8 +3073,10 @@ mod tests {
         for layout in [RadioLayout::Horizontal, RadioLayout::Vertical] {
             let mut b = Bench::new(
                 SegalTheme::default(),
-                Sample((layout, 1), |ui, t, (layout, v)| {
-                    radio_group(ui, t, "Mode", v, &[(1, "A", false), (2, "B", true), (3, "C", false)], *layout);
+                Sample((layout, 1, 0), |ui, t, (layout, v, changes)| {
+                    if radio_group(ui, t, "Mode", v, &[(1, "A", false), (2, "B", true), (3, "C", false)], *layout) {
+                        *changes += 1;
+                    }
                 }),
             );
             assert!(b.has(Role::RadioGroup, "Mode"));
@@ -3087,8 +3089,10 @@ mod tests {
                 }
             }
             b.key(Key::Tab);
+            assert_eq!(b.app.0.2, 0);
             b.key(if layout == RadioLayout::Horizontal { Key::Right } else { Key::Down });
             assert_eq!(b.app.0.1, 3);
+            assert_eq!(b.app.0.2, 1);
         }
     }
 
