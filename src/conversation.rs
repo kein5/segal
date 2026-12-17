@@ -259,7 +259,7 @@ mod tests {
                         self.started = true;
                     }
                 });
-                let lines: &[&str] = if self.translated { &["First", "Second"] } else { &[" "] };
+                let lines: &[&str] = if self.translated { &["First", " \t ", "Second"] } else { &[" "] };
                 message_bubble(ui, theme, "話者", "12:34", ORIGINAL, lines, self.translated);
             });
         }
@@ -524,7 +524,7 @@ mod tests {
             assert_eq!(has("Second"), translated);
             if translated {
                 assert_eq!(bounds("First").y0 - bounds(ORIGINAL).y1, 2.0 * theme.spacing.small as f64 + 1.0);
-                assert!(bounds("Second").y0 > bounds("First").y1);
+                assert_eq!(bounds("Second").y0 - bounds("First").y1, theme.spacing.small as f64);
             }
             assert!(named(Role::Group, "Move").x1 < named(Role::Group, "Edit").x0);
             let button = named(Role::Button, "Start");
