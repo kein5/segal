@@ -4,6 +4,18 @@
 
 SEGAL is a recursive acronym for **Segal's Engine Generating Accessible Looks**.
 
+The name also belongs to a demon. In the *Grimorium Verum*, Segal is the tenth
+of the eighteen spirits under Duke Syrach, and his office is to make prodigies
+and chimeras appear. A design system could ask for a worse job description. The
+eleventh spirit is Hicpacth, which is also the codename of ASTAROT Avatar Link,
+so the two projects were neighbours long before either existed.
+
+The spelling keeps good company in Hebrew as well. *Sigal* is a violet, *sagol*
+is purple, *segalgal* is lavender, and *segula* is a treasured possession.
+*Segol*, which the Latin tradition also uses for the demon, is a vowel mark said
+to take its name from a cluster of grapes. These words do not share one origin,
+and we would like to claim we planned all of it anyway.
+
 ## Components and motion
 
 Decision of 2026-12-16. Expand SEGAL's component and animation library using
