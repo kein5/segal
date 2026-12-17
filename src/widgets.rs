@@ -3141,6 +3141,23 @@ mod tests {
     }
 
     #[test]
+    fn empty_keycaps_leave_no_extra_gap() {
+        let b = Bench::new(
+            SegalTheme::default(),
+            Sample((), |ui, t, _| {
+                ui.column().gap(12.).children(|ui| {
+                    ui.button("Before");
+                    kbd(ui, t, &[]);
+                    ui.button("After");
+                });
+            }),
+        );
+        let before = rect_of(&b.node(Role::Button, "Before"));
+        let after = rect_of(&b.node(Role::Button, "After"));
+        assert_eq!(after.y - (before.y + before.h), 12.);
+    }
+
+    #[test]
     fn keycaps_fit_a_narrow_column_at_large_scale() {
         let theme = SegalTheme::default().with_ui_scaling(200);
         let b = Bench::new(
