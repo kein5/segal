@@ -45,7 +45,7 @@ input::placeholder { color:var(--neutral-200) }
 .stage { display:grid; place-items:center; background:var(--canvas); min-height:248px; padding:20px }
 .tile .stage { min-height:184px; border:0; border-radius:0 }
 .stage img { width:min(100%,300px); height:auto; display:block }
-.caption { padding:18px 22px 22px; border-top:1px solid var(--line); flex:1 }
+.caption { padding:18px 22px 22px; border-top:1px solid var(--line); flex:1; overflow-wrap:anywhere }
 .tile h2::after { content:"↗"; float:right; font-weight:400; color:var(--soft) }
 .tile p { font-size:14px }
 footer { border-top:1px solid var(--line); padding:24px 0 42px }
