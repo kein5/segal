@@ -354,6 +354,8 @@ mod tests {
 
     #[test]
     fn empty_results_wrap_and_clear_from_the_keyboard() {
+        use std::time::{Duration, Instant};
+
         const TITLE: &str = "検索条件に一致する会話はありません";
         const HINT: &str = "別のキーワードで検索するか、検索条件を解除してください。";
         const CLEAR: &str = "検索条件をすべて解除";
@@ -373,6 +375,8 @@ mod tests {
             let mut target = Offscreen::new(480., 800., 1.).unwrap();
             let mut ctx = Context::new(theme.to_cpui_theme());
             ctx.set_window_focused(true);
+            let start = Instant::now();
+            ctx.input.time = Some(start);
             for _ in 0..3 {
                 ctx.frame(&mut target, &mut app);
             }
@@ -384,6 +388,16 @@ mod tests {
                 assert!(b.x0 >= 0. && b.x1 <= 220., "{scale}% {text} {b:?}");
                 if role == Role::Button && scale == 200 {
                     assert_eq!(b.width(), b.height());
+                    assert!(!tree.nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
+                    ctx.input.pointer = Some(((b.x0 + b.width() / 2.) as f32, (b.y0 + b.height() / 2.) as f32));
+                    for ms in [16, 516] {
+                        ctx.input.time = Some(start + Duration::from_millis(ms));
+                        ctx.frame(&mut target, &mut app);
+                    }
+                    let nodes = ctx.accessibility().nodes;
+                    let (_, tip) = nodes.iter().find(|(_, n)| n.role() == Role::Tooltip).unwrap();
+                    let text = nodes.iter().filter(|(id, _)| tip.children().contains(id)).find_map(|(_, n)| n.value());
+                    assert_eq!(text, Some(CLEAR));
                 }
             }
             assert_eq!(app.1, "test");
