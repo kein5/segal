@@ -1,28 +1,57 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-horizontal-dark.png">
-    <img src="docs/brand/logo-horizontal-light.png" width="600" alt="SEGAL">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kein5/segal/main/docs/brand/logo-horizontal-dark.png">
+    <img src="https://raw.githubusercontent.com/kein5/segal/main/docs/brand/logo-horizontal-light.png" width="600" alt="SEGAL">
   </picture>
 </h1>
 
-<p align="center"><strong>ASTAROT's design system</strong></p>
+Segal is a design system for CPUI. It gives Rust applications a shared theme for controls, settings layouts and notifications. Settings rows stack when the window narrows.
 
-<p align="center">The Rust crate <a href="src/lib.rs"><code>segal-cpui</code></a> implements SEGAL for CPUI.</p>
+Version 0.1.0 supports dark mode only. Dark Studio is the default. Light mode is planned for a later release.
 
-<p align="center"><a href="#color-system">Color system</a> &nbsp;·&nbsp; <a href="#ten-rules-for-color">Color rules</a> &nbsp;·&nbsp; <a href="#structure-of-the-cpui-version">CPUI components</a> &nbsp;·&nbsp; <a href="#motion-presets">Motion presets</a> &nbsp;·&nbsp; <a href="#tests">Tests</a> &nbsp;·&nbsp; <a href="#license">License</a></p>
+## Getting started
 
-<p align="center">
-  <img src="https://img.shields.io/badge/CPUI-Rust-6644ad" alt="CPUI in Rust">
-  <img src="https://img.shields.io/badge/License-MIT-261633" alt="MIT License">
-</p>
+Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `Cargo.toml` as shown below. Segal uses CPUI types in its public API, so the versions must match.
 
-SEGAL defines the colors, typography and spacing that ASTAROT uses across the app. It also specifies how a button responds to a press and how settings rows stack on narrow screens.
+```toml
+[dependencies]
+cpui = "=0.4.0"
+segal-cpui = "=0.1.0"
+```
 
-Try the [interactive showcase](https://kein5.github.io/segal/) or open the [local catalog](showcase/index.html) for native previews, Rust examples, tokens and motion. [Build the showcase](docs/development.md#component-showcase).
+Replace `src/main.rs` with this example and run `cargo run`. Focus the checkbox and press Space to toggle it.
+
+```rust
+use cpui::{App, Options, Ui};
+use segal_cpui::{FontConfig, SegalTheme, checkbox};
+
+struct Settings {
+    theme: SegalTheme,
+    notifications: bool,
+}
+
+impl App for Settings {
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        checkbox(ui, &self.theme, "Show notifications", &mut self.notifications, false, false);
+    }
+}
+
+fn main() -> Result<(), cpui::Error> {
+    let theme = SegalTheme::dark_studio();
+    let options = Options::new("Settings")
+        .theme(theme.to_cpui_theme())
+        .fonts(FontConfig::default().to_cpui_font_set());
+    cpui::run(options, Settings { theme, notifications: true })
+}
+```
+
+The default font configuration uses system fonts and prefers Japanese glyphs. The crate ships no font files.
+
+We tested the library and built this example on x86-64 Linux with Rust 1.100.1. We also built the [component catalog](https://kein5.github.io/segal/) for `wasm32-unknown-unknown`. See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.
 
 ## Color system
 
-<p align="center"><img src="assets/dark-studio.svg" width="900" alt="Dark Studio palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark Lilac at Brand 500 and Dark Plum at Neutral 700."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/kein5/segal/main/assets/dark-studio.svg" width="900" alt="Dark Studio palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark Lilac at Brand 500 and Dark Plum at Neutral 700."></p>
 
 The white outlines mark the two colors that define **Dark Studio**, the default theme. Lilac (`#a47af5`) sets the hue of the Brand scale. Dark Plum (`#261633`) does the same for Neutral.
 
@@ -86,12 +115,12 @@ SEGAL uses CPUI's built-in buttons, input fields and switches. `SegalTheme::to_c
 
 | Source | What it controls |
 | --- | --- |
-| [Tokens](src/tokens.rs) and [themes](src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of six presets or supply a base and an accent color. |
-| [Fonts](src/fonts.rs) | Japanese glyphs and font priority, starting with the app's bundled Noto Sans JP or the user's chosen font. |
-| [Layout](src/components.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
-| [Widgets](src/widgets.rs) | Colors and dimensions for sidebars, dialogs, progress bars and notifications. |
-| [Window frame](src/title_bar.rs) | The title bar, borders and controls to minimize, maximize or close the window. |
-| [Motion](src/motion.rs) | Eight [motion presets](#motion-presets) and the curves they sample. |
+| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of six presets or supply a base and an accent color. |
+| [Fonts](https://github.com/kein5/segal/blob/main/src/fonts.rs) | System font fallback and optional fonts supplied by the application or selected by the user. |
+| [Layout](https://github.com/kein5/segal/blob/main/src/components.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
+| [Widgets](https://github.com/kein5/segal/blob/main/src/widgets.rs) | Colors and dimensions for sidebars, dialogs, progress bars and notifications. |
+| [Window frame](https://github.com/kein5/segal/blob/main/src/title_bar.rs) | The title bar, borders and controls to minimize, maximize or close the window. |
+| [Motion](https://github.com/kein5/segal/blob/main/src/motion.rs) | Eight [motion presets](#motion-presets) and the curves they sample. |
 
 ## Motion presets
 
@@ -141,13 +170,13 @@ Ease-in and ease-out are cubic. Ease-in-out uses smoothstep on each half of the 
 
 ## Tests
 
-Run the color, rendering and component behavior tests with the CPUI version pinned in [Cargo.toml](Cargo.toml).
+Run the color, rendering and component behavior tests with the CPUI version pinned in [Cargo.toml](https://github.com/kein5/segal/blob/main/Cargo.toml).
 
 ```sh
 cargo test --locked
 ```
 
-The [theme reference data](tests/data/theme_tokens.txt) preserves the output of
+The [theme reference data](https://github.com/kein5/segal/blob/main/tests/data/theme_tokens.txt) preserves the output of
 [ASTAROT's former TypeScript theme tests](https://github.com/kein5/astarot/blob/22f61071b6f9790d00f891a16d5ec6ce80686a7b/src-ui/logics/theme/themes.test.ts).
 Run `cargo test --locked theme_reference` to compare the Rust presets, tokens and custom colors
 with this snapshot. If a change affects the results, review the differences before updating the
@@ -159,4 +188,4 @@ reference data. Source references to `DESIGN.md` are relative to ASTAROT.
 
 ## License
 
-SEGAL is available under the [MIT License](LICENSE).
+Segal code uses the [MIT License](https://github.com/kein5/segal/blob/main/LICENSE). The web catalog embeds a subset of [Noto Sans CJK JP Regular 2.004](https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004) under the [SIL Open Font License 1.1](https://github.com/kein5/segal/blob/main/showcase/OFL.txt).
