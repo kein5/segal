@@ -337,6 +337,15 @@ mod tests {
     }
 
     #[test]
+    fn draw_attention_repeats_only_when_the_rounded_cycle_is_nonzero() {
+        let cases = [(0.000_09, 0, Playback::Once), (0.000_11, 1, Playback::Repeat)];
+        for (normal, ms, playback) in cases {
+            let spec = SegalMotion { normal, ..SegalMotion::default_motion() }.preset(DrawAttention);
+            assert_eq!((spec.duration_ms, spec.playback), (ms, playback), "normal = {normal}");
+        }
+    }
+
+    #[test]
     fn custom_tokens_set_the_pace() {
         let motion = SegalMotion { fast: 0.075, normal: 0.25, reduced: false };
         let theme = SegalTheme { motion, ..SegalTheme::default() };
