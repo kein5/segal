@@ -848,8 +848,9 @@ mod tests {
         stage.ctx.input.pointer = Some(middle(TitleBarButton::Close));
         stage.frames(2);
         assert_eq!(stage.app.state.tooltip(), None, "not before the pointer has rested");
+        stage.key(Key::Escape);
         stage.wait(120);
-        assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Close));
+        assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Close), "early Escape lets the tooltip appear");
         // Its line, below the bar and inside the window on the right. Row 44 is in the padding
         // above the words: straight sides, and no glyph of whatever font is installed.
         let row = |stage: &Stage, color: Color| (600..859).filter(|&x| stage.pixel(x, 44) == rgb(color)).count();
