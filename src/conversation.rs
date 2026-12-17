@@ -574,16 +574,24 @@ mod tests {
                 ctx.frame(&mut target, &mut app);
             }
             let tree = ctx.accessibility();
-            let inset = f64::from(theme.spacing.medium);
-            let bounds = |text, size: f32| {
+            let bounds = |text| {
                 let (_, node) = tree.nodes.iter().find(|(_, n)| n.value() == Some(text)).unwrap();
-                let b = node.bounds().unwrap();
+                node.bounds().unwrap()
+            };
+            let inset = f64::from(theme.spacing.medium);
+            let wrapped_bounds = |text, size: f32| {
+                let b = bounds(text);
                 assert!(b.x0 >= inset && b.x1 <= 220. - inset, "{scale}% {text} {b:?}");
                 assert!(b.height() > 2. * f64::from(size), "{scale}% {text} {b:?}");
                 b
             };
-            let source = bounds(SOURCE, theme.typography.body_large);
-            let translation = bounds(TRANSLATED, theme.typography.readout);
+            let speaker = bounds("Mika");
+            let time = bounds("12:34");
+            let source = wrapped_bounds(SOURCE, theme.typography.body_large);
+            let translation = wrapped_bounds(TRANSLATED, theme.typography.readout);
+            let same_row = speaker.y0 < time.y1 && time.y0 < speaker.y1;
+            assert!(speaker.y1 <= time.y0 || (same_row && speaker.x1 <= time.x0));
+            assert!(speaker.y1 <= source.y0 && time.y1 <= source.y0);
             assert!(source.y1 < translation.y0);
         }
     }
