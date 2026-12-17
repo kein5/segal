@@ -111,11 +111,13 @@ pub(crate) fn from_oklch(color: Oklch) -> Rgb {
         .map(|channel| (from_linear(channel.clamp(0.0, 1.0)).clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
-/// The sRGB color of a derived color. 8-bit rounding can turn a dark, nearly grey color a few
-/// degrees off its hue, or make a vivid one a little more vivid than asked. Of the rounded color
-/// and its neighbours (one step on each channel), those as light as asked (to within .003) and no
-/// more vivid than asked (to within .001) are kept, and the one with the hue closest to the asked
-/// one is taken.
+/// Converts a derived color to 8-bit sRGB while limiting hue shifts from rounding.
+///
+/// Considers the rounded color and its neighbours within one step per channel. Candidates
+/// must stay within 0.003 of the rounded color’s OKLCH lightness. Their chroma may exceed
+/// the requested chroma by at most 0.001 and the rounded color’s chroma by at most 0.003.
+/// The closest hue wins, with chroma below 0.005 treated as a hue match. If no candidate
+/// qualifies, returns the rounded color.
 pub(crate) fn from_oklch_keeping_hue(color: Oklch) -> Rgb {
     let rounded = from_oklch(color);
     let got = to_oklch(rounded);
