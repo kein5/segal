@@ -644,6 +644,15 @@ mod tests {
     }
 
     #[test]
+    fn tint_over_an_opaque_ground_blends_rgb_and_stays_opaque() {
+        let ground = Color::hex(0x0000ff);
+        let red = Color::hex(0xff0000);
+        assert_eq!(tint_over(red.alpha(0.0), ground), ground);
+        assert_eq!(tint_over(red.alpha(0.25), ground), Color { r: 0.25, g: 0.0, b: 0.75, a: 1.0 });
+        assert_eq!(tint_over(red.alpha(1.0), ground), red);
+    }
+
+    #[test]
     fn cpui_theme_projection_preserves_brand_colors_and_scaling() {
         let segal = SegalTheme::dark_studio().with_ui_scaling(125).with_reduced_motion(true);
         let cpui = segal.to_cpui_theme();
