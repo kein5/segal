@@ -3425,6 +3425,25 @@ mod tests {
     }
 
     #[test]
+    fn table_row_height_follows_ui_scaling() {
+        for (percent, expected) in [(100, 38.), (150, 57.), (200, 76.)] {
+            let theme = SegalTheme::default().with_ui_scaling(percent);
+            let b = Bench::new(
+                theme,
+                Sample(theme, |ui, _, theme| {
+                    let columns = [cpui::TableColumn::new("Service")];
+                    table(ui, theme, &columns, 1, &mut None, |row, _| {
+                        row.text("Audio");
+                    });
+                }),
+            );
+            let tree = b.ctx.accessibility();
+            let (_, row) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Row).unwrap();
+            assert_eq!(rect_of(row).h, expected, "{percent}%");
+        }
+    }
+
+    #[test]
     fn table_exposes_headings_and_tracks_keyboard_selection() {
         let mut b = Bench::new(
             SegalTheme::default(),
