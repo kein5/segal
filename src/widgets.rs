@@ -3538,5 +3538,12 @@ mod tests {
         let mut rows = tree.nodes.iter().filter(|(_, n)| n.role() == Role::Row);
         assert_eq!(rows.next().unwrap().1.is_selected(), Some(false));
         assert!(rows.next().is_none());
+
+        b.key(Key::Down);
+        assert_eq!(b.app.0.1, Some(0));
+        b.app.0.0 = 0;
+        b.frames(2);
+        assert_eq!(b.app.0.1, None);
+        assert!(!b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Row));
     }
 }
