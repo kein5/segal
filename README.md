@@ -141,7 +141,7 @@ Ease-in and ease-out are cubic. Ease-in-out uses smoothstep on each half of the 
 
 ## Tests
 
-Run the color, rendering and component behavior tests with CPUI pinned to 0.2.0.
+Run the color, rendering and component behavior tests with the CPUI version pinned in [Cargo.toml](Cargo.toml).
 
 ```sh
 cargo test --locked
