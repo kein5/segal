@@ -21,11 +21,12 @@ The eight modules define 116 public items. The [crate root](../src/lib.rs)
 re-exports 115. Count `ReadoutTone` once under `tokens` even though
 `components` also re-exports it.
 
-**Decision before publication.** Should `fonts::BUNDLED_FONT_CANDIDATES`
-remain public? It is the only definition without a crate-root re-export.
-Callers can already import the ordered filename list through `segal_cpui::fonts`.
-Making it private would break that import. Keeping it public lets callers
-depend on the same search order as `FontStrategy::discover_bundled_in`.
+**Decided in judgment set 395.** `fonts::BUNDLED_FONT_CANDIDATES` is part
+of the public contract, and it lives only under `fonts::`. It stays the
+only definition without a crate-root re-export: the root does not gain one,
+and it does not become private before 0.1.0. Callers import the ordered
+filename list through `segal_cpui::fonts` and can depend on the same search
+order as `FontStrategy::discover_bundled_in`.
 
 ## Compatibility with applications
 
