@@ -1,11 +1,20 @@
 [package]
 name = "segal-cpui"
-version = "0.0.0"
-description = "Segal design system redesigned for CPUI: Dark Studio tokens, font strategy, and layout primitives"
+version = "0.1.0"
+description = "A design system for CPUI with dark themes, responsive settings layouts and widgets"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/kein5/segal"
-publish = false
+readme = "README.md"
+keywords = ["cpui", "gui", "design-system", "widgets", "theme"]
+categories = ["gui"]
+include = [
+    "/src/*.rs",
+    "/tests/data/theme_tokens.txt",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+]
 
 [lib]
 name = "segal_cpui"

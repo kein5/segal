@@ -1,22 +1,24 @@
-//! Segal design system redesigned for CPUI.
+//! Segal is a design system for CPUI 0.4.0. It supports dark mode only.
 //!
-//! This crate maps ASTAROT's Dark Studio visual language (`DESIGN.md`) onto CPUI's
-//! immediate-mode primitives using a two-layer design:
+//! Apply the same theme to CPUI controls and Segal widgets.
 //!
-//! 1. [`SegalTheme`] holds ASTAROT's full palette, typography scale, spacing, radii, and
-//!    motion tokens and projects the core semantic subset onto [`cpui::Theme`] via
-//!    [`SegalTheme::to_cpui_theme`] so built-in CPUI widgets stay visually aligned.
-//! 2. [`fonts`] configures explicit Japanese-first font stacks for [`cpui::Options::fonts`],
-//!    led by the app's own font, while keeping the font source strategy swappable (OS fonts,
-//!    bundled font bytes, or custom file path).
-//! 3. [`components`] provides Segal-specific layout primitives built on CPUI containers
-//!    (setting groups, responsive setting rows that stack below 700 logical px, and status
-//!    readouts), while deferring complex interactive/IME/AccessKit widgets to CPUI's built-ins.
-//! 4. [`title_bar`] draws the title bar and border of a window without the system's decorations.
-//! 5. [`themes`] derives each preset or custom palette from a base color and an accent color.
-//! 6. [`widgets`] gives CPUI's tabs, sidebar, combobox, dialogs, toasts and progress bar Segal's
-//!    colors and sizes, each through a theme scoped to that widget.
-//! 7. [`motion`] resolves named presets and samples their curves. Screens drive each frame.
+//! ```
+//! use segal_cpui::{FontConfig, SegalTheme};
+//!
+//! let theme = SegalTheme::dark_studio();
+//! let options = cpui::Options::new("Settings")
+//!     .theme(theme.to_cpui_theme())
+//!     .fonts(FontConfig::default().to_cpui_font_set());
+//! ```
+//!
+//! [`SegalTheme`] defines colors, typography, spacing, radii and motion.
+//! [`themes`] provides six presets and derives palettes from custom colors.
+//! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
+//!
+//! Use [`components`] for responsive settings rows and status displays,
+//! [`widgets`] for themed controls and [`conversation`] for message views.
+//! [`title_bar`] draws window frames and controls for undecorated windows.
+//! [`motion`] samples animation curves as the application advances each frame.
 
 mod color;
 pub mod components;
