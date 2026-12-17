@@ -575,13 +575,23 @@ pub enum ToastTone {
     Failed,
 }
 
+cpui::actions! {
+    enum ToastAction {
+        Dismiss = "segal.dismiss-toast",
+    }
+}
+
 /// A notice shown for a few seconds where [`place_toasts`] put the notices. Its words are its
 /// name for assistive technology, which announces it as a status.
 ///
 /// Returns CPUI's toast to set up further (a second line, an action, a key, how long it stays);
-/// it is shown when dropped. Call once per event.
+/// it is shown when dropped. Call once per event. The default action is the locale's OK
+/// button. A custom action replaces it and keeps the four-second timeout unless overridden.
 pub fn toast<'u, 'a>(ui: &'u mut Ui<'a>, tone: ToastTone, text: impl Display) -> Toast<'u, 'a> {
-    let toast = ui.toast(text);
+    // CPUI 0.4 skips the transparent corner button on Tab until the pointer enters.
+    // An action closes its toast on Enter or Escape and can be replaced by the caller.
+    let ok = ui.locale().ok;
+    let toast = ui.toast(text).action(ok, ToastAction::Dismiss).duration(std::time::Duration::from_secs(4));
     match tone {
         ToastTone::Info => toast.icon(IconName::Info),
         ToastTone::Success => toast.primary().icon(IconName::Success),
@@ -710,14 +720,13 @@ pub struct SwitchOptions<'a> {
 
 /// CPUI's switch on a target that grows with the UI scaling (impeccable critique P2 #13).
 ///
-/// CPUI draws the track 36 × 20 px at any scaling, and only the track and its words take the
-/// pointer, so at 200% the switch is a quarter of the target it would be if it scaled with the
-/// rest of the screen. The switch here stands in a box at least as large as the track would be
-/// at the theme's scaling, at its start or, [at a row's end](SwitchOptions::at_row_end), at its
-/// end, and a press anywhere in the box toggles `on` as one on the switch does, also one pressed
-/// on the track and let go beside it or the other way; the keyboard focus moves to the switch
-/// without a ring, as a press on it gives. The track keeps CPUI's look,
-/// size and place, and at 100% or less the box is no larger than the switch.
+/// CPUI's minimum width centers an unlabeled track. A row keeps the 36 × 20 px track
+/// at the start or [end](SwitchOptions::at_row_end) while the target grows with the
+/// theme's scaling. At 100% or less the target is no larger than the switch.
+///
+/// A click anywhere in the target toggles `on` once and focuses the switch without a
+/// ring. The mouse can cross the track's edge within the target. CPUI accepts a touch
+/// only if it starts and ends on the same widget.
 ///
 /// Returns the switch's response; `changed()` says whether `on` was toggled this frame, by the
 /// switch or by its target.
@@ -744,35 +753,22 @@ pub fn scaled_switch(
         });
     // A press on the switch itself is the switch's; one beside it in the box is the box's. CPUI
     // clicks a widget only when the press and its release are both on it, so a press across the
-    // track's edge is neither's: it is the box's when it is let go in the box. A touch lets go
-    // where it pressed, and hovers nothing.
+    // track's edge is neither's. Count a mouse release inside the box. Touch has no
+    // hover and CPUI requires the same press and release target.
     let let_go = target.released() || response.released();
     let across = let_go && !response.clicked() && (target.hovered() || response.hovered());
-    // CPUI takes the keyboard from every widget at the end of a pass with a press that no widget
-    // claims, and the box claims none: after a press and its release in one frame, as a tap
-    // gives, the switch would be left without the keyboard. It asks again in the next pass,
-    // which has no press, unless a new press, key or typed text decides where the keyboard goes
-    // (CPUI counts only the editing keys in `keys`, every key press in `shortcuts`, and the typed
-    // text in `text`). It asks even when its caller has turned it off to save the change: CPUI
-    // leaves the keyboard on a widget that is turned off, as after a press on the switch itself,
-    // so the switch has it again once it is on, unless Tab, a press or assistive technology has
-    // moved it in the meantime. In an open modal dialog CPUI drops a request for a widget that
-    // is off, and the switch is left without the keyboard there.
-    let again = ("segal.scaled_switch.focus_again", response.id());
-    let input = ui.input();
-    let interrupted = input.pressed || !input.keys.is_empty() || !input.shortcuts.is_empty() || !input.text.is_empty();
-    let focus_again = ui.local_mut(again, || false, std::mem::take) && !interrupted;
-    let toggled = (target.clicked() || across) && !options.disabled;
-    if toggled {
+    // CPUI clears focus after an unclaimed press and ignores requests for disabled
+    // widgets. For a tap in the padding, take focus and report the change together
+    // in this frame's second pass, before the caller disables the switch to save.
+    let clicked = target.clicked() || across;
+    let frame = ui.elapsed();
+    let tap = (clicked && ui.input().pressed).then_some(frame);
+    let pending = ui.local_mut(("segal.scaled_switch.tap", response.id()), || None, |old| std::mem::replace(old, tap));
+    if !options.disabled && (pending == Some(frame) || (clicked && !ui.input().pressed)) {
         *on = !*on;
         response.mark_changed();
-        ui.request_repaint();
-    }
-    if toggled || focus_again {
         ui.focus(&response);
-    }
-    if toggled && ui.input().pressed {
-        ui.local_mut(again, || false, |pending| *pending = true);
+        ui.request_repaint();
     }
     response
 }
@@ -2033,6 +2029,7 @@ mod tests {
         assert_eq!(stage.focused().map(|(role, _)| role), Some(Role::Button));
         let (_, close) = stage.focused().expect("the notice's close button");
         assert!(![OPEN, REMOVE, NOTIFY].contains(&close.as_str()), "{close}");
+        assert_eq!(close, cpui::Locale::en().ok);
         stage.key(Key::Escape);
         stage.frames(2);
         assert!(stage.first(Role::Status).is_none(), "Escape closes the notice that has the keyboard");
@@ -2847,6 +2844,20 @@ mod tests {
         let tree = bench.ctx.accessibility();
         let focused = tree.nodes.iter().find(|(id, _)| *id == tree.focus).map(|(_, n)| (n.role(), n.label()));
         assert_eq!(focused, Some((Role::Button, Some(CLOSE))));
+    }
+
+    #[test]
+    fn consecutive_touches_in_the_padding_each_toggle_once_in_the_same_frame() {
+        let mut bench = switch_bench(200, false);
+        let own = rect_of(&bench.node(Role::Switch, AUTO));
+        bench.ctx.input.pointer = Some((own.x + 71.0, own.y + own.h / 2.0));
+        for changed in 1..=2 {
+            bench.ctx.input.touch = true;
+            bench.ctx.input.pressed = true;
+            bench.ctx.input.released = true;
+            bench.frames(1);
+            assert_eq!((bench.app.on, bench.app.changed), (changed == 1, changed));
+        }
     }
 
     #[test]
