@@ -74,6 +74,9 @@ dd { text-align:right; margin:0 }
 .motion .bar { margin:0; flex-wrap:wrap; overflow-wrap:anywhere }
 .motion .stage { min-height:136px; margin-top:18px }
 .mark { width:44px; height:44px; border-radius:12px; background:var(--primary) }
+@media(forced-colors:active) {
+  .mark { background:CanvasText }
+}
 input[type=checkbox] { accent-color:var(--primary); width:18px; height:18px }
 [hidden] { display:none }
 @media(650px < width <= 960px) {
