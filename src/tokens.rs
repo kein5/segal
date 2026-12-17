@@ -674,7 +674,7 @@ mod tests {
         let normal = at(100);
         // A button and a field are 40 px high, and the compact ones beside a field 32 px.
         assert_eq!((normal.control_height_sm, normal.control_height, normal.control_height_lg), (32.0, 40.0, 40.0));
-        assert_eq!(normal.row_height, 32.0);
+        assert_eq!((at(40).row_height, normal.row_height, at(200).row_height), (24.0, 32.0, 64.0));
         // Controls, popovers and toasts take the control radius.
         assert_eq!((normal.radius_sm, normal.radius, normal.radius_lg), (4.0, 8.0, 8.0));
         assert_eq!((at(200).control_height_sm, at(200).control_height), (64.0, 80.0));
