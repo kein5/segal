@@ -608,6 +608,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn contrast_against_black_matches_known_ratios_in_either_order() {
+        let black = Color::hex(0x000000);
+        let cases = [(0x000000, 1.0), (0xffffff, 21.0), (0xff0000, 5.252), (0x00ff00, 15.304), (0x0000ff, 2.444)];
+        for (hex, expected) in cases {
+            let color = Color::hex(hex);
+            let ratio = contrast_ratio(black, color);
+            assert!((ratio - expected).abs() < 1e-5, "#{hex:06x}: {ratio}");
+            assert_eq!(ratio, contrast_ratio(color, black));
+        }
+    }
+
+    #[test]
     fn dark_studio_palette_meets_design_md_contrast_targets() {
         let p = SegalPalette::dark_studio();
         // Text tiers >= 4.5:1 against canvas, surface, and rail.
