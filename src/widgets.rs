@@ -3206,20 +3206,23 @@ mod tests {
                 ui.column().w(260).children(|ui| {
                     textarea(ui, t, "Notes", v, 3, EditMode::ReadOnly);
                     textarea(ui, t, "Locked", v, 1, EditMode::Disabled);
+                    input(ui, t, "Name", v, EditMode::ReadOnly);
                 });
             }),
         );
         let role = Role::MultilineTextInput;
         assert!(rect_of(&b.node(role, "Notes")).h > rect_of(&b.node(role, "Locked")).h);
         assert!(b.node(role, "Locked").is_disabled());
-        b.click(role, "Notes");
-        b.key(Key::SelectAll);
-        b.ctx.input.keys.push(Key::Copy);
-        let output = b.ctx.frame(&mut b.target, &mut b.app);
-        assert_eq!(output.clipboard.as_deref(), Some("Hello"));
-        b.ctx.input.text.push('x');
-        b.frames(2);
-        assert_eq!(b.app.0, "Hello");
+        for (role, label) in [(role, "Notes"), (Role::TextInput, "Name")] {
+            b.click(role, label);
+            b.key(Key::SelectAll);
+            b.ctx.input.keys.push(Key::Copy);
+            let output = b.ctx.frame(&mut b.target, &mut b.app);
+            assert_eq!(output.clipboard.as_deref(), Some("Hello"), "{label}");
+            b.ctx.input.text.push('x');
+            b.frames(2);
+            assert_eq!(b.app.0, "Hello", "{label}");
+        }
     }
 
     #[test]
