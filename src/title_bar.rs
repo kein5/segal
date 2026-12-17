@@ -931,8 +931,13 @@ mod tests {
         let mut stage = Stage::new(860.0, 640.0);
         stage.key(Key::Tab);
         assert_eq!(stage.app.state.tooltip(), None, "the content has none");
+        stage.app.native_pointer = Some(TitleBarPointer { hovered: Some(TitleBarButton::Close), pressed: None });
+        stage.frames(2);
+        stage.wait(150);
+        assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Close));
         stage.key(Key::Tab);
         assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Minimize));
+        stage.app.native_pointer = None;
         stage.key(Key::Tab);
         assert_eq!(stage.app.state.tooltip(), Some(TitleBarButton::Maximize));
         stage.key(Key::Escape);
