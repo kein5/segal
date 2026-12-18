@@ -45,10 +45,12 @@ adjacent colors after compositing. These are gates for the prototype.
 **Adding a preset needs no saved-data migration.** Store a stable string
 such as `dark_plum`, never an enum position. Older readers display an
 unknown ID as `dark_plum` and retain the original ID. They never write
-the fallback back on load, close, system theme change or unrelated save.
+the fallback to storage on load, close, system theme change or unrelated save.
 
 Save one of two shapes. These examples illustrate the payload. The host
-owns the field names and serialization.
+owns the field names and serialization. Prototype feedback and the Winc
+UX analysis can refine the encoding and connection prompts while keeping
+the two theme choices and the keyboard sequence below intact.
 
 - Preset — `{"preset":"midnight","mode":"dark"}`. Mode applies only here.
 - Custom — `{"custom":{"base":"#112233","accent":"#abcdef"}}`. Both colors
@@ -68,6 +70,7 @@ enum ThemeChoice {
     Preset { id: PresetId, mode: Mode },
     Custom(ThemeColors),
 }
+#[non_exhaustive]
 enum PresetId { DarkPlum, Midnight, Lagoon, Forest, Rose, Graphite }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
@@ -87,16 +90,24 @@ impl SegalTheme {
 }
 ```
 
-PresetId and Mode are closed, Copy, Eq, Debug and Hash. Initially
+PresetId and Mode implement Copy, Eq, Debug and Hash. Initially
 `ALL` maps in order to `dark_plum`, `midnight`, `lagoon`, `forest`, `rose`,
 `graphite` from [the preset table](../src/themes.rs). Modes map to `dark`
 and `light`. Match exact strings only. Localize display names in the host.
 
-**Rust compatibility is separate.** A slice keeps the count out of the
-type. Adding a variant to the closed PresetId above can still break an
-exhaustive match. The [public API policy](generic-design-system.md#release-and-first-use)
-counts those matches, so such an addition requires a breaking release
-(a new minor before 1.0, a new major after). The save format stays stable.
+**Rust compatibility is separate.** The [current lookup](../src/themes.rs)
+compares string IDs and returns the default colors for an unknown ID.
+Only the host can preserve the original string. The public `PRESETS` array
+has length six in its type. Keep that legacy array and its [fixture](../tests/data/theme_tokens.txt)
+unchanged during migration. Add new presets to the slice-backed catalog
+behind `PresetId::ALL` and test their IDs and colors separately.
+
+Mark `PresetId` as `#[non_exhaustive]` from its first release. Downstream
+matches must include a fallback arm, so adding a variant keeps those
+matches valid. Check downstream builds against the
+[public API policy](generic-design-system.md#release-and-first-use).
+Changing the legacy array length or breaking exhaustive matches requires
+a new minor before 1.0 or a new major afterward.
 
 Custom always uses the existing two-color derivation directly. Dark presets
 always succeed and DarkPlum in Dark preserves `default() == dark_studio()`.
@@ -457,9 +468,13 @@ and keep drag tracking direct. Feedback survives without animation.
 
 ### Decision 4 (408 Q3). Keyboard connections ship in the first graph release
 
-Users can choose both ports, request a connection and cancel using only
-the keyboard from the first release. The key sequence below is a prototype
-target. Shipping this capability does not depend on an upstream change.
+The first release alternates **Enter → Space → Enter**. Enter focuses the
+first port on the card, Space sets the source and Enter requests the
+connection. Use arrows to choose either port and Escape to cancel.
+CPUI 0.4.0 exposes no repeat flag in `Input::keys`, so the editor cannot
+distinguish auto-repeat from another press there. Alternating keys keeps a
+held key from advancing the next step. Shipping this sequence does not
+depend on an upstream change.
 
 Tab and Shift+Tab enter and leave the canvas as one stop. Give the toolbar
 and list ordinary named controls. Expose current item, selection, operation
@@ -488,10 +503,9 @@ to the card. At idle it clears selection, then passes to the host. Tab away,
 lost window focus or lost capture cancels a preview. Ignore late releases.
 After dispatch, Escape cannot undo a host commit. Treat a click and its
 release as one activation, suppress repeats and coalesce a double activation
-on the same target into one edit. Allow repeated navigation. Alternate Enter and Space
-for connection steps because CPUI 0.4.0 exposes pressed editing keys
-without a per-key repeat flag in Input::keys. Test held Enter
-across state changes and a fast second Delete after a successful reply.
+on the same target into one edit. Allow repeated navigation. Test held
+Enter and Space across state changes and a fast second Delete after a
+successful reply.
 
 ### Prototype gates before production
 
