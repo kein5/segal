@@ -1,10 +1,11 @@
 # Presets, application policy and node graphs
 
-Design proposal for [stage 2](generic-design-system.md) and the graph work
-in [decision set 406](https://github.com/kein5/segal/pull/231). Examples
-sketch proposed Rust APIs. The 0.1 candidate stays unchanged. “0.2” means
-the generalization milestone here. If a breaking CPUI update takes a minor
-release, move the work with its acceptance tests. Prototype graph components
+Design for [stage 2](generic-design-system.md) and the graph work
+in [decision set 406](https://github.com/kein5/segal/pull/231). The four
+numbered decisions below update that plan. Rust signatures, interaction
+budgets and test procedures are design sketches. The 0.1 candidate stays
+unchanged. “0.2” means the generalization milestone here. If a breaking
+CPUI update takes a minor release, move the work with its acceptance tests. Prototype graph components
 privately before exporting them.
 
 ## People and acceptance targets
@@ -39,19 +40,40 @@ adjacent colors after compositing. These are gates for the prototype.
 
 ## Part 1. A host can choose a theme without adopting a settings format
 
-### Stable names and independent modes
+### Decision 1 (408 Q1). Presets can grow and custom colors stand alone
 
-Add the following in `themes`, re-export the types at the root and implement
-the constructor on the existing `SegalTheme`. Keep the choice in host state
-so existing theme literals still work.
+**Adding a preset needs no saved-data migration.** Store a stable string
+such as `dark_plum`, never an enum position. Older readers display an
+unknown ID as `dark_plum` and retain the original ID. They never write
+the fallback back on load, close, system theme change or unrelated save.
+
+Save one of two shapes. These examples illustrate the payload. The host
+owns the field names and serialization.
+
+- Preset — `{"preset":"midnight","mode":"dark"}`. Mode applies only here.
+- Custom — `{"custom":{"base":"#112233","accent":"#abcdef"}}`. Both colors
+  define the theme. The custom branch has no mode or preset ID.
+
+The initial six presets in two modes give twelve preset combinations.
+Custom colors are supported independently. The color editor comes later.
+This replaces the preset-only policy in the [earlier plan](generic-design-system.md).
+
+### Rust API sketch
+
+Keep the choice in host state so existing theme literals still work.
+Define the new types in `themes` and re-export them at the root.
 
 ```rust
+enum ThemeChoice {
+    Preset { id: PresetId, mode: Mode },
+    Custom(ThemeColors),
+}
 enum PresetId { DarkPlum, Midnight, Lagoon, Forest, Rose, Graphite }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
 
 impl PresetId {
-    const ALL: [Self; 6];
+    const ALL: &'static [Self];
     const fn as_str(self) -> &'static str;
     fn parse(id: &str) -> Option<Self>;
 }
@@ -61,70 +83,107 @@ impl Mode {
     const fn is_supported(self) -> bool;
 }
 impl SegalTheme {
-    fn new(id: PresetId, mode: Mode) -> Result<Self, UnsupportedMode>;
+    fn new(choice: ThemeChoice) -> Result<Self, UnsupportedMode>;
 }
 ```
 
-Both enums are closed, Copy, Eq, Debug and Hash. In declaration order,
-`ALL` maps exactly to `dark_plum`, `midnight`, `lagoon`, `forest`, `rose`,
+PresetId and Mode are closed, Copy, Eq, Debug and Hash. Initially
+`ALL` maps in order to `dark_plum`, `midnight`, `lagoon`, `forest`, `rose`,
 `graphite` from [the preset table](../src/themes.rs). Modes map to `dark`
-and `light`. Match exact strings only. Localize display names outside the
-crate. Never persist enum positions or derive mode from a name.
+and `light`. Match exact strings only. Localize display names in the host.
 
-Dark always succeeds. Keep `default() == dark_studio()` in output and use
-that path for DarkPlum in Dark. Until all six light palettes pass together,
-hide Light and return `Err(UnsupportedMode(Mode::Light))` for explicit Light
-requests. Provide a `mode()` getter on the error. Choose mode before the
-dark default shortcut. Enabling Light changes support and palette resolution
-only. Check the full six-by-two matrix including CPUI's dark classification.
+**Rust compatibility is separate.** A slice keeps the count out of the
+type. Adding a variant to the closed PresetId above can still break an
+exhaustive match. The [public API policy](generic-design-system.md#release-and-first-use)
+counts those matches, so such an addition requires a breaking release
+(a new minor before 1.0, a new major after). The save format stays stable.
+
+Custom always uses the existing two-color derivation directly. Dark presets
+always succeed and DarkPlum in Dark preserves `default() == dark_studio()`.
+For preset requests the sketch keeps `UnsupportedMode` with a `mode()`
+getter. Hide Light and return `Err(UnsupportedMode(Mode::Light))` on explicit
+Light requests until all launch presets pass together. Test both modes of
+each preset including CPUI's dark classification as the catalog grows.
 
 ### Read and write are separate operations
 
-The host retains the original record, including absent and unknown fields.
-Derive a display choice on read. Never serialize that choice back on load,
-close, a system theme change or an unrelated settings save.
+Keep the original record separately from the display choice, including
+unknown and absent fields. Decode the old `custom` marker as the custom
+branch before preset lookup. Ignore stray legacy fields on the other branch.
 
 | Input | Display | Write policy |
 | --- | --- | --- |
-| Missing mode | Dark | Leave absent until a mode edit. |
-| Known ID, even with malformed custom strings | Named preset in the resolved mode | Ignore both strings and preserve them. |
-| Missing or unknown ID | `dark_plum` in the resolved mode | Preserve the original ID or absence. |
-| Legacy `custom`, valid or malformed colors | Dark Studio with a host notice | Keep ID and both values until an explicit preset choice. |
-| Unknown or unavailable mode | Dark with a host notice | Retain the requested mode for a future reader. |
+| Custom pair, including a valid old `custom` record | Derive from the supplied base and accent | Retain the pair. System preferences and mode edits have no effect. |
+| Custom field missing or malformed | Dark Studio fallback with a host notice | Preserve the damaged record for recovery. |
+| Known preset ID, even with malformed legacy color strings | Named preset in the resolved mode | Preserve unused fields. |
+| Missing or unknown preset ID | `dark_plum` in the resolved mode | Preserve ID or absence even on a mode edit. |
+| Preset without mode | Dark | Leave absent until a mode edit. |
+| Unknown or unavailable preset mode | Dark with a host notice | Retain the requested mode until explicitly changed. |
 
-Resolve mode first, then ID, with the legacy custom row overriding display.
-A mode edit writes only mode. For custom, explain that a named preset must
-be chosen first and disable mode editing. An explicit preset action writes
-the chosen ID even if it equals the fallback. Only then may the host retire
-custom fields. Preserve independent mode and unrelated keys. On write
-failure retain the original record and show a retry action. Test round trips
-with unknown fields, a mode-only edit and a failed save followed by reload.
+Patch only the chosen field on a preset mode edit. Hide the mode control
+for custom and ignore stale mode events. Only an explicit choice of a
+replacement theme changes the active branch. Write the chosen preset ID
+even if it equals the fallback. For a custom write, serialize both
+`base_hex()` and `accent_hex()` together. Keep unrelated keys. If a write
+fails retain the previous record and offer retry.
 
 ```rust
 // Before
 let theme = SegalTheme::for_setting(id, base, accent);
 
-// After, in the host. Keep the original record separately.
-let preset = PresetId::parse(id).unwrap_or(PresetId::DarkPlum);
-let requested = raw_mode.and_then(Mode::parse).unwrap_or(Mode::Dark);
-let mode = if id == "custom" || !requested.is_supported() { Mode::Dark } else { requested };
-let theme = SegalTheme::new(preset, mode)?
+// After. A borrowed host view of either format, separate from the raw record.
+enum Saved<'a> {
+    Preset { id: &'a str, mode: Option<&'a str> },
+    Custom { base: &'a str, accent: &'a str },
+}
+let choice = match saved {
+    Saved::Custom { base, accent } => match ThemeColors::from_hex(base, accent) {
+        Some(pair) => ThemeChoice::Custom(pair),
+        None => {
+            notice("Incomplete or invalid colors");
+            ThemeChoice::Preset { id: PresetId::DarkPlum, mode: Mode::Dark }
+        }
+    },
+    Saved::Preset { id, mode } => {
+        let id = PresetId::parse(id).unwrap_or(PresetId::DarkPlum);
+        let mode = match mode {
+            None => Mode::Dark,
+            Some(value) => match Mode::parse(value) {
+                Some(m) if m.is_supported() => m,
+                _ => {
+                    notice("Unavailable preset mode");
+                    Mode::Dark
+                }
+            }
+        };
+        ThemeChoice::Preset { id, mode }
+    }
+};
+let theme = SegalTheme::new(choice)?
     .with_ui_scaling(percent).with_reduced_motion(reduced);
 let cpui_theme = theme.to_cpui_theme();
 ```
 
-Resolve system preference in the host. Install both themes in one frame
-without recreating the application, resetting focus, changing graph state
-or clearing the catalog's current example. Keep the old parser's validation
-order intact for callers still using it.
+New records dispatch directly by shape. The legacy adapter maps
+`id == "custom"` to `Saved::Custom { base, accent }` and other IDs to
+`Saved::Preset { id, mode: raw_mode }`. Use empty strings for missing IDs
+or color fields in this view only. Resolve system preference
+for presets in the host. Install both
+Segal and CPUI themes in one frame without recreating the application,
+resetting focus, changing graph state or clearing the catalog's current
+example. Keep the old parser's validation order for callers still using it.
 
-### Categories and conversation
+### Decision 2 (408 Q2). Preserve the four category colors
 
 Add `SegalPalette::category(&self, index: usize) -> Option<cpui::Color>`.
 Read indices 0 through 3 directly from `speaker_a` through `speaker_d` in
 order, returning None otherwise. No duplicate mutable palette. The host
 assigns stable indices and always shows names. For example, replace
 `p.speaker_b` with `p.category(1).unwrap_or(p.text)`.
+
+Deprecate all four speaker fields at generalization. Keep their exact colors.
+
+### Conversation API sketch
 
 Add `conversation::bubble(ui: &mut Ui<'_>, theme: &SegalTheme, item: Bubble<'_>)`
 returning unit. Re-export the function and these types at the root.
@@ -163,15 +222,18 @@ one release and after both consumers have moved.
 
 | Deprecate | Replacement |
 | --- | --- |
-| `ThemeColors` (including DEFAULT, from_rgb, from_hex, for_setting, base, accent, base_hex, accent_hex), `ThemePreset`, `PRESETS`, `CUSTOM_PRESET`, `DEFAULT_PRESET` | Iterate `PresetId::ALL`, use parse/as_str and DarkPlum. Keep legacy RGB parsing in private fixture tests and data migration in the host. |
-| `SegalPalette::from_colors`, `SegalTheme::from_colors`, `SegalTheme::for_setting` | Use `SegalTheme::new` and read its palette. |
+| `ThemePreset`, `PRESETS`, `DEFAULT_PRESET` | Iterate `PresetId::ALL`, use parse/as_str and DarkPlum. |
+| `CUSTOM_PRESET`, `ThemeColors::for_setting`, `SegalTheme::for_setting` | Decode legacy records in the host as above. Store the custom pair directly in new records. |
+| `SegalPalette::from_colors`, `SegalTheme::from_colors` | Use `SegalTheme::new(ThemeChoice::Custom(pair))?` and read its palette. |
 | `SegalPalette::speaker_a` through `speaker_d` | Use category as above. |
 | `message_bubble` | Forward to bubble as above. |
 | `chosen_family`, `FontConfig::from_saved_family` | Host interprets empty/default sentinels, then calls `FontConfig::from_user_family`. |
 | `FontStrategy::discover_bundled_in`, `fonts::BUNDLED_FONT_CANDIDATES` | Host supplies the ordered paths or embedded bytes. Preserve old search order and module-only constant during migration. |
 
-Keep `SegalScale::new` for standalone ten-step scales. It does not choose a
-theme. Before removal add read accessors for remaining palette fields, then
+Keep `ThemeColors` as the custom payload, including DEFAULT, from_rgb,
+from_hex, base, accent, base_hex and accent_hex. Only its settings parser
+is deprecated. Keep `SegalScale::new` for standalone ten-step scales.
+Before removal add read accessors for remaining palette fields, then
 make storage private in the breaking cleanup. Audit literals, re-exports,
 pattern matches and downstream builds with deprecation warnings denied.
 
@@ -209,8 +271,33 @@ in the new paths.
    Test a temporary ASTAROT dependency override separately, including
    unchanged old calls and saved records. Keep the source switch separate
    from screen migrations.
+4. Round-trip a valid custom pair in both formats. Compare the palette
+   with the original two-color result. Assert no mode field on new custom
+   writes and no change on system or mode events. Check damaged and missing
+   colors retain their raw values and trigger a notice. For a future ID,
+   verify fallback, change only mode, reload and recover the exact ID in a
+   newer reader. Save an unrelated setting for each case and compare every
+   original theme field including absent ones. Repeat after a failed write.
+5. Compare category indices 0–3 with the original four fields for every
+   preset and a custom pair. Expect None at 4 and usize::MAX.
 
 ## Part 2. A graph editor that requests edits
+
+### Decision 3 (407 Q3). Segal navigates and the host edits
+
+Segal draws a borrowed graph, pans, zooms and moves focus. It uses existing
+color roles, provides a separate screen-reader-accessible list and switches
+to a separate overview when the whole graph cannot fit at editing zoom.
+The host accepts or rejects each edit and owns validation, mutation,
+persistence, undo and execution.
+
+Legal connections, save formats and the unit of undo vary by application.
+Choosing any of them in Segal could prevent another application from using
+the component. This costs each host more code. To cover that cost we will
+provide a complete independent example alongside the minimal sketch below.
+It will implement Add, Move, Connect and Delete on an in-memory document,
+show and announce rejection reasons, and undo accepted edits. A rejected
+edit must leave both the document and undo history unchanged.
 
 ### Start with an independent diagram
 
@@ -251,7 +338,7 @@ prototype also handles the other edits below. No registry, execution engine, set
 
 ### Data and ownership contract
 
-Propose a `graph` module. Constructors below take arguments in the order
+The API sketch uses a `graph` module. Constructors take arguments in the order
 shown. Use typed IDs internally. Node and Port constructors take u64 IDs,
 and Edge takes a u64 ID and two PortId values. IDs are stable across frames and unique per kind across the
 graph, including ports. Use finite f32 pairs in graph coordinates.
@@ -360,15 +447,19 @@ A focused line gets a ring around its midpoint handle. Draw a dashed
 preview with a named destination. Pair `state_failed` with a reason and
 an error icon on rejection. Show disabled reasons in the list.
 
-No new role proposed. Check actual adjacent pairs, including crossings
+Use the existing roles only. Check actual adjacent pairs, including crossings
 and selected plus focused states. Use a canvas halo to isolate a stroke
 and fall back to tested `text` ink for essential marks. Block a failing
-combination and record the pair before proposing a new role. Respect
+combination and record the pair for correction. Respect
 `theme.motion.reduced` immediately, including mid-transition. Snap fit,
 focus reveal and zoom to their final positions, disable inertia and pulses,
 and keep drag tracking direct. Feedback survives without animation.
 
-### One interaction model
+### Decision 4 (408 Q3). Keyboard connections ship in the first graph release
+
+Users can choose both ports, request a connection and cancel using only
+the keyboard from the first release. The key sequence below is a prototype
+target. Shipping this capability does not depend on an upstream change.
 
 Tab and Shift+Tab enter and leave the canvas as one stop. Give the toolbar
 and list ordinary named controls. Expose current item, selection, operation
@@ -418,10 +509,13 @@ across state changes and a fast second Delete after a successful reply.
    clipping, focus restoration and accessible bounds at 25, 100 and 400%,
    UI scaling 40, 100 and 200%, fractional DPI and both motion settings.
    Include long Japanese labels, a crowded graph and all available themes.
-   Verify key repeat, capture loss and assistive announcements on the
-   paired CPUI build. If raw input cannot distinguish repeats, require
-   explicit confirmation for destructive edits and record the gap before
-   shipping. Keep list controls usable without custom canvas hit testing.
+   Hold each activation key across state changes and count requests
+   (at most one per gesture). Lose capture mid-drag and release (zero
+   commits). With a screen reader, verify both endpoint names, the result
+   and any rejection reason. Decide whether CPUI needs upstream work only
+   after reproducing any remaining gap on the paired build. If raw input
+   cannot distinguish repeats, require explicit confirmation for destructive
+   edits and record the gap before shipping. Keep list controls usable without custom canvas hit testing.
 3. **Observe uncoached use (DS-930 table 15).** Recruit five first-time
    users per host, at least two keyboard-only in each group. Start blank.
    Give only outcome cards, one at a time. Ask for two named cards, a link
