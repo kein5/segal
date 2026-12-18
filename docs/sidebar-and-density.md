@@ -1,6 +1,6 @@
 # Persistent status, sidebar lists and settings density
 
-Decision set 413, 19 December 2026. This is a design for
+Decision sets 413 and 414, 19 December 2026. This is a design for
 [Segal's generic components](generic-design-system.md) and their first
 consumer, ASTAROT. It makes no release or public API commitment.
 [PR #232 at adeed8e](https://github.com/kein5/segal/blob/adeed8e5bc30ca6ec6360d84fd555e439bc58663/docs/generic-api-and-node-graph.md)
@@ -9,10 +9,11 @@ and panel (409 Q1) and original density assignment (409 Q5).
 
 | Decision | What users can rely on |
 | --- | --- |
-| 1 | The desktop and headset always show the same route facts and a way to stop output. |
-| 2 | Voices, models and destinations share one row structure. People can preview a voice in place and read terms before requesting a model. |
-| 3 | Only the current plan's model references appear in the sidebar. The full catalog stays separate. |
-| 4 | Use the examples' generous spacing throughout, including settings, lists and floating panels. This supersedes the recommendation to vary density by task. |
+| 413 · 1 | The desktop and headset always show the same route facts and a way to stop output. |
+| 413 · 2 | Voices, models and destinations share one row structure. People can preview a voice in place and read terms before requesting a model. |
+| 413 · 3 | Only the current plan's model references appear in the sidebar. The full catalog stays separate. |
+| 413 · 4 | Use the examples' generous spacing throughout, including settings, lists and floating panels. This supersedes the recommendation to vary density by task. |
+| 414 (follow-up to 413 Q4) | Put a switch on each plan card. The switch, graph Bypass and keyboard share one registered operation. Build the registry first. |
 
 Dobroslav Radosavljevič's ten stills inform the structure. Voxwell pairs
 a voice with playback and anchors status below the list. Criterion shows
@@ -153,7 +154,7 @@ layout cannot fit, automatically use the icon rail. The toggle then opens
 or closes the temporary drawer. Neither resize nor temporary expansion
 writes a preference. On widening, dismiss the drawer and restore the
 last wide choice. Segal renders the supplied state and emits toggle and
-dismiss events. This local interaction has no dependency on set 414.
+dismiss events. Changing sidebar width never changes a plan.
 
 ### Safety during a width change
 
@@ -261,11 +262,67 @@ query, scroll and focus. Recheck the originating revision before applying.
 
 In graph-centered layout C, keep the canvas large and show parameters only
 for a selected node. A row can reveal a referring node, with a chooser for
-several. It cannot edit parameters or toggle the plan. Bypass has one host
-edit path. Keep unsaved graph previews out of the live card and model set.
+several. Model rows cannot edit parameters or toggle the plan. Keep
+unsaved graph previews out of the live card and model set.
 The [offline graph operations](https://github.com/kein5/astarot/blob/ab3ea6b5cd1f314d23074357b93fbe2511fa2678/native/core/src/controller/messages/plan/graph.rs)
-alone cannot supply live state. The plan card and its command mapping
-remain undecided in set 414. Nothing here requires them.
+alone cannot supply live state.
+
+### Set 414. One switch per plan, one operation across views
+
+On 19 December 2026 at 04:30 JST the owner accepted the recommended
+option for 413 Q4, including the later delivery of the card. Build the
+command registry before the switch-bearing plan cards.
+
+In the expanded sidebar put Plans in the scrolling middle above Models.
+Each card names one plan, shows its ordered stages (for example,
+“Microphone → Recognition → Translation → Captions”), and pairs an
+“Enable [plan name]” switch with a written runtime state. Wrap the stages
+at arrows and stack the switch below them when necessary. Use Standard
+spacing. Distinguish the current plan with a check and fill. Opening a
+card reveals its graph. Only the dedicated switch changes enablement.
+Keep current-plan selection independent of enablement. Stopping a plan
+leaves its configured model references available for repair. Bypassing
+an individual node still changes path membership on commit.
+
+When collapsed, show a Plans icon with a tooltip and accessible
+name. One activation opens the same cards in the temporary drawer.
+Never put a live switch on the icon. Tab reaches each named switch and
+Space activates it. Escape closes the drawer and returns to Plans.
+Closing or resizing does not cancel a request. Restore its current
+state from the host on reopen. With no plans show “No plans available”. While
+loading or on load failure show the reason and disable changes until a
+fresh read, with Retry on failure. Keep the status band and Stop all
+visible and operable throughout, including during consent and errors.
+The headset keeps the same route facts and emergency action.
+
+#### One writer and one read model
+
+ASTAROT registers one plan enablement command with a stable ID, localized
+action name, binding, availability reason and host handler. Segal resolves
+the descriptor and returns the ID. The host binds the target plan ID,
+expected revision and explicit desired value before dispatch. A checked
+switch means enabled. Checked plan-level Bypass means its inverse. The
+keyboard uses the focused plan and the same revision. Disable ambiguous
+targets with a reason. No entry point flips a local bit or writes storage.
+
+The session owner in section 1 publishes plan records alongside routes.
+Each record carries the last committed enablement, observed runtime state,
+pending request ID and failure reason. The switch and graph read the
+same record per revision. Derive both check states from the committed
+value and both running indicators from observations. Never infer active
+output from a saved preference.
+
+| Transition | Host rule and visible result |
+| --- | --- |
+| Request | Recheck target, revision, prerequisites and audience consent. Cancel before commit leaves the record unchanged. Serialize by plan ID. Show “Saving” on both surfaces and reject repeat activations while pending. |
+| Save rejected | Keep both check states at the prior revision. Do not start or stop from the rejected change. Show “Not saved”, the reason and Retry on both surfaces. |
+| Save committed | Publish the new revision once. Apply the desired state through the host executor and show “Starting” or “Stopping” until confirmed. Ignore replies for superseded requests. |
+| Runtime failed or uncertain | Show both facts together, such as “Saved off · still running” or “Saved on · start failed”. Keep the warning and recovery action on both surfaces. Retry rechecks the current revision. Never claim silence until confirmed. |
+| Stop all during a change | Skip the plan guard for emergency stop. Revoke the delivery epoch, invalidate pending starts and require fresh authorization to restart. A late save or reply cannot resume output. |
+
+Reject stale actions after a plan change and refresh before another
+choice. A plan switch affects only its named plan. Stop all remains a
+separate project-wide command even when the registry is unavailable.
 
 ## 4. Roomier spacing everywhere
 
@@ -431,6 +488,7 @@ and at least 4.5:1 text contrast against the actual fill, including reasons.
 | --- | --- |
 | `StatusCard<Id>` with title, subtitle, labeled facts, optional diagram or progress, optional leading and trailing numbers, status and action slots | Snapshot, localized audience and consent, emergency action, telemetry and VR placement. Omit unavailable numbers. VR requires reordering, minimum sizes and text alternatives in Segal, with no device APIs. |
 | `ItemRow<Id>` and section disclosure with mark, two text levels, trailing slot, focus, scroll and named selection | Voice playback, license review, jobs, destination health, model membership and stable IDs. |
+| Generic card layout, ordered labels, controlled switch and accessible pending state | ASTAROT composes the plan card, maps Bypass polarity and owns the versioned plan record and command handler. |
 | Scoped spacing, panel navigation and command ID resolution | Usage rules, availability, search descriptors, shortcuts, plan validation, edits, persistence and execution. |
 
 1. Agree on fixtures and events first. Segal can exercise generic items
@@ -446,7 +504,10 @@ and at least 4.5:1 text contrast against the actual fill, including reasons.
    always targets current output, even with stale selection. Keep a
    direct emergency path to that same handler if the registry is offline.
    Local disclosure and focus need no product command.
-3. Prototype privately before exporting types or migrating screens.
+3. Register and test plan enablement with graph Bypass and keyboard.
+   Only then connect the plan card to the same descriptor and handler.
+   Never ship a temporary card-local switch while waiting for the registry.
+4. Prototype privately before exporting types or migrating screens.
    Run the same tasks by pointer, keyboard, screen reader and controller
    where applicable. Give participants only the goals below. Observe
    the expected path without coaching and record actions, scroll distance,
@@ -455,6 +516,7 @@ and at least 4.5:1 text contrast against the actual fill, including reasons.
 
 | Unprompted goal | Expected walkthrough and injected fault |
 | --- | --- |
+| Stop one plan from the collapsed rail | Open Plans, turn it off and repeat from the keyboard during saving. Reject the save. Verify one write, unchanged switch and inverse Bypass, and the same error after reopening. Retry from the graph, fail runtime stop and verify both views still report running. Use Stop all without closing the drawer. |
 | Hear a different voice once | Find Play beside the name, cancel during loading, retry and stop. Double-press and leave mid-play. Verify no selection change or external audio. |
 | Repair a missing model | Read terms in the row, open review, cancel, then approve. Interrupt transfer, retry and apply to a compatible node. Switch plans during a delayed reply. No stale insertion. |
 | Find a disabled setting | Search in Japanese with IME, inspect the reason, clear a zero-result query and return to the same node. Check all 195 IDs for a target or explanation. |
@@ -466,6 +528,6 @@ Anchor panels to their invoker and restore focus on dismissal. Allow
 immediate reversal during transitions and static changes with reduced
 motion. A paper walkthrough traced Play → Cancel → Play → Stop,
 Review → Back, search → unavailable result and Stop all → timeout →
-Retry. Each has an exit or retry and no step requires the plan card.
+Retry. Each has an exit or retry. The plan switch test awaits a prototype.
 This checks the specified paths only. Whether people can find them
 without help remains untested, as do rendering and device behavior.
