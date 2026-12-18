@@ -1,12 +1,16 @@
 # Presets, application policy and node graphs
 
 Design for [stage 2](generic-design-system.md) and the graph work
-in [decision set 406](https://github.com/kein5/segal/pull/231). The four
-numbered decisions below update that plan. Rust signatures, interaction
-budgets and test procedures are design sketches. The 0.1 candidate stays
-unchanged. “0.2” means the generalization milestone here. If a breaking
-CPUI update takes a minor release, move the work with its acceptance tests. Prototype graph components
-privately before exporting them.
+in [decision set 406](https://github.com/kein5/segal/pull/231). Sets 407 and
+408 establish ownership and first-release commitments. Set 409 refines
+the custom format and connection trial and adds shared interaction design.
+The Rust signatures are sketches. Fix the comparison protocol before trials.
+The 0.1 candidate stays unchanged. “0.2” and “0.3” identify milestones.
+If a breaking CPUI update takes a minor release, move the work with its
+acceptance tests. Prototype components privately before exporting them.
+
+Winc is licensed under GPL-3.0-or-later. This design draws only on the
+reported UX observations and patterns. We neither read nor imported its code.
 
 ## People and acceptance targets
 
@@ -20,7 +24,7 @@ change one endpoint and see why a choice is unavailable. They should keep
 their preferences, recognize where the next key will act and recover from
 a mistake without losing work. Test this separately with real host rules.
 
-Set these desktop prototype targets before implementation. Count key presses
+Use these desktop prototype targets. Count key presses
 from focus on the first card in a two-card, one-port-each graph, with no
 selection. Keep common edits within one short sequence.
 
@@ -28,7 +32,7 @@ selection. Keep common edits within one short sequence.
 | --- | ---: | --- |
 | Select the next card | 2 | Right, Space |
 | Move the first card one step and commit | 3 | F2, Right, Enter |
-| Connect the two ports | 3 | Enter, Space, Enter |
+| Connect by cycling in this small fixture only | 3 | Enter, Space, Enter |
 | Fit all, including from an empty viewport | 1 | Home |
 | Abandon a preview | 1 | Escape |
 
@@ -40,25 +44,31 @@ adjacent colors after compositing. These are gates for the prototype.
 
 ## Part 1. A host can choose a theme without adopting a settings format
 
-### Decision 1 (408 Q1). Presets can grow and custom colors stand alone
+### Decision 1 (408 Q1, refined by 409 Q2). Presets and custom themes
 
 **Adding a preset needs no saved-data migration.** Store a stable string
 such as `dark_plum`, never an enum position. Older readers display an
 unknown ID as `dark_plum` and retain the original ID. They never write
 the fallback to storage on load, close, system theme change or unrelated save.
 
-Save one of two shapes. These examples illustrate the payload. The host
-owns the field names and serialization. Prototype feedback and the Winc
-UX analysis can refine the encoding and connection prompts while keeping
-the two theme choices and the keyboard sequence below intact.
+Save one of two shapes. A preset follows the chosen mode. A custom theme
+inherits a specific palette and stores only changed fills. For example,
 
-- Preset — `{"preset":"midnight","mode":"dark"}`. Mode applies only here.
-- Custom — `{"custom":{"base":"#112233","accent":"#abcdef"}}`. Both colors
-  define the theme. The custom branch has no mode or preset ID.
+```json
+{"preset":"midnight","mode":"dark"}
+```
 
-The initial six presets in two modes give twelve preset combinations.
-Custom colors are supported independently. The color editor comes later.
-This replaces the preset-only policy in the [earlier plan](generic-design-system.md).
+```json
+{"custom":{"source":{"id":"midnight","variant":"dark"},"overrides":{"surface":"#20304a"}}}
+```
+
+The source ID and variant together identify the starting palette even
+after light palettes ship. Freeze that reference when creating the custom
+theme. Only an explicit change of source can replace it. Custom has no
+mode control, top-level mode field or response to system mode changes.
+Removing a key restores inheritance. The host owns serialization. The
+editor comes later. This supersedes the preset-only policy in the
+[earlier plan](generic-design-system.md).
 
 ### Rust API sketch
 
@@ -68,7 +78,18 @@ Define the new types in `themes` and re-export them at the root.
 ```rust
 enum ThemeChoice {
     Preset { id: PresetId, mode: Mode },
-    Custom(ThemeColors),
+    Custom(ThemeDelta),
+}
+struct ThemeDelta {
+    source: PaletteRef,
+    overrides: std::collections::BTreeMap<Fill, [u8; 3]>,
+}
+struct PaletteRef { id: PresetId, variant: Mode }
+#[non_exhaustive]
+enum Fill { Canvas, Surface, SurfaceElevated, Primary, Selected }
+impl ThemeDelta {
+    fn new(source: PaletteRef) -> Self;
+    fn set(&mut self, role: Fill, rgb: [u8; 3]);
 }
 #[non_exhaustive]
 enum PresetId { DarkPlum, Midnight, Lagoon, Forest, Rose, Graphite }
@@ -87,6 +108,8 @@ impl Mode {
 }
 impl SegalTheme {
     fn new(choice: ThemeChoice) -> Result<Self, UnsupportedMode>;
+    fn resolve(choice: ThemeChoice) -> Result<(Self, Vec<RoleWarning>), UnsupportedMode>;
+    fn legacy_colors(pair: ThemeColors) -> Self;
 }
 ```
 
@@ -109,80 +132,114 @@ matches valid. Check downstream builds against the
 Changing the legacy array length or breaking exhaustive matches requires
 a new minor before 1.0 or a new major afterward.
 
-Custom always uses the existing two-color derivation directly. Dark presets
-always succeed and DarkPlum in Dark preserves `default() == dark_studio()`.
+Use the existing two-color derivation internally for dark presets. They
+always succeed. DarkPlum in Dark preserves `default() == dark_studio()`.
 For preset requests the sketch keeps `UnsupportedMode` with a `mode()`
 getter. Hide Light and return `Err(UnsupportedMode(Mode::Light))` on explicit
 Light requests until all launch presets pass together. Test both modes of
 each preset including CPUI's dark classification as the catalog grows.
 
+### Resolve one role at a time
+
+The five initial keys are `canvas`, `surface`, `surface_elevated`, `primary`
+and `selected`. Use opaque sRGB `#rrggbb`. These are existing semantic fills,
+independent of fixture keys and scale positions. Keep state colors and
+foregrounds under Segal's control. Apply valid changes in the order above
+to a resolved source palette. Inherit omitted roles. Start from a fresh
+source on each edit so file order and edit history cannot affect output.
+
+1. Try each requested fill unchanged. Check all actual foreground/background
+   pairs after blending and [CPUI projection](../src/tokens.rs). Include
+   text, secondary text, descriptions, status and category labels on their
+   grounds, selection text, bubble details, and `on_primary` across normal,
+   hover and pressed fills. Include disabled explanations and panel counts.
+2. Keep passing ink. For each failing foreground search both lighter and
+   darker OKLCH tones at its hue, reducing chroma into gamut and including black
+   and white. Pick the nearest passing lightness (darker on ties), testing
+   rounded bytes against **every** fill sharing that ink. Require 4.5:1 for
+   text, 3.5:1 for field edges on fields and 3:1 for focus, ports, lines and
+   essential outlines against adjacent colors. Apply the same search to
+   machine-owned edges and focus. Preserve category swatches and fixed
+   status hues. If a label would fail, use passing body ink beside the
+   original mark and check the mark against its ground. Recheck the full
+   set after projection.
+3. If no common ink or edge passes, roll back only this fill and its derived
+   changes to the last passing palette, report the role and failed pair,
+   and continue. Never persist derived ink or silently change a requested
+   value. Attach diagnostics to the role via a resolver returning the theme
+   and warnings. Keep `new` as the theme-only convenience path. A broken
+   source palette itself fails the preset release gate.
+
 ### Read and write are separate operations
 
-Keep the original record separately from the display choice, including
-unknown and absent fields. Decode the old `custom` marker as the custom
-branch before preset lookup. Ignore stray legacy fields on the other branch.
+Keep the raw record alongside the typed display choice. The host decodes
+each key independently, collects notices and patches only explicit edits.
+Never normalize on load, close, system changes or unrelated saves.
 
 | Input | Display | Write policy |
 | --- | --- | --- |
-| Custom pair, including a valid old `custom` record | Derive from the supplied base and accent | Retain the pair. System preferences and mode edits have no effect. |
-| Custom field missing or malformed | Dark Studio fallback with a host notice | Preserve the damaged record for recovery. |
-| Known preset ID, even with malformed legacy color strings | Named preset in the resolved mode | Preserve unused fields. |
-| Missing or unknown preset ID | `dark_plum` in the resolved mode | Preserve ID or absence even on a mode edit. |
-| Preset without mode | Dark | Leave absent until a mode edit. |
-| Unknown or unavailable preset mode | Dark with a host notice | Retain the requested mode until explicitly changed. |
+| Known preset, even with stray invalid legacy colors | Named palette, missing mode means Dark | A mode edit patches only mode. Leave absent fields absent otherwise. |
+| Unknown or missing preset ID | `dark_plum` in the resolved mode | Preserve the ID or absence even on mode edits. |
+| Unknown or unavailable preset mode | Dark with notice | Keep the raw mode until explicitly changed. |
+| Custom with unknown source ID | Start from `dark_plum` in the referenced variant and apply valid overrides | Keep the unknown string even when another role changes. |
+| Missing source or unavailable variant | Use Dark Studio for a missing source, otherwise the source's dark variant, with notice | Preserve the raw reference. Retry it when supported. |
+| Unknown role or malformed value | Ignore that entry, inherit its fill where applicable and identify the key. Other valid changes still apply. | Preserve the raw entry until explicitly replaced or removed. |
+| Empty overrides | Show the source unchanged, still custom | Keep the empty map and ignore mode edits. |
+| Valid old `custom` with `base` and `accent` | Use the exact legacy two-color renderer | Keep both strings untouched. On explicit custom edit preview the conversion below and save only on confirmation. |
+| Missing or damaged legacy color | Dark Studio with notice | Keep the damaged record for recovery. |
 
-Patch only the chosen field on a preset mode edit. Hide the mode control
-for custom and ignore stale mode events. Only an explicit choice of a
-replacement theme changes the active branch. Write the chosen preset ID
-even if it equals the fallback. For a custom write, serialize both
-`base_hex()` and `accent_hex()` together. Keep unrelated keys. If a write
-fails retain the previous record and offer retry.
+The legacy `base` is an RGB seed. It never identifies a preset. On the
+first explicit conversion, start from DarkPlum/Dark, compare the old
+rendered palette's five editable fills to that source and keep only
+differences. Apply the edit, run the contrast checks and show any changes
+to inherited scales, derived ink or rejected fills before confirmation.
+This conversion can change appearance. Cancel or failed writes preserve
+the old record and rendering. A successful replacement writes the delta
+atomically. An explicit preset selection instead writes its ID and mode.
+On later edits remove a known override when reset to its actual source.
+Never prune against a fallback for an unresolved source.
 
 ```rust
 // Before
 let theme = SegalTheme::for_setting(id, base, accent);
 
-// After. A borrowed host view of either format, separate from the raw record.
+// After. The host keeps the raw data, resolves unknown references using
+// the table and supplies validated entries. The legacy path is read-only.
 enum Saved<'a> {
-    Preset { id: &'a str, mode: Option<&'a str> },
-    Custom { base: &'a str, accent: &'a str },
+    Preset(PresetId, Mode),
+    Delta(PaletteRef, &'a [(Fill, [u8; 3])]),
+    Legacy(&'a str, &'a str),
 }
-let choice = match saved {
-    Saved::Custom { base, accent } => match ThemeColors::from_hex(base, accent) {
-        Some(pair) => ThemeChoice::Custom(pair),
+let theme = match saved {
+    Saved::Preset(id, mode) => SegalTheme::new(ThemeChoice::Preset { id, mode })?,
+    Saved::Delta(source, entries) => {
+        let mut delta = ThemeDelta::new(source);
+        for &(role, rgb) in entries {
+            delta.set(role, rgb);
+        }
+        let (theme, warnings) = SegalTheme::resolve(ThemeChoice::Custom(delta))?;
+        for warning in warnings { notice(&format_warning(warning)); }
+        theme
+    }
+    Saved::Legacy(base, accent) => match ThemeColors::from_hex(base, accent) {
+        Some(pair) => SegalTheme::legacy_colors(pair),
         None => {
             notice("Incomplete or invalid colors");
-            ThemeChoice::Preset { id: PresetId::DarkPlum, mode: Mode::Dark }
+            SegalTheme::dark_studio()
         }
     },
-    Saved::Preset { id, mode } => {
-        let id = PresetId::parse(id).unwrap_or(PresetId::DarkPlum);
-        let mode = match mode {
-            None => Mode::Dark,
-            Some(value) => match Mode::parse(value) {
-                Some(m) if m.is_supported() => m,
-                _ => {
-                    notice("Unavailable preset mode");
-                    Mode::Dark
-                }
-            }
-        };
-        ThemeChoice::Preset { id, mode }
-    }
 };
-let theme = SegalTheme::new(choice)?
-    .with_ui_scaling(percent).with_reduced_motion(reduced);
+let theme = theme.with_ui_scaling(percent).with_reduced_motion(reduced);
 let cpui_theme = theme.to_cpui_theme();
 ```
 
-New records dispatch directly by shape. The legacy adapter maps
-`id == "custom"` to `Saved::Custom { base, accent }` and other IDs to
-`Saved::Preset { id, mode: raw_mode }`. Use empty strings for missing IDs
-or color fields in this view only. Resolve system preference
-for presets in the host. Install both
-Segal and CPUI themes in one frame without recreating the application,
-resetting focus, changing graph state or clearing the catalog's current
-example. Keep the old parser's validation order for callers still using it.
+Use Copy and Ord for Fill. Give PaletteRef public fields. RoleWarning
+identifies the fill, foreground, ground and measured ratio. The host
+formats warnings for its notice sink. The legacy adapter recognizes the old
+`custom` marker before preset lookup. Keep the old parser's validation order
+for existing callers. Install both themes in one frame without recreating
+the application, resetting focus, changing graph state or clearing the
+catalog's current example.
 
 ### Decision 2 (408 Q2). Preserve the four category colors
 
@@ -234,14 +291,14 @@ one release and after both consumers have moved.
 | Deprecate | Replacement |
 | --- | --- |
 | `ThemePreset`, `PRESETS`, `DEFAULT_PRESET` | Iterate `PresetId::ALL`, use parse/as_str and DarkPlum. |
-| `CUSTOM_PRESET`, `ThemeColors::for_setting`, `SegalTheme::for_setting` | Decode legacy records in the host as above. Store the custom pair directly in new records. |
-| `SegalPalette::from_colors`, `SegalTheme::from_colors` | Use `SegalTheme::new(ThemeChoice::Custom(pair))?` and read its palette. |
+| `CUSTOM_PRESET`, `ThemeColors::for_setting`, `SegalTheme::for_setting` | Decode legacy records in the host as above. New custom writes use source plus overrides. |
+| `SegalPalette::from_colors`, `SegalTheme::from_colors` | Use the compatibility renderer `SegalTheme::legacy_colors(pair)` for old seeds and read its palette. For new choices resolve a ThemeDelta as above. |
 | `SegalPalette::speaker_a` through `speaker_d` | Use category as above. |
 | `message_bubble` | Forward to bubble as above. |
 | `chosen_family`, `FontConfig::from_saved_family` | Host interprets empty/default sentinels, then calls `FontConfig::from_user_family`. |
 | `FontStrategy::discover_bundled_in`, `fonts::BUNDLED_FONT_CANDIDATES` | Host supplies the ordered paths or embedded bytes. Preserve old search order and module-only constant during migration. |
 
-Keep `ThemeColors` as the custom payload, including DEFAULT, from_rgb,
+Keep `ThemeColors` for legacy decoding, including DEFAULT, from_rgb,
 from_hex, base, accent, base_hex and accent_hex. Only its settings parser
 is deprecated. Keep `SegalScale::new` for standalone ten-step scales.
 Before removal add read accessors for remaining palette fields, then
@@ -264,6 +321,38 @@ a click does. Likewise supply `TitleBarConfig` and translated labels and
 handle `TitleBarActions` in the host. No product strings or process control
 in the new paths.
 
+### Settings and Reset (409 Q4, timing only)
+
+When ASTAROT builds its graph-centered settings screen (target 0.10.0),
+the host will own the settings schema and save only differences from
+defaults, as with inherited theme values. Segal will expose a changed
+indicator and a subdued Reset action only on changed rows. This is a
+record for that milestone, outside the current acceptance tests.
+
+### Density tokens (409 Q5)
+
+Choose density by surface role. Standard keeps the existing shadcn/ui
+settings geometry and every current token and pixel. Compact lets people
+scan more entries in new floating panels and lists without tightening
+settings. Existing screens retain Standard, including embedded settings
+controls. A host may opt a compact surface back into Standard locally.
+There is no global user preference or compact override for settings.
+
+Expose `Density::{Standard, Compact}` through a scoped layout helper so
+existing theme literals stay valid. Only preferred row height, padding
+and gaps change. As a starting point use three quarters of their nominal
+values for Compact. Keep typography, colors, radii and motion unchanged.
+Choose nominal density first, apply the clamped `with_ui_scaling` factor
+once, then enforce minima. Never multiply already scaled spacing again.
+
+For new panels, lists and graph controls in either density, grow rows or
+wrap before violating 12 logical px labels or 24 × 24 desktop targets.
+The [current typography scaler](../src/tokens.rs) allows descriptions as
+small as 10 px. Enforce the higher floor locally on new surfaces to avoid
+changing existing Standard screens. Compare old and Standard captures
+pixel for pixel and measure new targets at 40%, 100% and 200% in both
+densities, including wrapped Japanese names.
+
 ### Evidence required before migration
 
 1. Freeze the same CPUI pin, fonts, renderer and target for old and new runs.
@@ -282,15 +371,18 @@ in the new paths.
    Test a temporary ASTAROT dependency override separately, including
    unchanged old calls and saved records. Keep the source switch separate
    from screen migrations.
-4. Round-trip a valid custom pair in both formats. Compare the palette
-   with the original two-color result. Assert no mode field on new custom
-   writes and no change on system or mode events. Check damaged and missing
-   colors retain their raw values and trigger a notice. For a future ID,
-   verify fallback, change only mode, reload and recover the exact ID in a
-   newer reader. Save an unrelated setting for each case and compare every
-   original theme field including absent ones. Repeat after a failed write.
-5. Compare category indices 0–3 with the original four fields for every
-   preset and a custom pair. Expect None at 4 and usize::MAX.
+4. Round-trip a valid old pair with exactly the old palette. Cancel the
+   first conversion, then confirm one and reload the sparse delta. Test
+   bad legacy strings, one malformed override beside a valid one, an unknown
+   key, an empty custom map and a future source ID. Recover the future ID
+   in a newer reader. Save unrelated settings and simulate write failure
+   for every case. Compare raw fields including absence. Change only mode
+   on an unknown preset and verify mode events leave custom data unchanged.
+5. Exercise extreme black and white fills and incompatible shared grounds.
+   Check each contrast gate, role-specific warning, unaffected valid fill
+   and original stored value. Compare category indices 0–3 with the original
+   four fields on each preset, a legacy pair and a delta. Expect None at
+   4 and usize::MAX.
 
 ## Part 2. A graph editor that requests edits
 
@@ -345,7 +437,9 @@ if let Some(request) = editor(ui, theme, &mut state, view, &labels) {
 
 Start with an empty edge vector, counter 1, default state, unlocked and
 host-supplied labels. This small example fixes card positions. The full
-prototype also handles the other edits below. No registry, execution engine, settings file or product dependency is needed.
+prototype also handles the other edits below. The standalone editor
+requires no command registry, execution engine, settings file or product
+dependency. Hosts can route actions directly through its request API.
 
 ### Data and ownership contract
 
@@ -391,6 +485,66 @@ Add. Replace state on document replacement and discard old callbacks.
 | Plugin discovery, configuration, credentials and runtime diagnostics | These require host services and trust decisions. |
 | Document IDs, layout persistence, schema upgrades, undo and cascading deletion | The host must commit and recover an entire consistent document. |
 | Product commands, history, translations and playback | Their ordering and side effects are specific to the application. |
+
+### Command registration and floating panels (409 Q1)
+
+Build both at the graph milestone (target 0.3). CPUI supplies controls,
+focus and accessibility. A set of controls alone cannot keep labels,
+availability and keyboard behavior consistent across entry points. Segal
+shares that interaction layer. The existing [settings command](../src/widgets.rs)
+selects a page and remains usable without adopting this layer.
+
+Register each command once per host in a `CommandRegistry`. A descriptor
+holds a stable ID, localized name, aliases, optional binding and host
+availability (enabled or disabled with a reason). Reject duplicate IDs and
+suppress conflicting bindings and report them to the host. Menus, shortcuts,
+palette rows and buttons reference the same ID. Show one uniform list
+regardless of origin. Every activation returns an ID to the host, which
+rechecks permission and owns all effects. Direct and registered graph
+actions share one request path and the same pending guard.
+
+Keep disabled features discoverable with subdued readable labels, a
+disabled state and visible, announced reason. Allow inspection but never
+dispatch. Match trimmed, case-folded text by exact label, prefix, then
+fuzzy subsequence. Break ties by shorter label then stable ID. Rank alias
+hits within their match class after label hits. Verify that searching
+“save” puts Save above Save Project As and both above fuzzy matches.
+The reported Winc search ranked Save Project As above an exact Save hit.
+
+Use one `FloatingPanel<Id>` over the window, outside the clipped graph.
+The host supplies a title, rows (ID, label, availability), scope reason
+and optional preview. Segal owns query, active ID, scroll offset, result
+count and return focus. It emits highlight, choose and back events.
+The panel also works with plain host rows without a command registry.
+For a registered action, `CommandRegistry::activate(id)` returns an
+optional command ID. The host opens the appropriate panel. A
+`PanelEvent<Id>` carries `Highlight(Id)`, `Choose(Id)` or `Back`.
+Use the same renderer for both flows. Only the host interprets row IDs.
+
+| First use | Rows and count | Preview and handoff |
+| --- | --- | --- |
+| Add node | Host catalog filtered by name, with matching count | Preview the highlighted kind. Return its ID to the host handling the pending Add. Cancel resolves that request as Cancelled. |
+| Find connection | Host port IDs and names with a count at each stage, first outputs then eligible inputs | Outline the active port on the graph. Only the final choice submits Connect through the editor's request path. |
+
+Focus the labeled query on open. Keep a list with an accessible active
+option. Up/Down move the highlight and scroll it into view. Enter chooses
+an enabled item. Tab and Shift+Tab move within the panel's controls.
+Show the matching count beside a quiet scope explanation, for example
+“3 of 12 · compatible with A”. Announce the stage, count, scope, active
+name, position and disabled reason through CPUI accessibility. At zero
+show the reason and a clear-query action. Enter does nothing. If clearing
+still leaves zero, offer Back. On narrow panels wrap labels and move or
+omit the optional preview before truncating names.
+
+Route input to the IME first. During composition leave arrows, Enter and
+Escape to it. Update results on committed text. Consume the commit event
+even when it ends composition in that frame. Never forward a panel key to
+the canvas. Escape pops one stage with its previous query and highlight,
+or closes the first stage. On close restore the invoking control or the
+editor's surviving focus fallback. Loss of window focus cancels the preview.
+Discard stale row IDs on refresh and require a fresh choice if the active
+row disappeared. Test both uses with pointer, keyboard, Japanese IME,
+a screen reader, no results, disabled rows and a removed invoker.
 
 ### Layout, zoom and hit testing
 
@@ -468,13 +622,29 @@ and keep drag tracking direct. Feedback survives without animation.
 
 ### Decision 4 (408 Q3). Keyboard connections ship in the first graph release
 
-The first release alternates **Enter → Space → Enter**. Enter focuses the
-first port on the card, Space sets the source and Enter requests the
-connection. Use arrows to choose either port and Escape to cancel.
-CPUI 0.4.0 exposes no repeat flag in `Input::keys`, so the editor cannot
-distinguish auto-repeat from another press there. Alternating keys keeps a
-held key from advancing the next step. Shipping this sequence does not
-depend on an upstream change.
+**Keyboard connection and cancellation ship in the first release.**
+Set 409 Q3 requires two prototypes before choosing the entry points.
+Both produce the same `Edit::Connect`. Neither requires an upstream change.
+
+- **Cycle.** Keep the 408 sequence **Enter → Space → Enter**. Enter focuses
+  the first port, Space sets the source and Enter requests the connection.
+  Arrows cycle through ports. CPUI 0.4.0 exposes no repeat flag in
+  `Input::keys`. Alternating keys prevents a held key advancing the next step.
+- **Search.** Open Find connection, filter host-supplied outputs by name,
+  then choose one. Ask the host for compatible inputs for that source and
+  document revision. Omit incompatible ports entirely. Side and label
+  never imply type. Show the count and host's filter reason in both stages.
+  Highlight the active port on the graph with a focus outline and name.
+  Escape from inputs returns to outputs, then closes. Revalidate on submit.
+  Keep disabled commands visible even though incompatible ports are absent.
+
+In search, consume each stage's Enter once. Require a new selection gesture
+(typing, arrow navigation or click) before accepting Enter in the next
+stage. Provide a way to select the sole row with Down. Test held Enter,
+IME commit plus Enter and repeated submission. One composition commit
+must cause zero edits. One deliberate final choice must cause one request.
+
+The following canvas bindings describe the cycling prototype.
 
 Tab and Shift+Tab enter and leave the canvas as one stop. Give the toolbar
 and list ordinary named controls. Expose current item, selection, operation
@@ -497,7 +667,7 @@ pair the host rejects without replacing an existing link. To change an
 endpoint, request the new connection first and let the host confirm any
 replacement atomically. Otherwise remove the old edge explicitly.
 
-Escape closes the innermost chooser first, then cancels an active gesture
+Escape returns one panel stage per press. On the canvas it cancels a gesture
 and restores its starting geometry and focus. From port browsing it returns
 to the card. At idle it clears selection, then passes to the host. Tab away,
 lost window focus or lost capture cancels a preview. Ignore late releases.
@@ -506,6 +676,43 @@ release as one activation, suppress repeats and coalesce a double activation
 on the same target into one edit. Allow repeated navigation. Test held
 Enter and Space across state changes and a fast second Delete after a
 successful reply.
+
+### Connection trial protocol (409 Q3)
+
+Freeze this protocol before testing. Use the same named output and input task for both methods on each fixture.
+Start with the canvas focused on the first card, idle, no query or
+selection. In the search trial F3 opens the panel. Reset the camera,
+document, focus and query before each run. Give equal practice, then
+counterbalance method order across ten users. Run near and far targets
+in both orders. Use identical labels, port order and host rules per pair.
+
+| Fixture | Cards × ports per card | Target placement |
+| --- | --- | --- |
+| Small | 2 × 1 | First output to the only input. The three-key ceiling applies only to cycling here. |
+| Medium | 8 × 4 | First and last eligible inputs, with two outputs and two inputs per card. |
+| Crowded | 32 × 12 | Six outputs and six inputs per card, repeated prefixes, offscreen targets and incompatible neighbors. |
+
+Use one fixed pair in Small. In the larger fixtures use the first output
+for near and the last output for far. Freeze target IDs and compatible
+sets before trials. Repeat the paired tasks with Latin and Japanese names.
+Count physical key presses from the first action through the correct
+accepted link, including opening, modifiers, query, IME conversion,
+navigation, corrections and retries. Use an observer's physical press
+count because CPUI cannot separate auto-repeat. Compare against the
+editor's event count in a separate held-key test.
+Stop at 120 seconds and record incomplete trials. Keep wrong endpoint
+selections, cancellations, unintended commits and completion counts per
+method, fixture and language. Record counts only, without capturing text.
+
+Compare median paired key-count differences on completed pairs per size
+and language. Report raw counts and incomplete pairs alongside medians.
+Prefer fewer presses only with no extra wrong selections or cancellations,
+no lower completion and zero unintended commits. Treat ties, conflicting
+language results or worse safeguards as inconclusive. A split by size
+can justify keeping both, for example cycling on small graphs and search
+on crowded ones. The prototype owner returns the numbers, failures and
+recommendation to the project owner for a recorded decision before
+choosing one or both. The prototype itself does not select a winner.
 
 ### Prototype gates before production
 
@@ -529,15 +736,16 @@ successful reply.
    and any rejection reason. Decide whether CPUI needs upstream work only
    after reproducing any remaining gap on the paired build. If raw input
    cannot distinguish repeats, require explicit confirmation for destructive
-   edits and record the gap before shipping. Keep list controls usable without custom canvas hit testing.
+   edits and record the gap before shipping. Keep list controls usable
+   without custom canvas hit testing.
 3. **Observe uncoached use (DS-930 table 15).** Recruit five first-time
    users per host, at least two keyboard-only in each group. Start blank.
    Give only outcome cards, one at a time. Ask for two named cards, a link
    between them, removal of that link while keeping both cards, then a view
    showing all cards after the observer pans one offscreen. Repeat with
-   a forbidden pair and an interrupted drag. Give no key names, gestures
-   or hints beyond the UI. Record presses, wrong targets, assistance,
-   recovery, final document and focus. Require at least four of five per
+   a host-rejected compatible pair and an interrupted drag. Give no key
+   names, gestures or hints beyond the UI. Record presses, wrong targets,
+   assistance, recovery, final document and focus. Require at least four of five per
    group on each unaided task, all keyboard-only participants completing
    every task, and zero unintended commits or lost edits. Treat this as a
    formative gate. Fix failures and repeat with new participants before
