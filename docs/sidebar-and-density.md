@@ -111,15 +111,72 @@ immediately, commit on release inside, cancel on drag out or Escape before
 release. Ignore key repeat. Once dispatched, closing a view cannot retract
 a stop. Never restart automatically.
 
-Below the scaled 800 px rail breakpoint or when the rail cannot fit the
-content, move the card to a full-width fixed band across the window.
-Keep it above drawers, with a named route, labeled input and output,
-audience and Stop. Wrap Japanese at legal boundaries. Allow end ellipsis
+### Collapsing the desktop sidebar
+
+The 19 December addendum makes the upper-right icon in Voxwell the
+location for a sidebar toggle. The behavior is our own. Keep the button
+in the fixed header in both states. Show a split pane with a chevron
+pointing toward the closing or opening edge. Name the next action
+“Collapse sidebar” or “Expand sidebar” in the tooltip and accessible
+name. Expose the controlled region and its actual expanded state.
+
+| Desktop state | Navigation | Persistent status |
+| --- | --- | --- |
+| Expanded | Show icons with labels, section headings and full item rows. The middle scrolls between header and footer. | Pin the card in the footer while it fits. |
+| Collapsed | Keep the toggle and one icon per destination or section, including Settings. Open a section to browse its labeled rows in a temporary drawer. | Move the same card to a fixed full-width band outside the rail. |
+| Temporary drawer open | Overlay the expanded sidebar on the work area. Keep the toggle visible and scroll the drawer body. | Keep the band above the drawer, outside its clipping and dismissal area. |
+
+Use 240 and 72 logical px at 100% for the main sidebar and icon rail.
+This gives the canvas back 168 px without tightening vertical spacing.
+Keep the separate [settings navigation widths](../src/widgets.rs) of
+208 and 56. Collapsing never selects Compact density. Keep the same
+current-plan filter, list scroll anchors and section disclosures.
+Use a microphone for Voices, a package for Models and a connector for
+Destinations. Show the localized name on hover and keyboard focus,
+announce it to assistive technology and mark the current destination
+with fill and a check. Opening the labeled drawer also works without
+hover. Never turn individual voices or model variants into unlabeled icons.
+
+Tab to the toggle and press Enter or Space once. Keep focus on the
+toggle across a width change. If resize hides the focused row, focus
+its section icon and restore the row by ID on reopening if it survives.
+Escape, another toggle press or a press outside closes a temporary
+drawer and restores its invoker. Choosing a destination moves focus to
+that view. Preserve focus on Stop all when the card moves. Give the
+IME and nested panels first refusal of Escape.
+
+ASTAROT saves the user's explicit wide-window choice per local profile,
+independent of the plan. Default to expanded. If saving fails, keep the
+session choice, show “Sidebar preference not saved” and offer Retry.
+At or below 800 logical px times the UI scale, or when the expanded
+layout cannot fit, automatically use the icon rail. The toggle then opens
+or closes the temporary drawer. Neither resize nor temporary expansion
+writes a preference. On widening, dismiss the drawer and restore the
+last wide choice. Segal renders the supplied state and emits toggle and
+dismiss events. This local interaction has no dependency on set 414.
+
+### Safety during a width change
+
+Use the band whenever collapsed or the footer cannot fit. Move one
+card with its existing snapshot and command binding in the same layout
+pass. Never hide the audience, an active warning or the text button
+“Stop all” behind an icon, tooltip or drawer. Keep the highest-risk
+route name, labeled input and output in the band when space allows.
+One Details press reveals the full route and audience list without
+expanding navigation. Keep the headset unchanged. If a resize interrupts
+a press, cancel it to prevent activation of a different target.
+
+Wrap Japanese at legal boundaries. Allow end ellipsis
 on long names only, with a stable distinguishing suffix in a separate
 field and full text on focus or explicit Details. In very short windows
 pin audience and Stop, scroll the named details independently. Tab reaches
 Stop and Details, Enter or Space activates, arrows browse routes and
 Escape returns to Details. Controller selection follows the same order.
+Grow the band beyond the 80 px fixture if needed and give the remaining
+height to scrolling content. Test collapse during a failed stop with two
+routes, then open the drawer and retry directly. Verify the same warning,
+one dispatch per retry and no gap in status. At 100%, test 801 → 800 → 801 px
+with short labels for both saved choices, then restart at each width.
 
 ## 2. One row with three uses
 
