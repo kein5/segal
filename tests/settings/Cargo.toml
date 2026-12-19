@@ -1,0 +1,11 @@
+[package]
+name = "reading-settings"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+cpui = "=0.4.0"
+segal-cpui = { git = "https://github.com/kein5/segal.git", rev = "d62dfa85466e4a3f09cdd913b5942a3d31e08e9c" }
