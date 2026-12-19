@@ -47,7 +47,17 @@ fn main() -> Result<(), cpui::Error> {
 
 The default font configuration uses system fonts and prefers Japanese glyphs. The crate ships no font files.
 
-We tested the library and built this example on x86-64 Linux with Rust 1.100.1. We also built the [component catalog](https://kein5.github.io/segal/) for `wasm32-unknown-unknown`. See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.
+## Platform coverage
+
+| Target | What we checked | What remains |
+| --- | --- | --- |
+| Linux x86-64 | CI tests and a local README build with Rust 1.100.1 | CPUI 0.4.0 can leave the initial X11 window black until a redraw. See the [display checks](https://github.com/kein5/segal/blob/main/docs/getting-started-0.1.md). |
+| Windows | CI builds and tests | Desktop interaction and IME |
+| Web | The [component catalog](https://kein5.github.io/segal/) was built for `wasm32-unknown-unknown` and deployed to Pages | Browser interaction |
+| macOS, iOS and Android | Unverified | Build and interaction |
+
+All six presets are dark. There is no light theme in 0.1.0.
+See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.
 
 ## Color system
 
