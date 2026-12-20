@@ -11,6 +11,13 @@ stages, [design.md](design.md) for the shadcn/ui mapping, and
 [public-api-0.1.md](public-api-0.1.md) for the inventory of the 116 public
 items in 0.1.0.
 
+## CPUI 0.4.2 update, 21 December 2026
+
+The maintainer approved the 14-day exception for the three CPUI 0.4.2
+crates on 21 December. We regenerated the gallery. The downstream
+settings and dialog checks and the release checklist still need a run
+against this pin before they can serve as evidence for it.
+
 ## CPUI 0.4.1 update, 20 December 2026
 
 [CPUI 0.4.1](https://github.com/DEEIX-AI/cpui/releases/tag/v0.4.1)

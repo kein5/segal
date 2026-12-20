@@ -20,7 +20,7 @@ include = [
 name = "segal_cpui"
 
 [dependencies]
-cpui = "=0.4.1"
+cpui = "=0.4.2"
 unicode-segmentation = "=1.13.3"
 
 [[example]]

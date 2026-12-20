@@ -149,7 +149,7 @@ was decided on 18 December 2026 at 02:46 JST, and
 covers CPUI 0.4.0 only, so other dependencies and tools still need an age
 check. Apply the same wait to new SEGAL releases before ASTAROT adopts them.
 
-The manifest pins `cpui = "=0.4.1"`. CPUI types cross public signatures.
+The manifest pins `cpui = "=0.4.2"`. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
 before changing the pin. Treat a pin change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking
