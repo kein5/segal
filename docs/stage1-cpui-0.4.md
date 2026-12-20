@@ -1,7 +1,7 @@
 # Stage 1 compatibility for Segal 0.1.0
 
-Segal 0.1.0 targets dark themes on CPUI 0.4.0. The Stage 1 compatibility
-check moves to CPUI 0.4.0, including the independent settings app in
+This record covers the original CPUI 0.4.0 target. The 0.4.1 pin needs
+a separate downstream check. The Stage 1 decision covered the independent settings app in
 [draft #149](https://github.com/kein5/segal/pull/149). That was decided on
 18 December 2026 at 02:46 JST. Running the old 0.3.0 check after
 26 December was not chosen, and neither was recording both versions.

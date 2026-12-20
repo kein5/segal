@@ -3,8 +3,7 @@
 Recorded on 19 December 2026, after decision set 406. All nine questions in
 that set were answered as recommended, with no free-text additions. This
 document turns the answers into release conditions. It does not promise
-dates, because the first release waits on an upstream CPUI publication
-that Segal does not control.
+dates. The original release conditions are recorded below.
 
 The design itself lives elsewhere and is not repeated here. See the
 [generic design system plan](generic-design-system.md) for the seven
@@ -12,7 +11,15 @@ stages, [design.md](design.md) for the shadcn/ui mapping, and
 [public-api-0.1.md](public-api-0.1.md) for the inventory of the 116 public
 items in 0.1.0.
 
-## Where 0.1.0 stands
+## CPUI 0.4.1 update, 20 December 2026
+
+[CPUI 0.4.1](https://github.com/DEEIX-AI/cpui/releases/tag/v0.4.1)
+includes #535. The README example built against the unpacked Segal
+package and the crates.io renderer showed the checkbox without input
+on five Xvfb launches. The January fallback no longer applies. The
+14-day exception for 0.4.0 does not cover the three 0.4.1 crates.
+
+## Where 0.1.0 stood on 19 December
 
 The 0.1.0 candidate is essentially finished. What holds it is upstream.
 CPUI 0.4.0 can open a black X11 window on the first frame, and the fix
@@ -144,7 +151,7 @@ changes.
 
 Three things set the pace, and none of them resolves inside Segal alone.
 
-Upstream CPUI publication is the current limit. Every future pin bump
+Every future CPUI pin bump
 repeats the same shape: wait for a release, get an exception approval if
 the version is young, then try it downstream.
 

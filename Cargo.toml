@@ -20,7 +20,7 @@ include = [
 name = "segal_cpui"
 
 [dependencies]
-cpui = "=0.4.0"
+cpui = "=0.4.1"
 
 [[example]]
 name = "gallery"
