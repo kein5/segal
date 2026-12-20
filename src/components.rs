@@ -263,26 +263,7 @@ pub fn section_header(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle
     });
 }
 
-/// Raised Dark Studio setting group card with a section title and hairline border.
-pub fn setting_group(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, body: impl FnOnce(&mut Ui<'_>)) {
-    ui.column()
-        .w_fill()
-        .px(theme.spacing.medium)
-        .py(theme.spacing.small + 2.0)
-        .gap(theme.spacing.xsmall)
-        .bg(theme.palette.surface)
-        .border(1.0, theme.palette.border)
-        .rounded(theme.radii.group)
-        .children(|ui| {
-            ui.text(title)
-                .aria_role(Role::Heading)
-                .aria_label(title)
-                .text_size(theme.typography.subheading)
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(theme.palette.secondary_text);
-            body(ui);
-        });
-}
+pub use crate::setting_surface::setting_group;
 
 /// Gives a control of a settings row the row's description as its own accessible description.
 ///
@@ -460,29 +441,31 @@ fn render_setting_row(
     let mut label_resp: Option<Response> = None;
     let mut control_focused = false;
 
-    if stacked {
-        ui.column().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.xsmall).children(|ui| {
-            label_resp = row_words(ui, theme, words, None, focusable_info, &mut info);
-            control_focused = control(ui);
-        });
-    } else if layout == RowLayout::CompactControl {
-        let control_w = compact_control_slot_width(theme);
-        ui.row().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.medium).items_center().children(|ui| {
-            // `w_fill()` + `min_w(0.0)` gives the text column all remaining width beside the
-            // switch without ever forcing the enclosing setting group wider on frame 1.
-            ui.column().w_fill().min_w(0.0).children(|ui| {
+    crate::setting_surface::setting_surface(ui, theme, |ui| {
+        if stacked {
+            ui.column().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.xsmall).children(|ui| {
                 label_resp = row_words(ui, theme, words, None, focusable_info, &mut info);
-            });
-            ui.row().w(control_w).justify_end().items_center().children(|ui| {
                 control_focused = control(ui);
             });
-        });
-    } else if let Some(width) = label_width {
-        ui.row().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.medium).items_center().children(|ui| {
-            label_resp = row_words(ui, theme, words, Some(width), focusable_info, &mut info);
-            control_focused = control(ui);
-        });
-    }
+        } else if layout == RowLayout::CompactControl {
+            let control_w = compact_control_slot_width(theme);
+            ui.row().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.medium).items_center().children(|ui| {
+                // `w_fill()` + `min_w(0.0)` gives the text column all remaining width beside the
+                // switch without ever forcing the enclosing setting group wider on frame 1.
+                ui.column().w_fill().min_w(0.0).children(|ui| {
+                    label_resp = row_words(ui, theme, words, None, focusable_info, &mut info);
+                });
+                ui.row().w(control_w).justify_end().items_center().children(|ui| {
+                    control_focused = control(ui);
+                });
+            });
+        } else if let Some(width) = label_width {
+            ui.row().w_fill().py(theme.spacing.xsmall).gap(theme.spacing.medium).items_center().children(|ui| {
+                label_resp = row_words(ui, theme, words, Some(width), focusable_info, &mut info);
+                control_focused = control(ui);
+            });
+        }
+    });
 
     // The tooltip belongs to what carries the info mark: the name, or the sentence after it.
     let description = words.hint();

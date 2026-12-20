@@ -31,7 +31,9 @@ pub mod motion;
 pub mod node_card;
 #[cfg(test)]
 mod rules;
+pub mod setting_surface;
 pub mod step_meter;
+pub mod theme_preview;
 pub mod themes;
 pub mod title_bar;
 pub mod tokens;
@@ -72,4 +74,9 @@ pub use widgets::{
     history_skeleton, idle_danger_theme, input, kbd, place_toasts, progress, radio_group, scaled_switch, separator,
     settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule,
     sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
+};
+
+pub use theme_preview::{
+    THEME_CARD_WIDTH_BASE, THEME_PREVIEW_HEIGHT_BASE, ThemeCardResponse, ThemePreviewCard, paint_theme_preview,
+    theme_preview_card,
 };
