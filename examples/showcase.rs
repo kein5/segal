@@ -331,6 +331,23 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
     });
     sample!(
+        "icon-controls",
+        "Icon controls",
+        "Keep selection, focus and unavailable actions distinct.",
+        |ui, theme| {
+            let mut search = ui.local("search-open", || true);
+            ui.row().gap(6.).children(|ui| {
+                let mut tools = IconTools::default();
+                tools.toggle(ui, theme, IconName::Search, "Search", &mut search);
+                tools.command(ui, IconName::Plus, "Add", None);
+                tools.command(ui, IconName::Undo, "Undo", None);
+                tools.command(ui, IconName::Redo, "Redo", Some("No changes to redo"));
+                tools.finish(ui);
+            });
+            ui.local_mut("search-open", || true, |value| *value = search);
+        }
+    );
+    sample!(
         "percent-slider",
         "Percentage slider",
         "Adjust a value in one percentage point increments.",

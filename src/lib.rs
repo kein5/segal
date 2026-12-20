@@ -36,7 +36,7 @@ pub mod title_bar;
 pub mod tokens;
 pub mod widgets;
 
-pub use compact_controls::{notification_button, percent_slider};
+pub use compact_controls::{IconTools, notification_button, percent_slider};
 pub use compact_text::middle_ellipsis;
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
