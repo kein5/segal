@@ -159,6 +159,59 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         search_field(ui, theme, &mut query, "Search messages", Some("Ctrl K"));
         ui.local_mut("query", String::new, |value| *value = query);
     });
+    sample!("items", "Item list", "Select, toggle or reorder items independently.", |ui, theme| {
+        let init = || (ItemList::default(), 1, [(1, "Notes", true), (2, "Photos", false)]);
+        let (mut list, mut selected, mut items) = ui.local_mut("items", init, |state| std::mem::replace(state, init()));
+        let rows = items.map(|(id, name, on)| ItemRow {
+            id,
+            name,
+            on,
+            detail: if on { "On" } else { "Off" },
+            busy: false,
+            toggle_disabled_reason: None,
+            commands: &[],
+        });
+        let labels = ItemLabels {
+            open: "Open",
+            selected: "Selected",
+            pending: "Saving",
+            menu: "Actions",
+            reorder: "Reorder",
+            moving: "Move with arrows, Enter to finish, Esc to cancel",
+        };
+        ui.column().w(270).h(112).children(|ui| {
+            match list.show::<()>(ui, theme, &rows, Some(selected), false, labels) {
+                Some(ItemEvent::Select(id)) => selected = id,
+                Some(ItemEvent::Toggle { id, on }) => {
+                    if let Some(item) = items.iter_mut().find(|item| item.0 == id) {
+                        item.2 = on;
+                    }
+                    list.finish_toggle(id);
+                }
+                Some(ItemEvent::Move { .. }) => items.swap(0, 1),
+                _ => {}
+            }
+        });
+        ui.local_mut("items", init, |state| *state = (list, selected, items));
+    });
+    sample!("status-card", "Status card", "Keep an action beside the current status.", |ui, theme| {
+        let paused = ui.local("paused", || false);
+        let card = StatusCard {
+            title: "Sync",
+            lines: &[],
+            fallback: StatusLine { icon: IconName::Folder, text: if paused { "Paused" } else { "Shared folder" } },
+            alert: paused,
+            action: !paused,
+            label: if paused { "Resume" } else { "Pause" },
+            action_icon: if paused { IconName::RotateCcw } else { IconName::Pause },
+            destructive: !paused,
+        };
+        ui.column().w(260).children(|ui| {
+            if let Some(next) = card.show(ui, theme, false, |p, i, r, c| p.icon(i, r, c)) {
+                ui.local_mut("paused", || false, |value| *value = next);
+            }
+        });
+    });
     sample!("switch", "Switch", "Turn a setting on or off immediately.", |ui, theme| {
         let mut enabled = ui.local("enabled", || true);
         scaled_switch(ui, theme, &mut enabled, "Live captions", SwitchOptions::default());
