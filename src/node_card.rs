@@ -118,6 +118,7 @@ pub struct CardFrameSpec<'a> {
     pub focused: bool,
     pub show_detail: bool,
     pub status_tone: CardStatusTone,
+    /// Empty for a quiet state. The caller keeps the full status in its accessible name and tooltip.
     pub status_text: &'a str,
     /// Real live audio level `0.0..=1.0`, if available; `None` hides the 5-bar meter.
     pub level_meter: Option<f32>,
@@ -260,19 +261,20 @@ pub fn paint_card_frame(
     let inner = Rect::new(ox + border_w, border_w, (width - border_w * 2.0).max(0.0), (h - border_w * 2.0).max(0.0));
     p.rounded(inner, (CARD_RADIUS - border_w).max(0.0), fill);
 
-    // Tier 1: keep a small type mark when the full icon no longer fits.
+    // A quiet card still has a type glyph. Reserve saturated type marks for activity or warnings.
+    let icon = if spec.status_tone == CardStatusTone::Inactive && spec.status_text.is_empty() {
+        palette.secondary_text
+    } else {
+        spec.icon_color
+    };
     if !spec.show_detail {
-        p.rounded(
-            Rect::new(ox + ICON_TILE_X + 11., ICON_TILE_Y + 11., 16., 16.),
-            5.,
-            spec.icon_color.alpha(content_alpha),
-        );
+        p.rounded(Rect::new(ox + ICON_TILE_X + 11., ICON_TILE_Y + 11., 16., 16.), 5., icon.alpha(content_alpha));
     }
     if spec.show_detail {
         draw_icon(
             p,
             (ox + ICON_TILE_X + ICON_TILE_SIZE * 0.5, ICON_TILE_Y + ICON_TILE_SIZE * 0.5),
-            spec.icon_color.alpha(content_alpha),
+            icon.alpha(content_alpha),
         );
     }
 

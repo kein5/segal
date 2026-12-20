@@ -348,12 +348,12 @@ mod tests {
 
     #[test]
     fn context_actions_follow_the_row_without_changing_selection() {
-        for split in [false, true] {
+        for scale in [100, 200] {
             let mut s = Stage::new(1000.);
-            s.app.scale = if split { 200 } else { 100 };
+            s.app.scale = scale;
             s.app.count = 0;
             s.ctx.set_theme(SegalTheme::dark_studio().with_ui_scaling(s.app.scale).to_cpui_theme());
-            s.app.list.context_actions(split);
+            s.app.list.context_actions();
             s.app.list.focus_row(2);
             s.frames();
             s.ctx.input.shift = true;
@@ -368,7 +368,7 @@ mod tests {
             s.ctx.input.secondary = true;
             s.frames();
             assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
-            s.shot(if split { "context-split" } else { "context" });
+            s.shot(if scale == 200 { "context-200" } else { "context" });
             s.key(Key::Down);
             assert_eq!(s.focused(), "複製");
             assert_eq!(s.app.selected, Some(1));

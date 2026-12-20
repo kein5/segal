@@ -434,9 +434,9 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("step-meter", "Step meter", "Compare completed steps with the total.", |ui, theme| {
         ui.column().w(220.).gap(8.).children(|ui| {
-            step_meter(ui, theme, "Setup", 0, 4, MeterStyle::Track);
-            step_meter(ui, theme, "Setup", 2, 4, MeterStyle::Dots);
-            step_meter(ui, theme, "Setup", 4, 4, MeterStyle::Track);
+            step_meter(ui, theme, "Setup", 0, 4);
+            step_meter(ui, theme, "Setup", 2, 4);
+            step_meter(ui, theme, "Setup", 4, 4);
         });
     });
     sample!("progress", "Progress", "Show how much of a task is complete.", |ui, theme| {
