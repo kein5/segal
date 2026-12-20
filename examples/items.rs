@@ -497,10 +497,12 @@ mod tests {
         }
         s.shot("hint");
         let before = s.node(Role::Button, "すべて停止").bounds();
-        s.ctx.input.scroll = 520.;
+        let first = s.node(Role::Button, "1 / 100").bounds().unwrap();
+        assert_eq!(first.height(), 44.);
+        s.ctx.input.scroll = first.height() as f32 * 10.;
         s.frames();
         assert_eq!(s.node(Role::Button, "すべて停止").bounds(), before);
-        assert!(s.node(Role::Button, "11 / 100").bounds().unwrap().y0 < 400.);
+        assert_eq!(s.node(Role::Button, "11 / 100").bounds().unwrap().y0, first.y0);
         assert_eq!(s.app.selected, Some(1));
     }
 
@@ -563,8 +565,9 @@ mod tests {
             s.ctx.input.pressed = true;
             s.ctx.input.down = true;
             s.frames();
-            s.ctx.input.pointer = Some((x, y + 104.));
+            s.ctx.input.pointer = Some((x, y + 2. * b.height() as f32));
             s.frames();
+            assert!(s.node(Role::Button, "1 / 100").label().unwrap().contains(LABELS.moving));
             if cancel {
                 s.key(Key::Escape);
             }
