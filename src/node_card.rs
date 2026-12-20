@@ -6,7 +6,7 @@
 //! - Tier 1 (Header, `0..54` px): 38×38 rounded-11 icon tile (16% tint + kind-color line glyph,
 //!   with optional confirmation-required badge), 14.5 px semibold single-line truncated title,
 //!   42×24 on/off toggle pill.
-//! - Tier 2 (Status, `56..80` px): 7 px status dot + 11.5 px single-line status text (+ optional
+//! - Tier 2 (Status, `56..80` px): status symbol and optional single-line text (+ optional
 //!   5-bar live level meter on the right edge when real audio level data is provided).
 //! - Tier 3 (Ports, `84..` px): `max(in_ports.len(), out_ports.len()).max(1)` rows × 26 px + 8 px
 //!   bottom padding. Input ports sit on the left edge, output ports on the right edge (15 px circles:
@@ -83,7 +83,7 @@ pub enum PortVisualState {
     KeyboardTarget,
 }
 
-/// Semantic status tone for Tier 2's 7 px status dot and text.
+/// Semantic status tone for Tier 2's status symbol and text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardStatusTone {
     Active,
@@ -333,12 +333,14 @@ pub fn paint_card_frame(
     };
     let dot_cx = ox + 15.5;
     let dot_cy = 67.5;
+    // A 7 px ring collapses to three pixels at Fit. Use more of the same 24 px tier.
+    let r = if spec.show_detail { 3.5 } else { 6. };
     // Shape distinguishes running, idle and warning even without hue.
     match spec.status_tone {
-        CardStatusTone::Active => p.rect(Rect::new(dot_cx - 3.5, dot_cy - 3.5, 7., 7.), dot_color),
+        CardStatusTone::Active => p.rect(Rect::new(dot_cx - r, dot_cy - r, 2. * r, 2. * r), dot_color),
         CardStatusTone::Inactive => {
-            p.rounded(Rect::new(dot_cx - 3.5, dot_cy - 3.5, 7., 7.), 3.5, dot_color);
-            p.rounded(Rect::new(dot_cx - 2., dot_cy - 2., 4., 4.), 2., fill);
+            p.rounded(Rect::new(dot_cx - r, dot_cy - r, 2. * r, 2. * r), r, dot_color);
+            p.rounded(Rect::new(dot_cx - r * 0.55, dot_cy - r * 0.55, r * 1.1, r * 1.1), r * 0.55, fill);
         }
         CardStatusTone::Warning => {
             p.rect(Rect::new(dot_cx - 1.5, dot_cy - 5., 3., 6.), dot_color);
