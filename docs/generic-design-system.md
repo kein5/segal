@@ -134,20 +134,33 @@ source first. Adopt those controls in separate screen changes.
 
 ## Release and first use
 
-[The manifest](../Cargo.toml) disables publication. Keep publication disabled
-during design work. Before 0.1.0, confirm name availability and ownership, set the
-package contents explicitly and inspect `cargo package --list`. Include
-files referenced by examples and tests or keep the catalog outside the
-package. Check font redistribution terms and include the OFL if shipping the
-font. Verify the unpacked package, rustdoc, license and `cargo publish --dry-run`.
-Publish only after approval. Use tools and dependencies at least 14 days old.
-CPUI 0.4.0 is an approved exception to that wait, and #211 has landed it on
-main. The Stage 1 compatibility check, including #149, moves to 0.4.0
-instead of waiting for the CPUI 0.3.0 age check on 26 December 2026. That
-was decided on 18 December 2026 at 02:46 JST, and
-[the Stage 1 record](stage1-cpui-0.4.md) holds the conditions. The exception
-covers CPUI 0.4.0 only, so other dependencies and tools still need an age
-check. Apply the same wait to new SEGAL releases before ASTAROT adopts them.
+Repeat these checks on the final merged revision before publishing 0.1.0.
+
+1. Confirm the crate name and who can publish it. Compare `cargo package --list`
+   with the [manifest](../Cargo.toml). Check the MIT license and test data.
+   Keep examples and the catalog's OFL font outside the crate.
+2. Run `cargo test --locked`, build rustdoc and run `cargo package --locked`.
+   Test the unpacked archive and run `cargo publish --dry-run --locked`.
+3. Create the [README app](../README.md#getting-started) outside the checkout
+   with an empty Cargo home, a new target directory and no copied lockfile.
+   Set `SEGAL` to the absolute path of the unpacked crate and run
+   `cargo run --config "patch.crates-io.segal-cpui.path='$SEGAL'"`.
+   Only Segal comes from disk. Use the unmodified CPUI 0.4.1 registry crates.
+4. On X11, check that **Show notifications** appears checked before resizing
+   or pressing a key. Focus it with Tab and press Space twice to clear and
+   restore it. Record the display server and renderer with the result.
+
+Publication requires separate approval and a designated publisher. After
+publication, repeat the clean build from crates.io without overrides. The
+owner still needs to decide whether to check Segal itself immediately or
+wait 14 days. ASTAROT must wait 14 days before adopting a new Segal release.
+
+Wait 14 days from publication before adopting tools or pinning dependencies.
+Check every addition and upgrade in Cargo.lock, including transitive crates.
+Only the owner can approve exceptions. [#237](https://github.com/kein5/segal/pull/237)
+records approval for `cpui`, `cpui-icons` and `cpui-render` at 0.4.1.
+[Decision 399, question 5](https://github.com/kein5/segal/pull/230#issuecomment-7835169655)
+waives the wait only for dependencies resolved by a fresh user install.
 
 The manifest pins `cpui = "=0.4.1"`. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
@@ -160,19 +173,20 @@ code in examples or private modules. Promise preset IDs, role meanings,
 documented interactions and reduced motion. Pixel positions, internal fixture
 keys and animation samples can change within those guarantees.
 
-Write Getting Started around a standalone Cargo project outside the workspace.
-Show the matching dependencies, imports and a complete `cpui::App` with a
-boolean and a named theme. Follow [the gallery](../examples/gallery.rs) for
-`Options::theme`, font setup and `cpui::run`. Draw a labeled `checkbox`,
-toggle it with Space, then change mode without losing its value. Build it
-against the unpacked crate and again from the registry with no path overrides.
 Use the [interactive catalog](../showcase/index.html) for discovery and
 visual comparison. Its generated samples and image fallback cannot prove a
 downstream application builds.
 
 ## What we can claim today
 
-### Dark-only SEGAL 0.1.0 with CPUI 0.4.0, 18 December 2026
+### Segal 0.1.0 with CPUI 0.4.1, 20 December 2026
+
+See the [platform table](../README.md#platform-coverage) for current coverage.
+[#237](https://github.com/kein5/segal/pull/237) brought in the upstream X11
+fix. The README app showed the checked box without input on Xvfb with
+software rendering. This check does not establish physical desktop support.
+
+### Historical checks with CPUI 0.4.0, 18 December 2026
 
 These checks ran on CachyOS Linux x86_64 with rustc 1.100.1 against
 [the source at 4e5e22a](https://github.com/kein5/segal/tree/4e5e22a313f5fe66f1d079b495e19cbf96704f80)
@@ -265,7 +279,7 @@ last passing claim if a target fails.
 | --- | --- | --- |
 | 1. Capture compatibility | Compare the original fixture, isolate dialog motion, compile the independent settings app against a pinned revision and record the current target jobs. | A second project can use the crate at that revision. |
 | 2. Separate application policy | Add the preset API and compatibility wrappers, test a temporary ASTAROT dependency override and compare existing dark output. Update public descriptions in a separate PR after approval. | A CPUI kit usable without ASTAROT configuration. |
-| 3. Release and migrate | Check the package, publish after approval, observe the age rule and repeat the consumer build. Switch ASTAROT and pass its package checks. | An installable release with one confirmed downstream application. |
+| 3. Release and migrate | Check the package, publish after approval, then repeat the consumer build. Observe the age rule before ASTAROT adopts Segal and run its package checks. | An installable release with one confirmed downstream application. |
 | 4. Add light mode | Pass the twelve theme combinations and mode switches in the app and catalog. | Six presets with light and dark modes. |
 | 5. Verify desktop | Require each OS job and record the release checks above. Promote targets individually. | Verified desktop configurations by OS and version. |
 | 6. Exercise WASM | Require live and fallback checks for each named browser and publish the limitations. | Experimental Web support for the passing browser matrix. |
