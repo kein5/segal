@@ -1,4 +1,4 @@
-//! Segal is a design system for CPUI 0.4.0. It supports dark mode only.
+//! Segal is a design system for CPUI 0.4.1. It supports dark mode only.
 //!
 //! Apply the same theme to CPUI controls and Segal widgets.
 //!

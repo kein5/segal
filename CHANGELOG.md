@@ -6,7 +6,7 @@
 
 ## 0.1.0
 
-Segal's first crate release targets CPUI 0.4.0 and supports dark mode only.
+Segal's first crate release targets CPUI 0.4.1 and supports dark mode only.
 
 - Choose one of six dark themes or set the base and accent colors.
 - Apply Segal typography, spacing and colors to CPUI widgets and responsive settings rows.

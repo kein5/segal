@@ -595,6 +595,7 @@ impl SegalTheme {
             row_height: even(32.0),
             spacing: self.spacing.small,
             motion: self.motion.effective_fast(),
+            motion_effects: cpui::MotionEffects::all(),
             disabled_opacity: 0.5,
         }
     }
