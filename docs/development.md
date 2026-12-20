@@ -83,6 +83,8 @@ pyftsubset NotoSansCJK-Regular.ttc --font-number=0 \
 
 ## Component gallery
 
+See the [item list and pinned status example](item-list/README.md) for a 100-item list, confirmation, reordering and a compact rail.
+
 Run `cargo run --locked --example gallery` to preview settings, progress bars and
 a status message. Choose a preset and a UI scale, then resize the window to see
 the rows stack. Turn on **Reduce motion** to stop the moving progress segment.

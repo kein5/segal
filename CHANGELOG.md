@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a virtual item list with controlled switches, menus and reordering, and a persistent status card for wide and compact layouts.
+
 ## 0.1.0
 
 Segal's first crate release targets CPUI 0.4.0 and supports dark mode only.
