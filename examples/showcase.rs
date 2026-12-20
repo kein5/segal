@@ -330,6 +330,30 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             }
         });
     });
+    sample!(
+        "percent-slider",
+        "Percentage slider",
+        "Adjust a value in one percentage point increments.",
+        |ui, theme| {
+            let mut value = ui.local("percent", || 100);
+            ui.row().w(220.).children(|ui| percent_slider(ui, theme, "Scale (%)", &mut value, 25..=200));
+            ui.local_mut("percent", || 100, |current| *current = value);
+        }
+    );
+    sample!("notifications", "Notifications", "Mark unread messages without moving the button.", |ui, theme| {
+        ui.row().gap(8.).children(|ui| {
+            notification_button(ui, theme, "Messages", false, false);
+            notification_button(ui, theme, "Unread messages", true, false);
+            notification_button(ui, theme, "Close messages", false, true);
+        });
+    });
+    sample!("step-meter", "Step meter", "Compare completed steps with the total.", |ui, theme| {
+        ui.column().w(220.).gap(8.).children(|ui| {
+            step_meter(ui, theme, "Setup", 0, 4, MeterStyle::Track);
+            step_meter(ui, theme, "Setup", 2, 4, MeterStyle::Dots);
+            step_meter(ui, theme, "Setup", 4, 4, MeterStyle::Track);
+        });
+    });
     sample!("progress", "Progress", "Show how much of a task is complete.", |ui, theme| {
         ui.column().w_fill().gap(8).children(|ui| {
             ui.text("Downloading · 65%");

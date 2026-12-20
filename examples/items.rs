@@ -22,6 +22,7 @@ const FACTS: &[StatusLine<'static, IconName>] = &[
 ];
 struct Example {
     list: ItemList<usize>,
+    scale: i64,
     items: Vec<(usize, String, bool)>,
     next: usize,
     selected: Option<usize>,
@@ -39,6 +40,7 @@ impl Default for Example {
     fn default() -> Self {
         Self {
             list: ItemList::default(),
+            scale: 100,
             items: (1..=100)
                 .map(|i| {
                     (
@@ -109,7 +111,7 @@ impl Example {
 }
 impl App for Example {
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        let t = SegalTheme::dark_studio();
+        let t = SegalTheme::dark_studio().with_ui_scaling(self.scale);
         let width = ui.window_size().0;
         let compact = self.compact || (width < 680. && !self.expanded);
         let w = if compact { 70. } else { item_sidebar_width(width).max(230.) };
@@ -342,6 +344,38 @@ mod tests {
             .filter(|(_, n)| n.role() == Role::MenuItem)
             .map(|(_, n)| n.label().unwrap().to_owned())
             .collect()
+    }
+
+    #[test]
+    fn context_actions_follow_the_row_without_changing_selection() {
+        for split in [false, true] {
+            let mut s = Stage::new(1000.);
+            s.app.scale = if split { 200 } else { 100 };
+            s.app.count = 0;
+            s.ctx.set_theme(SegalTheme::dark_studio().with_ui_scaling(s.app.scale).to_cpui_theme());
+            s.app.list.context_actions(split);
+            s.app.list.focus_row(2);
+            s.frames();
+            s.ctx.input.shift = true;
+            s.key(Key::F10);
+            s.ctx.input.shift = false;
+            assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+            s.key(Key::Escape);
+            assert!(s.focused().contains("2 / 100"));
+            let bounds = s.node(Role::Button, "2 / 100").bounds().unwrap();
+            s.ctx.input.pointer = Some((bounds.x0 as f32 + 15., bounds.y0 as f32 + 12.));
+            s.frames();
+            s.ctx.input.secondary = true;
+            s.frames();
+            assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+            s.shot(if split { "context-split" } else { "context" });
+            s.key(Key::Down);
+            assert_eq!(s.focused(), "複製");
+            assert_eq!(s.app.selected, Some(1));
+            s.key(Key::Enter);
+            assert_eq!(s.app.commands_sent, [(2, 1)]);
+            assert!(menu_labels(&s).is_empty());
+        }
     }
 
     #[test]

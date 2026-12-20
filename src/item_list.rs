@@ -10,6 +10,10 @@ fn scale(theme: &SegalTheme) -> f32 {
     (theme.ui_scaling_percent as f32 / 100.).max(1.)
 }
 
+fn row_height(scale: f32, split: bool) -> f32 {
+    scale * if split { 84. } else { 52. }
+}
+
 /// Width in logical pixels at 100% scaling, given the available application width.
 pub fn item_sidebar_width(width: f32) -> f32 {
     if width < 680. {
@@ -85,6 +89,10 @@ enum Part {
 
 /// Keep one state per list. The caller owns order, selection and confirmation.
 pub struct ItemList<Id> {
+    context: bool,
+    split_controls: bool,
+    popup: Option<RowMenu<Id>>,
+    viewport: Option<(f32, f32, f32)>,
     page: usize,
     drag: Option<cpui::Id>,
     pending: Vec<Id>,
@@ -98,6 +106,10 @@ pub struct ItemList<Id> {
 impl<Id> Default for ItemList<Id> {
     fn default() -> Self {
         Self {
+            context: false,
+            split_controls: false,
+            popup: None,
+            viewport: None,
             page: 1,
             drag: None,
             pending: vec![],
@@ -110,9 +122,114 @@ impl<Id> Default for ItemList<Id> {
     }
 }
 
+struct RowMenu<Id> {
+    id: Id,
+    at: (f32, f32),
+    focus: Option<usize>,
+}
+
+enum MenuResult<A> {
+    Open,
+    Dismiss,
+    Return,
+    Reorder,
+    Choose(A),
+}
+
+impl<Id: Hash + Copy> RowMenu<Id> {
+    fn show<A: Copy>(
+        &mut self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        labels: ItemLabels<'_>,
+        commands: &[ItemCommand<'_, A>],
+    ) -> MenuResult<A> {
+        if ui.take_key(Key::Escape) {
+            return MenuResult::Return;
+        }
+        let (w, h) = ui.window_size();
+        let width = (210. * scale(theme)).min(w - 12.).max(1.);
+        let mut controls = ui.theme();
+        controls.control_height_sm = controls.control_height_sm.min(44.);
+        controls.font_size_sm = controls.font_size_sm.min(20.);
+        let count = commands.len() + 1;
+        let height = (controls.control_height_sm * count as f32 + 12.).min(h - 12.).max(1.);
+        let x = self.at.0.clamp(0., (w - width - 6.).max(0.));
+        let y = self.at.1.clamp(0., (h - height - 6.).max(0.));
+        let rect = Rect::new(x, y, width, height);
+        if (ui.input().pressed || ui.input().secondary)
+            && self.focus.is_none()
+            && ui.input().pointer.is_some_and(|(px, py)| !rect.contains(px, py))
+        {
+            return MenuResult::Dismiss;
+        }
+        let mut result = MenuResult::Open;
+        ui.key(("row-actions", self.id), |ui| {
+            ui.with_theme(controls, |ui| {
+                ui.overlay(cpui::Place::At(x, y))
+                    .w(width)
+                    .h(height)
+                    .bg(theme.palette.dialog)
+                    .rounded(8.)
+                    .p(6.)
+                    .children(|ui| {
+                        ui.scroll().fill().children(|ui| {
+                            ui.column().w_fill().gap(0.).children(|ui| {
+                                let mut rows = Vec::with_capacity(count);
+                                for i in 0..count {
+                                    let label = if i == 0 { labels.reorder } else { commands[i - 1].label };
+                                    let mut style = ui.theme();
+                                    if i != 0 && commands[i - 1].destructive {
+                                        style.foreground = theme.palette.state_failed;
+                                    }
+                                    let response = ui.with_theme(style, |ui| {
+                                        ui.button(label).small().ghost().w_fill().aria_role(Role::MenuItem).response()
+                                    });
+                                    if response.clicked() {
+                                        result = if i == 0 {
+                                            MenuResult::Reorder
+                                        } else {
+                                            MenuResult::Choose(commands[i - 1].action)
+                                        };
+                                    }
+                                    rows.push(response);
+                                }
+                                if let Some(i) = rows.iter().position(|r| r.focused()) {
+                                    if ui.take_key(Key::Up) {
+                                        self.focus = Some((i + count - 1) % count);
+                                    } else if ui.take_key(Key::Down) {
+                                        self.focus = Some((i + 1) % count);
+                                    } else if ui.take_key(Key::Home) {
+                                        self.focus = Some(0);
+                                    } else if ui.take_key(Key::End) {
+                                        self.focus = Some(count - 1);
+                                    }
+                                } else if self.focus.is_none() && rows.iter().any(|r| r.lost_focus()) {
+                                    result = MenuResult::Dismiss;
+                                }
+                                if let Some(i) = self.focus.take() {
+                                    ui.focus(&rows[i.min(count - 1)]);
+                                }
+                            });
+                        });
+                    });
+            })
+        });
+        result
+    }
+}
+
 struct Drag<Id>(Id, cpui::Id);
 
 impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
+    /// Replace the visible menu button with secondary click, long press and Shift+F10.
+    /// Include the shortcut in the localized menu hint. At large sizes, callers can
+    /// reserve a second line for the switch to preserve the width of the title.
+    pub fn context_actions(&mut self, split_controls: bool) {
+        self.context = true;
+        self.split_controls = split_controls;
+    }
+
     /// Call after acceptance, rejection or failure, including dialog cancellation.
     /// Supply the committed value on the next frame.
     pub fn finish_toggle(&mut self, id: Id) {
@@ -146,9 +263,16 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
         let changed = self.compact != compact;
         self.compact = compact;
         if compact {
+            self.popup = None;
             self.moving = None;
-            let open =
-                ui.button("").icon(IconName::List).icon_only().aria_label(labels.open).tooltip(labels.open).response();
+            let open = ui
+                .button("")
+                .ghost()
+                .icon(IconName::List)
+                .icon_only()
+                .aria_label(labels.open)
+                .tooltip(labels.open)
+                .response();
             if changed && self.focus.is_some() {
                 ui.focus(&open);
             }
@@ -174,7 +298,8 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
         self.focus = None;
         let mut event = None;
         let scale = scale(theme);
-        let height = 52. * scale;
+        let split = self.split_controls && scale >= 1.5;
+        let height = row_height(scale, split);
         let last = rows.len().saturating_sub(1);
         let moving = self.moving.and_then(|(id, to)| Some((index(id)?, to.min(last))));
         if moving.is_none() {
@@ -203,13 +328,17 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                 let busy = row.busy || self.pending.contains(&id);
                 let disabled = busy || row.toggle_disabled_reason.is_some();
                 let detail = if busy && row.toggle_disabled_reason.is_none() { labels.pending } else { row.detail };
-                let view = RowView { row: ItemRow { detail, ..row }, active, picked, disabled };
+                let view =
+                    RowView { context: self.context, split, row: ItemRow { detail, ..row }, active, picked, disabled };
                 let (name, switch, menu) = view.controls(ui, theme, labels, i, rows.len());
                 if switch.changed() && !disabled {
                     self.pending.push(id);
                     event = Some(ItemEvent::Toggle { id, on: !row.on });
                 }
-                for (part, resp) in [(Part::Name, &name), (Part::Switch, &switch), (Part::Menu, &menu)] {
+                for (part, resp) in [(Part::Name, &name), (Part::Switch, &switch)]
+                    .into_iter()
+                    .chain(menu.as_ref().map(|m| (Part::Menu, m)))
+                {
                     if self.request == Some((id, part)) {
                         ui.focus(if part == Part::Switch && disabled { &name } else { resp });
                         self.request = None;
@@ -219,17 +348,35 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         self.focus = Some((id, part));
                     }
                 }
-                ui.dropdown_menu(&menu).children(|ui| {
-                    if ui.menu_item(labels.reorder).icon(IconName::GripVertical).clicked() {
-                        self.moving = Some((id, i));
-                        self.focus_row(id);
+                if self.context && moving.is_none() && !busy {
+                    let shortcut = (name.focused() || switch.focused())
+                        && ui.input().preedit.is_empty()
+                        && ui.input().shift
+                        && ui.take_key(Key::F10);
+                    if shortcut || name.secondary_clicked() || switch.secondary_clicked() {
+                        let r = name.rect();
+                        let at =
+                            if shortcut { (r.x + 12., r.y + r.h) } else { ui.input().pointer.unwrap_or((r.x, r.y)) };
+                        self.popup = Some(RowMenu { id, at, focus: Some(0) });
+                        ui.request_repaint();
                     }
-                    for cmd in row.commands {
-                        if ui.menu_item(cmd.label).when(cmd.destructive, |b| b.danger()).clicked() {
-                            event = Some(ItemEvent::Command { id, action: cmd.action });
+                }
+                if let Some(menu) = menu {
+                    ui.dropdown_menu(&menu).children(|ui| {
+                        if ui.menu_item(labels.reorder).icon(IconName::GripVertical).clicked() {
+                            self.moving = Some((id, i));
+                            self.focus_row(id);
                         }
-                    }
-                });
+                        for cmd in row.commands {
+                            if ui.menu_item(cmd.label).when(cmd.destructive, |b| b.danger()).clicked() {
+                                event = Some(ItemEvent::Command { id, action: cmd.action });
+                            }
+                        }
+                    });
+                }
+                if self.popup.is_some() {
+                    return;
+                }
                 if moving.is_none() {
                     if ui.drag_source(&name, || Drag(id, name.id())) {
                         self.drag = Some(name.id());
@@ -274,8 +421,36 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                     event = Some(ItemEvent::Select(id));
                 }
             });
+        if let Some(mut popup) = self.popup.take()
+            && let Some(i) = index(popup.id)
+            && !rows[i].busy
+            && !self.pending.contains(&popup.id)
+        {
+            let id = popup.id;
+            match popup.show(ui, theme, labels, rows[i].commands) {
+                MenuResult::Open => self.popup = Some(popup),
+                MenuResult::Dismiss => {}
+                MenuResult::Return => self.focus_row(id),
+                MenuResult::Reorder => {
+                    self.moving = Some((id, i));
+                    self.focus_row(id);
+                }
+                MenuResult::Choose(action) => {
+                    self.focus_row(id);
+                    event = Some(ItemEvent::Command { id, action });
+                }
+            }
+        }
         if let Some(metrics) = ui.scroll_metrics(&list) {
+            // Template creation can resize the list after selection has changed.
+            // The previous extent cannot include a newly appended last row.
+            let layout = (metrics.viewport, metrics.extent, height);
+            if self.viewport.replace(layout) != Some(layout) && moving.is_none() {
+                reveal = reveal.or_else(|| selected.and_then(index));
+            }
             self.page = (metrics.viewport / height).floor().max(1.) as usize;
+        } else {
+            self.viewport = None;
         }
         if let Some(&Drag(id, key)) = ui.drag_payload::<Drag<Id>>()
             && self.drag == Some(key)
@@ -297,6 +472,8 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
 }
 
 struct RowView<'a, Id, Action> {
+    context: bool,
+    split: bool,
     row: ItemRow<'a, Id, Action>,
     active: bool,
     picked: bool,
@@ -311,71 +488,99 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         labels: ItemLabels<'_>,
         i: usize,
         count: usize,
-    ) -> (cpui::Response, cpui::Response, cpui::Response) {
-        let Self { row, active, picked, disabled } = self;
+    ) -> (cpui::Response, cpui::Response, Option<cpui::Response>) {
+        let Self { row, active, picked, disabled, context, split } = self;
         let detail = row.detail;
         let reason = row.toggle_disabled_reason.filter(|&text| text != detail);
         let mut full = format!("{} / {}  {}  {}", i + 1, count, row.name, detail);
-        for state in [reason, active.then_some(labels.selected), picked.then_some(labels.moving)].into_iter().flatten()
+        for state in
+            [context.then_some(labels.menu), reason, active.then_some(labels.selected), picked.then_some(labels.moving)]
+                .into_iter()
+                .flatten()
         {
             full.push_str("  ");
             full.push_str(state);
         }
         let scale = scale(theme);
-        let height = 52. * scale;
-        ui.row().w_fill().h(height).items_center().gap(4. * scale).children(|ui| {
-            let name = ui
-                .canvas(Sizing::FILL, height)
-                .rounded(6.)
-                .keys(&[
-                    Key::Enter,
-                    Key::Space,
-                    Key::Up,
-                    Key::Down,
-                    Key::Home,
-                    Key::End,
-                    Key::PageUp,
-                    Key::PageDown,
-                    Key::Escape,
-                ])
-                .aria_role(Role::Button)
-                .aria_label(&full)
-                .paint(|p| paint_name(p, theme, i, row, active, picked));
-            if !ui.is_dragging() {
-                let mut hint = format!("{} · {}", row.name, detail);
-                for extra in [reason, picked.then_some(labels.moving)].into_iter().flatten() {
-                    hint.push_str(" · ");
-                    hint.push_str(extra);
+        let height = row_height(scale, split);
+        (if split { ui.column() } else { ui.row() })
+            .w_fill()
+            .h(height)
+            .items_center()
+            .gap(if split { 0. } else { 4. * scale })
+            .children(|ui| {
+                let name = ui
+                    .canvas(Sizing::FILL, 52. * scale)
+                    .rounded(6.)
+                    .keys(&[
+                        Key::Enter,
+                        Key::Space,
+                        Key::Up,
+                        Key::Down,
+                        Key::Home,
+                        Key::End,
+                        Key::PageUp,
+                        Key::PageDown,
+                        Key::F10,
+                        Key::Escape,
+                    ])
+                    .aria_role(Role::Button)
+                    .aria_label(&full)
+                    .paint(|p| paint_name(p, theme, i, row, active, picked));
+                if !ui.is_dragging() {
+                    let mut hint = format!("{}  {}", row.name, detail);
+                    if context {
+                        hint.push_str("  ");
+                        hint.push_str(labels.menu);
+                    }
+                    for extra in [reason, picked.then_some(labels.moving)].into_iter().flatten() {
+                        hint.push_str(" · ");
+                        hint.push_str(extra);
+                    }
+                    ui.tooltip(&name, hint);
                 }
-                ui.tooltip(&name, hint);
-            }
-            // CPUI settles input with a second pass before drawing.
-            // Discard the proposal and pass the committed value again.
-            let mut value = row.on;
-            let switch = scaled_switch(
-                ui,
-                theme,
-                &mut value,
-                "",
-                SwitchOptions {
-                    disabled,
-                    name: Some(row.name),
-                    description: Some(row.toggle_disabled_reason.unwrap_or(detail)),
-                    at_row_end: true,
-                },
-            );
-            let menu = ui
-                .button("")
-                .small()
-                .ghost()
-                .icon(IconName::More)
-                .icon_only()
-                .aria_label(format!("{} {}", labels.menu, row.name))
-                .tooltip(labels.menu)
-                .response();
+                // CPUI settles input with a second pass before drawing.
+                // Discard the proposal and pass the committed value again.
+                let buttons = |ui: &mut Ui| {
+                    let mut value = row.on;
+                    let switch = scaled_switch(
+                        ui,
+                        theme,
+                        &mut value,
+                        "",
+                        SwitchOptions {
+                            disabled,
+                            name: Some(row.name),
+                            description: Some(row.toggle_disabled_reason.unwrap_or(detail)),
+                            at_row_end: true,
+                        },
+                    );
+                    let menu = (!context).then(|| {
+                        ui.button("")
+                            .small()
+                            .ghost()
+                            .icon(IconName::More)
+                            .icon_only()
+                            .aria_label(format!("{} {}", labels.menu, row.name))
+                            .tooltip(labels.menu)
+                            .response()
+                    });
 
-            (name, switch, menu)
-        })
+                    (switch, menu)
+                };
+                let (switch, menu) = if split {
+                    ui.row()
+                        .w_fill()
+                        .gap(4. * scale)
+                        .items_center()
+                        .justify_center()
+                        .when(active, |row| row.bg(theme.palette.selected))
+                        .children(buttons)
+                } else {
+                    buttons(ui)
+                };
+                (name, switch, menu)
+            })
     }
 }
 
@@ -426,14 +631,16 @@ fn paint_name<Id, Action>(
     let s = scale(theme);
     let (w, h) = p.size();
     let c = theme.palette;
-    if picked {
+    if picked || p.response().focus_ring() > 0. {
         p.rounded(Rect::new(0., 0., w, h), 6., c.focus);
     }
-    if active || picked || p.response().hovered() {
+    if active || picked || p.response().hovered() || p.response().focused() || p.response().pressed() {
         p.rounded(
             Rect::new(2., 2., w - 4., h - 4.),
             6.,
-            if picked {
+            if p.response().pressed() {
+                c.primary_active
+            } else if picked || p.response().focused() {
                 c.surface_elevated
             } else if active {
                 c.selected
@@ -459,7 +666,7 @@ fn paint_name<Id, Action>(
             c.focus,
         );
     }
-    p.text(title, (26. * s, 5. * s), fit(p, title, name, x - 30. * s), c.text);
+    p.text(title, (26. * s, 5. * s), crate::middle_ellipsis(name, x - 30. * s, |v| p.measure(title, v)), c.text);
     p.text(small, (26. * s, 27. * s), fit(p, small, detail, w - 52. * s), c.secondary_text);
 }
 

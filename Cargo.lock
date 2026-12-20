@@ -1934,6 +1934,7 @@ name = "segal-cpui"
 version = "0.1.0"
 dependencies = [
  "cpui",
+ "unicode-segmentation",
  "wasm-bindgen",
 ]
 
