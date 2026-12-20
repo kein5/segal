@@ -41,8 +41,8 @@ pub use compact_controls::{IconTools, notification_button, percent_slider};
 pub use compact_text::{identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
-    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, status_alert, status_badge,
-    status_readout,
+    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, setting_toggle_row,
+    setting_toggle_row_with_lead, status_alert, status_badge, status_readout,
 };
 pub use conversation::{
     action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,

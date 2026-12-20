@@ -330,6 +330,27 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             }
         });
     });
+    sample!("toggle-row", "Toggle row", "Keep the label beside a switch when both fit.", |ui, theme| {
+        ui.column().w(288.).gap(theme.spacing.small).children(|ui| {
+            let mut preview = ui.local("preview", || true);
+            let mut timestamps = ui.local("timestamps", || false);
+            setting_toggle_row(ui, theme, "Show previews", None, |ui| {
+                ui.switch(&mut preview, "").aria_label("Show previews").response().focused()
+            });
+            ui.local_mut("preview", || true, |value| *value = preview);
+            let lead = "Use local time.";
+            let details = "Show the time beside each message.";
+            setting_toggle_row_with_lead(ui, theme, "Timestamps", lead, details, |ui| {
+                ui.switch(&mut timestamps, "")
+                    .aria_label("Timestamps")
+                    .row_description(Some(&lead_description(lead, details)))
+                    .response()
+                    .focused()
+            });
+            ui.local_mut("timestamps", || false, |value| *value = timestamps);
+        });
+    });
+
     sample!("node-card", "Node card", "Size a node without moving its input ports.", |ui, theme| {
         use node_card::*;
         let width = 260.;
