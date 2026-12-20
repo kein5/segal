@@ -626,7 +626,7 @@ mod tests {
         let row = s.node(Role::Button, "1 / 100");
         assert!(row.label().unwrap().contains(&first));
         assert!(row.label().unwrap().contains(LABELS.selected));
-        assert!(row.description().unwrap().contains(&first));
+        assert_eq!(row.description().unwrap().lines().next(), Some(first.as_str()));
         s.app.selected = Some(100);
         s.frames();
         let b = s.node(Role::Button, "100 / 100").bounds().unwrap();
@@ -681,7 +681,9 @@ mod tests {
         let mut s = Stage::new(640.);
         s.shot("compact");
         for fact in FACTS {
-            s.node(Role::Image, fact.text);
+            let icon = s.node(Role::Image, fact.text);
+            assert_eq!(icon.label(), Some(fact.text));
+            assert_eq!(icon.description(), Some("同期先"));
         }
         let b = s.node(Role::Button, "すべて停止").bounds().unwrap();
         assert_eq!(b.y1 - b.y0, 44.);

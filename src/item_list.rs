@@ -528,13 +528,13 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                     .aria_label(&full)
                     .paint(|p| paint_name(p, theme, i, row, active, picked));
                 if !ui.is_dragging() {
-                    let mut hint = format!("{}  {}", row.name, detail);
+                    let mut hint = format!("{}\n{}", row.name, detail);
                     if context {
-                        hint.push_str("  ");
+                        hint.push('\n');
                         hint.push_str(labels.menu);
                     }
                     for extra in [reason, picked.then_some(labels.moving)].into_iter().flatten() {
-                        hint.push_str(" · ");
+                        hint.push('\n');
                         hint.push_str(extra);
                     }
                     ui.tooltip(&name, hint);
@@ -718,9 +718,13 @@ impl<Id: Copy, Icon: Copy> StatusCard<'_, Id, Icon> {
                 for line in lines.iter().take(4) {
                     ui.row().w_fill().items_center().justify_center().gap(6. * s).children(|ui| {
                         let mut icon = ui.canvas(20. * s, 20. * s);
-                        let hint = format!("{} · {}", self.title, line.text);
+                        let hint = format!("{}\n{}", self.title, line.text);
                         if compact {
-                            icon = icon.focusable().aria_role(Role::Image).aria_label(&hint);
+                            icon = icon
+                                .focusable()
+                                .aria_role(Role::Image)
+                                .aria_label(line.text)
+                                .aria_description(self.title);
                         }
                         let r = icon
                             .paint(|p| draw_icon(p, line.icon, Rect::new(s, s, 18. * s, 18. * s), c.secondary_text));
