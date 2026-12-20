@@ -28,6 +28,7 @@ pub mod conversation;
 pub mod fonts;
 pub mod item_list;
 pub mod motion;
+pub mod node_card;
 #[cfg(test)]
 mod rules;
 pub mod step_meter;
