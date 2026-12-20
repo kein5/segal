@@ -30,6 +30,8 @@ struct Example {
     expanded: bool,
     count: usize,
     stopped: bool,
+    #[cfg(test)]
+    commands_sent: Vec<(usize, u8)>,
     requests: usize,
     saving: bool,
 }
@@ -59,6 +61,8 @@ impl Default for Example {
             expanded: false,
             count: 4,
             stopped: false,
+            #[cfg(test)]
+            commands_sent: vec![],
             requests: 0,
             saving: false,
         }
@@ -66,6 +70,10 @@ impl Default for Example {
 }
 impl Example {
     fn event(&mut self, ui: &mut Ui<'_>, event: ItemEvent<usize, u8>) {
+        #[cfg(test)]
+        if let ItemEvent::Command { id, action } = event {
+            self.commands_sent.push((id, action));
+        }
         match event {
             ItemEvent::Open => {
                 self.expanded = true;
@@ -116,12 +124,27 @@ impl App for Example {
                     .map(|(id, name, on)| ItemRow {
                         id: *id,
                         name,
-                        detail: if *on { "同期オン" } else { "同期オフ" },
+                        detail: match *id {
+                            3 => "閲覧専用",
+                            5 => "同期先なし",
+                            _ if *on => "同期オン",
+                            _ => "同期オフ",
+                        },
+                        toggle_disabled_reason: match *id {
+                            3 => Some("読み取り専用のため同期を変更できません"),
+                            5 => Some("同期先を選ぶまで同期を開始できません"),
+                            _ => None,
+                        },
+                        commands: match *id {
+                            1 => &COMMANDS[..1],
+                            3 => &[],
+                            _ => COMMANDS,
+                        },
                         on: *on,
                         busy: false,
                     })
                     .collect();
-                if let Some(e) = self.list.show(ui, &t, &rows, self.selected, compact, LABELS, COMMANDS) {
+                if let Some(e) = self.list.show(ui, &t, &rows, self.selected, compact, LABELS) {
                     self.event(ui, e);
                 }
                 if compact {
@@ -171,7 +194,7 @@ impl App for Example {
                     }
                 });
                 ui.text("行をドラッグするか、行のメニューから並べ替えられます。").w_fill();
-                ui.text("Spaceで移動を開始し、上下キーで位置を選びます。Enterで決定、Escで取り消します。").w_fill();
+                ui.text("Spaceで移動を始め、上下キーで位置を選びます。決定はEnter、取り消しはEscです。").w_fill();
             });
         });
         if let Some((id, on)) = self.confirm {
@@ -280,7 +303,10 @@ mod tests {
         }
         fn click(&mut self, role: Role, label: &str) {
             let r = self.node(role, label).bounds().unwrap();
-            self.ctx.input.pointer = Some(((r.x0 + r.x1) as f32 / 2., (r.y0 + r.y1) as f32 / 2.));
+            self.click_at(((r.x0 + r.x1) as f32 / 2., (r.y0 + r.y1) as f32 / 2.));
+        }
+        fn click_at(&mut self, point: (f32, f32)) {
+            self.ctx.input.pointer = Some(point);
             self.frames();
             self.ctx.input.down = true;
             self.ctx.input.pressed = true;
@@ -308,6 +334,126 @@ mod tests {
             }
         }
     }
+    fn menu_labels(s: &Stage) -> Vec<String> {
+        s.ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .filter(|(_, n)| n.role() == Role::MenuItem)
+            .map(|(_, n)| n.label().unwrap().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn menus_follow_item_ids_and_omit_unavailable_commands() {
+        let mut s = Stage::new(1000.);
+        let first = format!("操作 {}", s.app.items[0].1);
+        let second = format!("操作 {}", s.app.items[1].1);
+        s.click(Role::Button, &first);
+        assert_eq!(menu_labels(&s), [LABELS.reorder, "複製"]);
+        s.shot("protected");
+        s.key(Key::Escape);
+        assert_eq!(s.focused(), first);
+        s.click(Role::Button, &second);
+        assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+        let b = s.node(Role::MenuItem, "削除").bounds().unwrap();
+        s.key(Key::Escape);
+        s.app.items.swap(0, 1);
+        s.frames();
+        s.click(Role::Button, &first);
+        assert_eq!(menu_labels(&s), [LABELS.reorder, "複製"]);
+        // Try the old delete target at exactly the same row position.
+        s.click_at(((b.x0 + b.x1) as f32 / 2., (b.y0 + b.y1) as f32 / 2.));
+        assert!(s.app.commands_sent.is_empty());
+        s.key(Key::Escape);
+        s.click(Role::Button, &second);
+        s.click(Role::MenuItem, "削除");
+        assert_eq!(s.app.commands_sent, [(2, 2)]);
+        assert_eq!(s.app.confirm, Some((2, None)));
+    }
+
+    #[test]
+    fn keyboard_menu_skips_missing_actions_and_restores_focus() {
+        let mut s = Stage::new(1000.);
+        s.app.list.focus_row(3);
+        s.frames();
+        s.key(Key::Tab);
+        assert_eq!(s.focused(), "操作 会場マップ");
+        s.key(Key::Enter);
+        assert_eq!(menu_labels(&s), [LABELS.reorder]);
+        s.frames();
+        s.frames();
+        s.shot("readonly");
+        s.key(Key::Down);
+        s.key(Key::Up);
+        s.key(Key::Enter);
+        assert!(s.focused().contains(LABELS.moving), "{}", s.focused());
+        s.key(Key::Down);
+        s.key(Key::Enter);
+        assert_eq!(s.app.items[3].0, 3);
+        assert!(s.app.commands_sent.is_empty());
+        s.key(Key::Tab);
+        s.key(Key::Enter);
+        s.key(Key::Escape);
+        assert_eq!(s.focused(), "操作 会場マップ");
+    }
+
+    #[test]
+    fn disabled_switch_keeps_its_reason_and_row_selection() {
+        let mut s = Stage::new(1000.);
+        let name = "当日の進行表";
+        let reason = "同期先を選ぶまで同期を開始できません";
+        let switch = s.node(Role::Switch, name);
+        assert!(switch.is_disabled());
+        assert_eq!(switch.description(), Some(reason));
+        assert_eq!(switch.toggled(), Some(Toggled::False));
+        let row = s.node(Role::Button, "5 / 100");
+        assert!(row.label().unwrap().contains("同期先なし"));
+        assert!(!row.label().unwrap().contains(LABELS.pending));
+        assert!(row.description().unwrap().contains(reason));
+        let b = row.bounds().unwrap();
+        s.ctx.input.pointer = Some((b.x0 as f32 + 32., b.y0 as f32 + 20.));
+        for _ in 0..6 {
+            s.frames();
+        }
+        s.shot("disabled");
+        s.click(Role::Switch, name);
+        assert_eq!(s.app.selected, Some(1));
+        s.app.list.focus_switch(5);
+        s.frames();
+        assert!(s.focused().starts_with("5 / 100"));
+        s.key(Key::Enter);
+        assert_eq!(s.app.selected, Some(5));
+        s.key(Key::Tab);
+        assert_eq!(s.focused(), "操作 当日の進行表");
+        s.click(Role::Button, "3 / 100");
+        assert_eq!(s.app.selected, Some(3));
+        assert_eq!(s.app.requests, 0);
+        assert_eq!(s.node(Role::Button, "5 / 100").bounds(), row.bounds());
+    }
+
+    #[test]
+    fn pending_and_unavailable_switches_have_distinct_feedback() {
+        let mut s = Stage::new(1000.);
+        s.app.saving = true;
+        s.app.list.focus_switch(2);
+        s.frames();
+        s.key(Key::Space);
+        let busy = s.node(Role::Button, "2 / 100");
+        assert!(busy.label().unwrap().contains(LABELS.pending));
+        let locked = s.node(Role::Button, "3 / 100");
+        assert!(locked.label().unwrap().contains("閲覧専用"));
+        assert!(!locked.label().unwrap().contains(LABELS.pending));
+        s.click(Role::Switch, "第2会場");
+        s.click(Role::Switch, "会場マップ");
+        assert_eq!(s.app.requests, 1);
+        s.app.list.finish_toggle(2);
+        s.frames();
+        assert!(!s.node(Role::Switch, "第2会場").is_disabled());
+        assert!(s.node(Role::Switch, "会場マップ").is_disabled());
+        assert_eq!(s.node(Role::Button, "2 / 100").bounds(), busy.bounds());
+    }
+
     #[test]
     fn hover_and_scroll_leave_the_footer_in_place() {
         let mut s = Stage::new(1000.);

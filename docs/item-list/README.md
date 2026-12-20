@@ -18,6 +18,12 @@ together. The settings rail retains its separate dimensions.
   After a dialog, call `focus_switch(id)` if the trigger should regain focus.
   Keep `busy` true for work started elsewhere. Validate pending operations
   and stale IDs in the application across all command sources.
+- Set `toggle_disabled_reason` to a localized explanation to disable only
+  the switch. Its reason is available in the row hint and switch description.
+  Set `detail` to the short visible reason. It stays visible even if `busy`
+  is also true. Tab skips disabled switches and `focus_switch` targets the row.
+- Each row supplies its own `commands` slice. Omit unavailable actions so
+  they have no menu entry or keyboard target. An empty slice keeps Reorder.
 - Drag the name onto another name, or choose the reorder menu item or
   press Space. Use the arrow keys to preview, Enter to accept and Escape
   to cancel. On `Move`, remove the item by ID and insert it at `to`.
@@ -38,6 +44,9 @@ These examples contain synthetic data only. To regenerate, set
 `cargo test --locked --example items`.
 
 ![Four facts at 1000 × 620](four.png)
+![Protected item with Duplicate but no Delete](protected.png)
+![Read-only item with only Reorder](readonly.png)
+![Disabled switch and its full reason](disabled.png)
 ![Long names and full hover text](hint.png)
 ![No facts at 820 × 620](empty.png)
 ![Compact rail at 640 × 620](compact.png)

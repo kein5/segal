@@ -162,8 +162,15 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     sample!("items", "Item list", "Select, toggle or reorder items independently.", |ui, theme| {
         let init = || (ItemList::default(), 1, [(1, "Notes", true), (2, "Photos", false)]);
         let (mut list, mut selected, mut items) = ui.local_mut("items", init, |state| std::mem::replace(state, init()));
-        let rows =
-            items.map(|(id, name, on)| ItemRow { id, name, on, detail: if on { "On" } else { "Off" }, busy: false });
+        let rows = items.map(|(id, name, on)| ItemRow {
+            id,
+            name,
+            on,
+            detail: if on { "On" } else { "Off" },
+            busy: false,
+            toggle_disabled_reason: None,
+            commands: &[],
+        });
         let labels = ItemLabels {
             open: "Open",
             selected: "Selected",
@@ -173,7 +180,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             moving: "Move with arrows, Enter to finish, Esc to cancel",
         };
         ui.column().w(270).h(112).children(|ui| {
-            match list.show::<()>(ui, theme, &rows, Some(selected), false, labels, &[]) {
+            match list.show::<()>(ui, theme, &rows, Some(selected), false, labels) {
                 Some(ItemEvent::Select(id)) => selected = id,
                 Some(ItemEvent::Toggle { id, on }) => {
                     if let Some(item) = items.iter_mut().find(|item| item.0 == id) {

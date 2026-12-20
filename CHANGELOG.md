@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add a virtual item list with controlled switches, menus and reordering, and a persistent status card for wide and compact layouts.
+- Add a virtual item list with per-row menus, controlled switches with disabled reasons and reordering, and a persistent status card for wide and compact layouts.
 
 ## 0.1.0
 

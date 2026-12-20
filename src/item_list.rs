@@ -23,13 +23,19 @@ pub fn item_sidebar_width(width: f32) -> f32 {
 
 /// Use distinct, stable IDs. The switch always reflects the committed value.
 #[derive(Clone, Copy)]
-pub struct ItemRow<'a, Id> {
+pub struct ItemRow<'a, Id, Action> {
     pub id: Id,
     pub name: &'a str,
     pub detail: &'a str,
     pub on: bool,
     /// Set while another control has a request in flight for this item.
     pub busy: bool,
+    /// Some disables only the switch. Keep the original detail even during
+    /// a pending request. Supply a localized explanation for assistive
+    /// technology and the row hint, and use a short reason in `detail`.
+    pub toggle_disabled_reason: Option<&'a str>,
+    /// Only these commands appear after Reorder. Use an empty slice for none.
+    pub commands: &'a [ItemCommand<'a, Action>],
 }
 
 /// Labels for the list trigger, accessible states and reorder instructions.
@@ -119,7 +125,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
     }
 
     /// Restore focus after a confirmation dialog. Finish the request first.
-    /// An externally busy switch falls back to its row.
+    /// A busy or disabled switch falls back to its row.
     pub fn focus_switch(&mut self, id: Id) {
         self.request = Some((id, Part::Switch));
     }
@@ -127,16 +133,14 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
     /// Enter selects. Space starts a move, arrows preview it, Enter commits
     /// and Escape cancels. The menu offers the same move without a shortcut.
     /// Call under a stable UI key when rendering multiple lists.
-    #[allow(clippy::too_many_arguments)]
     pub fn show<Action: Copy>(
         &mut self,
         ui: &mut Ui<'_>,
         theme: &SegalTheme,
-        rows: &[ItemRow<'_, Id>],
+        rows: &[ItemRow<'_, Id, Action>],
         selected: Option<Id>,
         compact: bool,
         labels: ItemLabels<'_>,
-        commands: &[ItemCommand<'_, Action>],
     ) -> Option<ItemEvent<Id, Action>> {
         let index = |id| rows.iter().position(|r| r.id == id);
         let changed = self.compact != compact;
@@ -197,15 +201,17 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                 let active = selected == Some(id);
                 let picked = moving.is_some_and(|(_, to)| to == i);
                 let busy = row.busy || self.pending.contains(&id);
-                let view = RowView { row, active, picked, busy };
+                let disabled = busy || row.toggle_disabled_reason.is_some();
+                let detail = if busy && row.toggle_disabled_reason.is_none() { labels.pending } else { row.detail };
+                let view = RowView { row: ItemRow { detail, ..row }, active, picked, disabled };
                 let (name, switch, menu) = view.controls(ui, theme, labels, i, rows.len());
-                if switch.changed() && !busy {
+                if switch.changed() && !disabled {
                     self.pending.push(id);
                     event = Some(ItemEvent::Toggle { id, on: !row.on });
                 }
                 for (part, resp) in [(Part::Name, &name), (Part::Switch, &switch), (Part::Menu, &menu)] {
                     if self.request == Some((id, part)) {
-                        ui.focus(if part == Part::Switch && busy { &name } else { resp });
+                        ui.focus(if part == Part::Switch && disabled { &name } else { resp });
                         self.request = None;
                         reveal = Some(i);
                     }
@@ -218,7 +224,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         self.moving = Some((id, i));
                         self.focus_row(id);
                     }
-                    for cmd in commands {
+                    for cmd in row.commands {
                         if ui.menu_item(cmd.label).when(cmd.destructive, |b| b.danger()).clicked() {
                             event = Some(ItemEvent::Command { id, action: cmd.action });
                         }
@@ -290,14 +296,14 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
     }
 }
 
-struct RowView<'a, Id> {
-    row: ItemRow<'a, Id>,
+struct RowView<'a, Id, Action> {
+    row: ItemRow<'a, Id, Action>,
     active: bool,
     picked: bool,
-    busy: bool,
+    disabled: bool,
 }
 
-impl<Id: Copy> RowView<'_, Id> {
+impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
     fn controls(
         self,
         ui: &mut Ui<'_>,
@@ -306,10 +312,12 @@ impl<Id: Copy> RowView<'_, Id> {
         i: usize,
         count: usize,
     ) -> (cpui::Response, cpui::Response, cpui::Response) {
-        let Self { row, active, picked, busy } = self;
-        let detail = if busy { labels.pending } else { row.detail };
+        let Self { row, active, picked, disabled } = self;
+        let detail = row.detail;
+        let reason = row.toggle_disabled_reason.filter(|&text| text != detail);
         let mut full = format!("{} / {}  {}  {}", i + 1, count, row.name, detail);
-        for state in [active.then_some(labels.selected), picked.then_some(labels.moving)].into_iter().flatten() {
+        for state in [reason, active.then_some(labels.selected), picked.then_some(labels.moving)].into_iter().flatten()
+        {
             full.push_str("  ");
             full.push_str(state);
         }
@@ -332,9 +340,14 @@ impl<Id: Copy> RowView<'_, Id> {
                 ])
                 .aria_role(Role::Button)
                 .aria_label(&full)
-                .paint(|p| paint_name(p, theme, i, ItemRow { detail, ..row }, active, picked));
+                .paint(|p| paint_name(p, theme, i, row, active, picked));
             if !ui.is_dragging() {
-                ui.tooltip(&name, format!("{} · {}", row.name, if picked { labels.moving } else { detail }));
+                let mut hint = format!("{} · {}", row.name, detail);
+                for extra in [reason, picked.then_some(labels.moving)].into_iter().flatten() {
+                    hint.push_str(" · ");
+                    hint.push_str(extra);
+                }
+                ui.tooltip(&name, hint);
             }
             // CPUI settles input with a second pass before drawing.
             // Discard the proposal and pass the committed value again.
@@ -344,7 +357,12 @@ impl<Id: Copy> RowView<'_, Id> {
                 theme,
                 &mut value,
                 "",
-                SwitchOptions { disabled: busy, name: Some(row.name), description: Some(detail), at_row_end: true },
+                SwitchOptions {
+                    disabled,
+                    name: Some(row.name),
+                    description: Some(row.toggle_disabled_reason.unwrap_or(detail)),
+                    at_row_end: true,
+                },
             );
             let menu = ui
                 .button("")
@@ -396,7 +414,14 @@ fn fit(p: &Painter<'_>, font: Font, s: &str, width: f32) -> String {
     format!("{}…", &s[..end])
 }
 
-fn paint_name<Id>(p: &mut Painter<'_>, theme: &SegalTheme, i: usize, row: ItemRow<'_, Id>, active: bool, picked: bool) {
+fn paint_name<Id, Action>(
+    p: &mut Painter<'_>,
+    theme: &SegalTheme,
+    i: usize,
+    row: ItemRow<'_, Id, Action>,
+    active: bool,
+    picked: bool,
+) {
     let ItemRow { name, detail, on, .. } = row;
     let s = scale(theme);
     let (w, h) = p.size();
