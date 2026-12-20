@@ -37,7 +37,7 @@ pub mod tokens;
 pub mod widgets;
 
 pub use compact_controls::{IconTools, notification_button, percent_slider};
-pub use compact_text::middle_ellipsis;
+pub use compact_text::{identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
     setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, status_alert, status_badge,

@@ -602,23 +602,6 @@ fn destination(ui: &mut Ui<'_>, i: usize, last: usize, page: usize) -> usize {
     }
 }
 
-fn fit(p: &Painter<'_>, font: Font, s: &str, width: f32) -> String {
-    if p.measure(font, s) <= width {
-        return s.into();
-    }
-    let budget = width - p.measure(font, "…");
-    if budget < 0. {
-        return String::new();
-    }
-    let end = s
-        .char_indices()
-        .map(|(i, c)| i + c.len_utf8())
-        .take_while(|&n| p.measure(font, &s[..n]) <= budget)
-        .last()
-        .unwrap_or(0);
-    format!("{}…", &s[..end])
-}
-
 fn paint_name<Id, Action>(
     p: &mut Painter<'_>,
     theme: &SegalTheme,
@@ -667,7 +650,12 @@ fn paint_name<Id, Action>(
         );
     }
     p.text(title, (26. * s, 5. * s), crate::middle_ellipsis(name, x - 30. * s, |v| p.measure(title, v)), c.text);
-    p.text(small, (26. * s, 27. * s), fit(p, small, detail, w - 52. * s), c.secondary_text);
+    p.text(
+        small,
+        (26. * s, 27. * s),
+        crate::sentence_prefix(detail, w - 52. * s, |v| p.measure(small, v)),
+        c.secondary_text,
+    );
 }
 
 /// One labeled fact, or the fallback for an empty or unknown snapshot.

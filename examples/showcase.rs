@@ -330,6 +330,19 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             }
         });
     });
+    sample!("identifier-label", "Identifier label", "Keep the distinguishing suffix of a long name.", |ui, theme| {
+        ui.column().w(180.).gap(6.).children(|ui| {
+            for end in ["en", "ja"] {
+                identifier_label(
+                    ui,
+                    end,
+                    &format!("recordings/event-rehearsal-{end}.wav"),
+                    cpui::Font::mono(13.),
+                    theme.palette.text,
+                );
+            }
+        });
+    });
     sample!(
         "icon-controls",
         "Icon controls",
