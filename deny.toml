@@ -18,6 +18,11 @@ allow = [
     "Unlicense",
 ]
 confidence-threshold = 0.93
+# CPUI's zed-xim enables ahash's compile-time-rng, pulling in CC0-1.0 tiny-keccak
+# via const-random and const-random-macro. Remove when that chain drops 2.0.2.
+exceptions = [
+    { crate = "tiny-keccak@2.0.2", allow = ["CC0-1.0"] },
+]
 
 [bans]
 multiple-versions = "deny"
@@ -25,6 +30,8 @@ wildcards = "deny"
 # Skip only the older locked versions. A new duplicate needs a fresh review.
 skip = [
     { crate = "getrandom@0.3.4", reason = "ahash uses 0.3 while tempfile uses 0.4" },
+    # Remove when CPUI's XIM stack no longer needs hashbrown 0.14.5.
+    { crate = "hashbrown@0.14.5", reason = "zed-xim uses 0.14 while indexmap and AccessKit use 0.17" },
     { crate = "rustix@0.38.44", reason = "calloop uses 0.38 while async-io uses 1.x" },
     { crate = "linux-raw-sys@0.4.15", reason = "rustix 0.38 uses 0.4 while rustix 1.x uses 0.12" },
     { crate = "syn@2.0.119", reason = "enumflags2_derive uses 2.x while async-recursion uses 3.x" },
