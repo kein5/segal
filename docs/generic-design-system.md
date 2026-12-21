@@ -160,10 +160,14 @@ Repeat these checks on the final merged revision before publishing 0.1.0.
    or pressing a key. Focus it with Tab and press Space twice to clear and
    restore it. Record the display server and renderer with the result.
 
-Publication requires separate approval and a designated publisher. After
-publication, repeat the clean build from crates.io without overrides or a copied lockfile. The
-owner still needs to decide whether to check Segal itself immediately or
-wait 14 days. ASTAROT must wait 14 days before adopting a new Segal release.
+Publication requires separate approval and a designated publisher.
+Immediately after publication, repeat the clean build from crates.io without
+overrides or a copied lockfile, and check the result through to display.
+Keichan decided that on 21 December 2026 at 20:35 JST (judgment set 434,
+question 2). The 14-day rule below keeps us from jumping on a new release
+from somewhere else. Checking that something we published ourselves isn't
+broken is a different question, so the rule does not apply to Segal itself.
+ASTAROT must still wait 14 days before adopting a new Segal release.
 
 Wait 14 days from publication before adopting tools or pinning dependencies.
 Check every addition and upgrade in Cargo.lock, including transitive crates.

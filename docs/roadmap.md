@@ -19,7 +19,8 @@ The maintainer approved the 14-day exception for the three CPUI 0.4.2
 crates on 21 December. We regenerated the gallery. The [settings and dialog checks](stage1-compatibility.md)
 passed with this pin. Follow the [release checklist](generic-design-system.md#release-and-first-use)
 on the merged revision. Publication requires separate approval. ASTAROT
-waits 14 days before adoption. The timing of the registry check is open.
+waits 14 days before adoption. Segal itself gets checked from the registry
+immediately after publication, as decided on 21 December at 20:35 JST.
 
 ## CPUI 0.4.1 update, 20 December 2026
 
