@@ -8,8 +8,17 @@ dates. The original release conditions are recorded below.
 The design itself lives elsewhere and is not repeated here. See the
 [generic design system plan](generic-design-system.md) for the seven
 stages, [design.md](design.md) for the shadcn/ui mapping, and
-[public-api-0.1.md](public-api-0.1.md) for the inventory of the 116 public
-items in 0.1.0.
+[public-api-0.1.md](public-api-0.1.md) for the original API inventory from #211.
+
+## CPUI 0.4.2 update, 21 December 2026
+
+On 21 December the maintainer included [#238](https://github.com/kein5/segal/pull/238)
+in 0.1.0. Applications can opt into compact icon commands with `IconTools`.
+
+The maintainer approved the 14-day exception for the three CPUI 0.4.2
+crates on 21 December. We regenerated the gallery. The downstream
+settings and dialog checks and the release checklist still need a run
+against this pin before they can serve as evidence for it.
 
 ## CPUI 0.4.1 update, 20 December 2026
 
