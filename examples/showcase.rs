@@ -385,9 +385,13 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
 
     sample!("node-card", "Node card", "Size a node without moving its input ports.", |ui, theme| {
         use node_card::*;
-        let (width, fonts) = (ui.available_width() - 2. * PORT_OVERHANG, ui.font_system().clone());
-        let grabbing = ui.local("grabbing", || false);
-        let card = ui.canvas(width + 2. * PORT_OVERHANG, card_height(1, 1)).track_pointer().paint(|p| {
+        let (widest, fonts) = (ui.available_width() - 2. * PORT_OVERHANG, ui.font_system().clone());
+        // What the application keeps: the width once it is chosen, the drag under way as
+        // (where the edge was grabbed, the width to go back to), whether the button was down
+        // a frame ago, and whether the pointer was on the resize strip.
+        let (chosen, drag, held, on_strip) = ui.local("node", || (None::<f32>, None::<(f32, f32)>, false, false));
+        let width = chosen.unwrap_or(widest).min(widest);
+        let card = ui.canvas(widest + 2. * PORT_OVERHANG, card_height(1, 1)).track_pointer().paint(|p| {
             let port = CardPortSpec {
                 id: "sound",
                 label: "Sound",
@@ -406,7 +410,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 multi_selected: false,
                 hovered: p.response().hovered(),
                 focused: false,
-                resize_active: grabbing,
+                resize_active: drag.is_some() || on_strip,
                 show_detail: true,
                 status_tone: CardStatusTone::Active,
                 status_text: "Monitoring",
@@ -418,16 +422,25 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 p.icon(IconName::VolumeHigh, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
             });
         });
-        // Ask the card which part is under the pointer, then show the matching cursor.
+        // Ask the card which part is under the pointer. A press on the strip starts the drag,
+        // the pointer then sets the width, and Escape puts the width back.
         let at = card.rect();
-        let zone = ui
-            .pointer()
-            .filter(|_| card.hovered())
-            .map(|(x, y)| hit_test_at(width, x - at.x - PORT_OVERHANG, y - at.y, 1, 1));
-        if let Some(cursor) = zone.and_then(CardHitZone::cursor) {
+        let pointer = ui.pointer().map(|(x, y)| (x - at.x - PORT_OVERHANG, y - at.y));
+        let zone = pointer.filter(|_| card.hovered()).map(|(x, y)| hit_test_at(width, x, y, 1, 1));
+        let (down, cancel) = (card.pressed(), ui.key_pressed(cpui::Key::Escape));
+        let (chosen, drag) = match (drag, pointer) {
+            (Some((_, before)), _) if cancel => (Some(before), None),
+            (Some((grab, _)), Some((x, _))) if down => (Some((x - grab).clamp(200., widest)), drag),
+            (None, Some((x, _))) if down && !held && zone == Some(CardHitZone::Resize) => {
+                (chosen, Some((x - width, width)))
+            }
+            _ => (chosen, None),
+        };
+        if let Some(cursor) = drag.map(|_| CardHitZone::Resize).or(zone).and_then(CardHitZone::cursor) {
             ui.set_cursor(cursor);
         }
-        ui.local_mut("grabbing", || false, |value| *value = zone == Some(CardHitZone::Resize));
+        let state = (chosen, drag, down, zone == Some(CardHitZone::Resize));
+        ui.local_mut("node", || state, |value| *value = state);
     });
     sample!("identifier-label", "Identifier label", "Keep the distinguishing suffix of a long name.", |ui, theme| {
         ui.column().w(180.).gap(6.).children(|ui| {
@@ -598,5 +611,119 @@ mod web {
             cpui::Options::new("SEGAL").canvas("cpui").theme(theme.to_cpui_theme()).font(cpui::FontSpec::Bytes(FONT));
         cpui::run(options, Sample(draw.ok_or("Unknown component")?, theme, column(id)))
             .map_err(|error| JsValue::from_str(&error.to_string()))
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod tests {
+    use super::*;
+    use cpui::{CursorIcon, Key};
+
+    /// The node card sample in a window like the image, driven by a pointer and keys.
+    struct Stage(Context, Offscreen, Sample);
+
+    impl Stage {
+        fn frame(&mut self) -> CursorIcon {
+            let mut cursor = CursorIcon::Default;
+            // The sample keeps its state a frame behind, so let it catch up.
+            for _ in 0..3 {
+                cursor = self.0.frame(&mut self.1, &mut self.2).cursor;
+            }
+            cursor
+        }
+
+        fn point(&mut self, at: (f32, f32)) -> CursorIcon {
+            self.0.input.pointer = Some(at);
+            self.frame()
+        }
+
+        fn press(&mut self) {
+            (self.0.input.down, self.0.input.pressed) = (true, true);
+            self.frame();
+        }
+
+        fn release(&mut self) {
+            (self.0.input.down, self.0.input.released) = (false, true);
+            self.frame();
+        }
+
+        /// Where the card's right edge is, in logical px: the output port is a circle of the
+        /// primary color centered on that edge, 97 px under the card's top at y = 13.
+        fn edge(&self) -> f32 {
+            let (shot, [r, g, b]) = (self.1.snapshot(), hex_bytes(self.2.1.palette.primary));
+            // The circle's last pixel is a shade off the color where its edge is smoothed.
+            let port = |pixel: &u32| {
+                let [_, pr, pg, pb] = pixel.to_be_bytes();
+                pr.abs_diff(r) as u32 + pg.abs_diff(g) as u32 + pb.abs_diff(b) as u32 <= 6
+            };
+            let width = shot.width as usize;
+            let row = (13 + 97) * 2 * width;
+            let last = shot.pixels[row..row + width].iter().rposition(port).unwrap();
+            (last + 1) as f32 / 2. - node_card::PORT_RADIUS
+        }
+    }
+
+    fn hex_bytes(c: cpui::Color) -> [u8; 3] {
+        [c.r, c.g, c.b].map(|v| (v * 255.).round() as u8)
+    }
+
+    #[test]
+    fn the_node_card_is_resized_by_its_strip_and_escape_puts_the_width_back() {
+        let theme = SegalTheme::default();
+        let mut draw = None;
+        samples(|id, _, _, sample, _| {
+            if id == "node-card" {
+                draw = Some(sample);
+            }
+        });
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        ctx.set_window_focused(true);
+        let target = Offscreen::with_fonts(300., 144., 2., &fonts()).unwrap().with_threads(1).with_hinting(true);
+        let mut stage = Stage(ctx, target, Sample(draw.unwrap(), theme, column("node-card")));
+        stage.frame();
+        // The card fills the 268 px column: 16 to its canvas, 8 to its body, 252 wide.
+        assert_eq!(stage.edge(), 276.);
+
+        // Only the strip around the edge asks for the resize cursor.
+        assert_eq!(stage.point((150., 60.)), CursorIcon::Default);
+        assert_eq!(stage.point((276., 52.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((283., 52.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((268., 52.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((267., 52.)), CursorIcon::Default);
+
+        // A press on the body does not resize, even when the pointer then crosses the strip.
+        stage.point((150., 60.));
+        stage.press();
+        stage.point((276., 52.));
+        stage.point((236., 52.));
+        stage.release();
+        assert_eq!(stage.edge(), 276.);
+
+        // A press on the strip does: the edge follows the pointer, from where it was grabbed.
+        stage.point((278., 52.));
+        stage.press();
+        assert_eq!(stage.point((238., 52.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.edge(), 236.);
+        // Escape gives the drag up and the width back, though the button is still down.
+        stage.0.input.keys.push(Key::Escape);
+        stage.frame();
+        assert_eq!(stage.edge(), 276.);
+        stage.point((200., 52.));
+        assert_eq!(stage.edge(), 276.);
+        stage.release();
+
+        // Letting go keeps the new width, and the card never gets narrower than 200.
+        stage.point((276., 52.));
+        stage.press();
+        stage.point((236., 52.));
+        stage.release();
+        assert_eq!(stage.edge(), 236.);
+        stage.press();
+        stage.point((0., 52.));
+        stage.release();
+        assert_eq!(stage.edge(), 16. + 8. + 200.);
+        // The input ports have not moved: the card still starts where it did.
+        assert_eq!(stage.point((236., 52.)), CursorIcon::Default);
+        assert_eq!(stage.point((224., 52.)), CursorIcon::ResizeHorizontal);
     }
 }

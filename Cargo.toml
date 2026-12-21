@@ -33,3 +33,7 @@ wasm-bindgen = "=0.2.130"
 [[example]]
 name = "items"
 test = true
+
+[[example]]
+name = "showcase"
+test = true
