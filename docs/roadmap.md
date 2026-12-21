@@ -17,7 +17,10 @@ in 0.1.0. Applications can opt into compact icon commands with `IconTools`.
 
 The maintainer approved the 14-day exception for the three CPUI 0.4.2
 crates on 21 December. We regenerated the gallery. The [settings and dialog checks](stage1-compatibility.md)
-passed with this pin. Repeat the package checks before publication.
+passed with this pin. Follow the [release checklist](generic-design-system.md#release-and-first-use)
+on the merged revision. Publication requires separate approval. ASTAROT
+waits 14 days before adoption. Segal itself gets checked from the registry
+immediately after publication, as decided on 21 December at 20:35 JST.
 
 ## CPUI 0.4.1 update, 20 December 2026
 
@@ -44,8 +47,8 @@ not merged. Publication needs three things together: a released CPUI
 that carries the fix, a passing display check from a normal installation
 with no patch applied, and a new exception approval for pinning that
 version, because the approval for 0.4.0 does not transfer to its
-successor. Once those three are in hand, publishing 0.1.0 to crates.io
-is already approved and does not need to be asked about again.
+successor. The 21 December update above supersedes the earlier
+publication approval and adoption schedule.
 
 If upstream stays silent, the clock runs from 18 December 2026, the day
 the fix merged. If no fixed release exists by 1 January 2027, the next
@@ -62,11 +65,9 @@ Branch tracking is not used at any point.
    weeks, let ASTAROT pin a Git revision after two more, and keep Segal's
    publication waiting without a bundled patch. The dates above make the
    clock explicit.
-2. **Publishing 0.1.0 to crates.io is approved.** The approval takes
-   effect when the released fix, the normal-installation display check,
-   and the new exception approval are all present. Nobody needs to ask
-   again at that point.
-3. **ASTAROT switches its source first.** As soon as 0.1.0 is out,
+2. **Publication approval changed on 21 December.** Show the verified
+   package to the maintainer for approval before publishing.
+3. **ASTAROT switches its source first.** After the 14-day wait,
    ASTAROT replaces its copied `native/segal-cpui` with the published
    crate and changes nothing else in that step. Adopting new components
    happens screen by screen afterwards, so a source switch never carries
@@ -106,7 +107,7 @@ unrelated component work.
 
 | Version | Content | Cut when |
 |---|---|---|
-| 0.1.0 | Dark only, six presets, 116 public items | The three publication conditions above hold, and drafts #149 and #230 have landed |
+| 0.1.0 | Dark mode, six presets and the shared controls from #238 | Merge #238, #149 and #230, verify the final package and obtain publication approval |
 | 0.2.0 | Application policy moves out to the host: preset IDs and mode API, categorical labels replacing `speaker_a` to `speaker_d`, a generic conversation bubble, and deprecation of the old API | An independent settings application can be built without knowing how ASTAROT stores preferences, and existing dark rendering does not change |
 | 0.3.0 | Node-graph components, plus the shadcn/ui entries that need composition and that ASTAROT actually needs | ASTAROT's node-graph screen composes from Segal components, with zoom, keyboard operation, and reduced motion all passing |
 | 0.4.0 | Light mode, six presets by two modes | All twelve combinations pass the contrast criteria, mode switching keeps application and catalog state, and the dark fixtures do not change |
@@ -164,9 +165,7 @@ repeats the same shape: wait for a release, get an exception approval if
 the version is young, then try it downstream.
 
 ASTAROT 0.10.0 waits on full Segal adoption alongside the node graph and
-plugin work. That is why the source switch happens as soon as 0.1.0
-exists, and why the pinned-revision escape hatch exists if upstream goes
-quiet for a month.
+plugin work. Plan the source switch after the 14-day adoption window.
 
 The node graph needs Segal components. CPUI 0.4.0 brought subtree scaling,
 so the foundation is in place; the remaining work is the components

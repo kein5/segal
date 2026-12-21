@@ -11,6 +11,8 @@ Version 0.1.0 supports dark mode only. Dark Studio is the default. Light mode is
 
 ## Getting started
 
+The registry instructions below apply once Segal 0.1.0 is published. Until then, see the [local package check](https://github.com/kein5/segal/blob/main/docs/generic-design-system.md#release-and-first-use).
+
 Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `Cargo.toml` as shown below. Segal uses CPUI types in its public API, so the versions must match.
 
 ```toml
@@ -47,7 +49,18 @@ fn main() -> Result<(), cpui::Error> {
 
 The default font configuration uses system fonts and prefers Japanese glyphs. The crate ships no font files.
 
-We tested the library and built this example on x86-64 Linux with Rust 1.100.1. We also built the [component catalog](https://kein5.github.io/segal/) for `wasm32-unknown-unknown`. See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.
+## Platform coverage
+
+These checks cover Segal 0.1.0 with CPUI 0.4.2. The CI links refer to #238 at `45cf525`. These checks establish no minimum OS versions.
+
+| Target | What we checked | What remains unverified |
+| --- | --- | --- |
+| Linux x86-64 | [CI tests](https://github.com/kein5/segal/actions/runs/50690555542/job/156416609053). In an isolated X11 session (Xvfb, software rendering), the README checkbox appeared without a resize or keypress. | Physical desktop, KWin, native Wayland and hardware rendering |
+| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/50690555542/job/156416609084) | Window display, interaction and IME input |
+| Web | The [component catalog](https://kein5.github.io/segal/) [builds for `wasm32-unknown-unknown`](https://github.com/kein5/segal/actions/runs/50690555527/job/156416608424). | Browser compatibility and interaction |
+| macOS, iOS and Android | No checks recorded for this version | Build, display and interaction |
+
+See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.
 
 ## Color system
 
