@@ -17,7 +17,7 @@ Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `
 
 ```toml
 [dependencies]
-cpui = "=0.4.1"
+cpui = "=0.4.2"
 segal-cpui = "=0.1.0"
 ```
 
@@ -51,13 +51,13 @@ The default font configuration uses system fonts and prefers Japanese glyphs. Th
 
 ## Platform coverage
 
-These checks cover Segal 0.1.0 with CPUI 0.4.1. They establish no minimum OS versions.
+These checks cover Segal 0.1.0 with CPUI 0.4.2. The CI links refer to #238 at `45cf525`. These checks establish no minimum OS versions.
 
 | Target | What we checked | What remains unverified |
 | --- | --- | --- |
-| Linux x86-64 | CI tests. In an isolated X11 session (Xvfb, software rendering), the README checkbox appeared without a resize or keypress. | Physical desktop, KWin, native Wayland and hardware rendering |
-| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/50613794318) | Window display, interaction and IME input |
-| Web | The [component catalog](https://kein5.github.io/segal/) builds for `wasm32-unknown-unknown`. | Browser compatibility and interaction |
+| Linux x86-64 | [CI tests](https://github.com/kein5/segal/actions/runs/50690555542/job/156416609053). In an isolated X11 session (Xvfb, software rendering), the README checkbox appeared without a resize or keypress. | Physical desktop, KWin, native Wayland and hardware rendering |
+| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/50690555542/job/156416609084) | Window display, interaction and IME input |
+| Web | The [component catalog](https://kein5.github.io/segal/) [builds for `wasm32-unknown-unknown`](https://github.com/kein5/segal/actions/runs/50690555527/job/156416608424). | Browser compatibility and interaction |
 | macOS, iOS and Android | No checks recorded for this version | Build, display and interaction |
 
 See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.

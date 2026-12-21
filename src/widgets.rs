@@ -243,6 +243,8 @@ pub fn sidebar_group<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: 
                     .text_size(theme.typography.description)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.palette.secondary_text)
+                    .aria_label(label)
+                    .tooltip(label)
                     .truncate();
             });
         body(ui)
@@ -394,20 +396,14 @@ pub fn fold<R>(
     let outer = ui.theme();
     let scoped = fold_theme(&outer, theme);
     let mut section = open.then_some(0);
-    let result = ui
-        .column()
-        .w_fill()
-        .bg(theme.palette.surface)
-        .border(1.0, theme.palette.border)
-        .rounded(theme.radii.group)
-        .children(|ui| {
-            ui.with_theme(scoped, |ui| {
-                // What stands in the fold keeps the look it has anywhere else.
-                ui.accordion()
-                    .value(&mut section)
-                    .children(|sections| sections.item(title).children(|ui| ui.with_theme(outer, body)))
-            })
-        });
+    let result = ui.column().w_fill().bg(theme.palette.surface).rounded(theme.radii.group).children(|ui| {
+        ui.with_theme(scoped, |ui| {
+            // What stands in the fold keeps the look it has anywhere else.
+            ui.accordion()
+                .value(&mut section)
+                .children(|sections| sections.item(title).children(|ui| ui.with_theme(outer, body)))
+        })
+    });
     *open = section == Some(0);
     if *open { result } else { None }
 }
@@ -2298,7 +2294,9 @@ mod tests {
         };
         press(&mut stage, OPEN);
         assert!(stage.find(Role::Dialog, REVIEW_TITLE).is_some());
+        let opening = stage.rect(Role::Dialog, REVIEW_TITLE);
         settled(&mut stage, "a dialog opening");
+        assert_eq!(stage.rect(Role::Dialog, REVIEW_TITLE).y, opening.y);
         stage.key(Key::Escape);
         settled(&mut stage, "a dialog closing");
         press(&mut stage, NOTIFY);
@@ -2311,19 +2309,22 @@ mod tests {
         stage.frames(1);
         settled(&mut stage, "the tabs' mark");
 
-        // With motion, the same steps move.
-        let moves = |stage: &mut Stage, what: &str| {
-            let first = stage.shot();
-            let moved = (0..12).any(|_| {
+        let mut stage = Stage::with(SegalTheme::dark_studio(), 900.0, 600.0, false);
+        let first = stage.shot();
+        assert!(
+            (0..12).any(|_| {
                 stage.frames(1);
                 stage.shot() != first
-            });
-            assert!(moved, "{what} does not move");
-        };
-        let mut stage = Stage::with(SegalTheme::dark_studio(), 900.0, 600.0, false);
-        moves(&mut stage, "the bar of work of unknown length");
+            }),
+            "the bar of work of unknown length does not move"
+        );
+
+        // The progress bar keeps moving behind the dialog. Track the panel itself as it rises.
         press(&mut stage, OPEN);
-        moves(&mut stage, "a dialog opening");
+        let opening = stage.rect(Role::Dialog, REVIEW_TITLE);
+        stage.frames(12);
+        let settled = stage.rect(Role::Dialog, REVIEW_TITLE);
+        assert!(settled.y < opening.y, "the dialog did not rise: {opening:?} -> {settled:?}");
     }
 
     /// Not a check: with `SEGAL_WIDGETS_DUMP` set, leaves pictures of the widgets to look at.

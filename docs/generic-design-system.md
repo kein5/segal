@@ -145,7 +145,7 @@ Repeat these checks on the final merged revision before publishing 0.1.0.
    with an empty Cargo home, a new target directory and no copied lockfile.
    Set `SEGAL` to the absolute path of the unpacked crate and run
    `cargo run --config "patch.crates-io.segal-cpui.path='$SEGAL'"`.
-   Only Segal comes from disk. Use the unmodified CPUI 0.4.1 registry crates.
+   Only Segal comes from disk. Use the unmodified CPUI 0.4.2 registry crates.
 4. On X11, check that **Show notifications** appears checked before resizing
    or pressing a key. Focus it with Tab and press Space twice to clear and
    restore it. Record the display server and renderer with the result.
@@ -157,12 +157,12 @@ wait 14 days. ASTAROT must wait 14 days before adopting a new Segal release.
 
 Wait 14 days from publication before adopting tools or pinning dependencies.
 Check every addition and upgrade in Cargo.lock, including transitive crates.
-Only the owner can approve exceptions. [#237](https://github.com/kein5/segal/pull/237)
-records approval for `cpui`, `cpui-icons` and `cpui-render` at 0.4.1.
+Only the owner can approve exceptions. [#238](https://github.com/kein5/segal/pull/238)
+records the 21 December approval for `cpui`, `cpui-icons` and `cpui-render` at 0.4.2.
 [Decision 399, question 5](https://github.com/kein5/segal/pull/230#issuecomment-7835169655)
 waives the wait only for dependencies resolved by a fresh user install.
 
-The manifest pins `cpui = "=0.4.1"`. CPUI types cross public signatures.
+The manifest pins `cpui = "=0.4.2"`. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
 before changing the pin. Treat a pin change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking
@@ -179,9 +179,11 @@ downstream application builds.
 
 ## What we can claim today
 
-### Segal 0.1.0 with CPUI 0.4.1, 20 December 2026
+### Segal 0.1.0 with CPUI 0.4.2, 21 December 2026
 
 See the [platform table](../README.md#platform-coverage) for current coverage.
+The [independent reader](stage1-compatibility.md) verified keyboard navigation,
+preference retention and theme selection with the Git dependency from #238.
 [#237](https://github.com/kein5/segal/pull/237) brought in the upstream X11
 fix. The README app showed the checked box without input on Xvfb with
 software rendering. This check does not establish physical desktop support.
