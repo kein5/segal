@@ -15,9 +15,12 @@
 //! [`themes`] provides six presets and derives palettes from custom colors.
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
-//! Use [`components`] for responsive settings rows and status displays,
+//! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
 //! [`widgets`] for themed controls and [`conversation`] for message views.
-//! [`title_bar`] draws window frames and controls for undecorated windows.
+//! [`compact_controls`], [`compact_text`] and [`mod@step_meter`] fit tools, long names and progress
+//! on one line. [`item_list`] shows rows with a switch and a menu above a pinned status card.
+//! [`node_card`] paints and measures a graph node, and [`theme_preview`] draws a palette as a
+//! miniature interface. [`title_bar`] draws window frames and controls for undecorated windows.
 //! [`motion`] samples animation curves as the application advances each frame.
 
 mod color;
