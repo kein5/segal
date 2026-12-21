@@ -22,6 +22,7 @@ const FACTS: &[StatusLine<'static, IconName>] = &[
 ];
 struct Example {
     list: ItemList<usize>,
+    scale: i64,
     items: Vec<(usize, String, bool)>,
     next: usize,
     selected: Option<usize>,
@@ -39,6 +40,7 @@ impl Default for Example {
     fn default() -> Self {
         Self {
             list: ItemList::default(),
+            scale: 100,
             items: (1..=100)
                 .map(|i| {
                     (
@@ -109,7 +111,7 @@ impl Example {
 }
 impl App for Example {
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        let t = SegalTheme::dark_studio();
+        let t = SegalTheme::dark_studio().with_ui_scaling(self.scale);
         let width = ui.window_size().0;
         let compact = self.compact || (width < 680. && !self.expanded);
         let w = if compact { 70. } else { item_sidebar_width(width).max(230.) };
@@ -345,6 +347,38 @@ mod tests {
     }
 
     #[test]
+    fn context_actions_follow_the_row_without_changing_selection() {
+        for scale in [100, 200] {
+            let mut s = Stage::new(1000.);
+            s.app.scale = scale;
+            s.app.count = 0;
+            s.ctx.set_theme(SegalTheme::dark_studio().with_ui_scaling(s.app.scale).to_cpui_theme());
+            s.app.list.context_actions();
+            s.app.list.focus_row(2);
+            s.frames();
+            s.ctx.input.shift = true;
+            s.key(Key::F10);
+            s.ctx.input.shift = false;
+            assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+            s.key(Key::Escape);
+            assert!(s.focused().contains("2 / 100"));
+            let bounds = s.node(Role::Button, "2 / 100").bounds().unwrap();
+            s.ctx.input.pointer = Some((bounds.x0 as f32 + 15., bounds.y0 as f32 + 12.));
+            s.frames();
+            s.ctx.input.secondary = true;
+            s.frames();
+            assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+            s.shot(if scale == 200 { "context-200" } else { "context" });
+            s.key(Key::Down);
+            assert_eq!(s.focused(), "複製");
+            assert_eq!(s.app.selected, Some(1));
+            s.key(Key::Enter);
+            assert_eq!(s.app.commands_sent, [(2, 1)]);
+            assert!(menu_labels(&s).is_empty());
+        }
+    }
+
+    #[test]
     fn menus_follow_item_ids_and_omit_unavailable_commands() {
         let mut s = Stage::new(1000.);
         let first = format!("操作 {}", s.app.items[0].1);
@@ -463,10 +497,12 @@ mod tests {
         }
         s.shot("hint");
         let before = s.node(Role::Button, "すべて停止").bounds();
-        s.ctx.input.scroll = 520.;
+        let first = s.node(Role::Button, "1 / 100").bounds().unwrap();
+        assert_eq!(first.height(), 44.);
+        s.ctx.input.scroll = first.height() as f32 * 10.;
         s.frames();
         assert_eq!(s.node(Role::Button, "すべて停止").bounds(), before);
-        assert!(s.node(Role::Button, "11 / 100").bounds().unwrap().y0 < 400.);
+        assert_eq!(s.node(Role::Button, "11 / 100").bounds().unwrap().y0, first.y0);
         assert_eq!(s.app.selected, Some(1));
     }
 
@@ -529,8 +565,9 @@ mod tests {
             s.ctx.input.pressed = true;
             s.ctx.input.down = true;
             s.frames();
-            s.ctx.input.pointer = Some((x, y + 104.));
+            s.ctx.input.pointer = Some((x, y + 2. * b.height() as f32));
             s.frames();
+            assert!(s.node(Role::Button, "1 / 100").label().unwrap().contains(LABELS.moving));
             if cancel {
                 s.key(Key::Escape);
             }
@@ -592,7 +629,7 @@ mod tests {
         let row = s.node(Role::Button, "1 / 100");
         assert!(row.label().unwrap().contains(&first));
         assert!(row.label().unwrap().contains(LABELS.selected));
-        assert!(row.description().unwrap().contains(&first));
+        assert_eq!(row.description().unwrap().lines().next(), Some(first.as_str()));
         s.app.selected = Some(100);
         s.frames();
         let b = s.node(Role::Button, "100 / 100").bounds().unwrap();
@@ -647,7 +684,9 @@ mod tests {
         let mut s = Stage::new(640.);
         s.shot("compact");
         for fact in FACTS {
-            s.node(Role::Image, fact.text);
+            let icon = s.node(Role::Image, fact.text);
+            assert_eq!(icon.label(), Some(fact.text));
+            assert_eq!(icon.description(), Some("同期先"));
         }
         let b = s.node(Role::Button, "すべて停止").bounds().unwrap();
         assert_eq!(b.y1 - b.y0, 44.);

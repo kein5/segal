@@ -142,11 +142,11 @@ package. Check font redistribution terms and include the OFL if shipping the
 font. Verify the unpacked package, rustdoc, license and `cargo publish --dry-run`.
 Publish only after approval. Use tools and dependencies at least 14 days old.
 The [Stage 1 check](stage1-cpui-0.4.md) for #149 now pairs Segal 0.1.0
-with CPUI 0.4.1 after #237. The exception approved on 20 December 2026
-covers only `cpui`, `cpui-render` and `cpui-icons` at 0.4.1.
+with CPUI 0.4.2 from #238. The exception approved on 21 December 2026
+covers only `cpui`, `cpui-render` and `cpui-icons` at 0.4.2.
 Apply the same wait to new SEGAL releases before ASTAROT adopts them.
 
-The manifest pins `cpui = "=0.4.1"`. CPUI types cross public signatures.
+The manifest pins `cpui = "=0.4.2"`. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
 before changing the pin. Treat a pin change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking

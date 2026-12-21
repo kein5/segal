@@ -1,6 +1,6 @@
 # Segal 0.1.0 public API review
 
-The 0.1.0 target is dark mode only with CPUI 0.4.1. This inventory covers
+The 0.1.0 target is dark mode only with CPUI 0.4.2. This inventory covers
 [the CPUI upgrade in #211](https://github.com/kein5/segal/commit/ce983c8696684ac0087815c4ec2626f6a0d7bb95).
 The manifest at that revision still declares version 0.0.0.
 

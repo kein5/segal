@@ -1,19 +1,21 @@
 # Compatibility checks for the settings app
 
-On 20 December 2026 the independent reader built on x86-64 Linux with
-Rust 1.100.1 against [main at 9c8fa53](https://github.com/kein5/segal/commit/9c8fa53175a184a7d696afec790087d68e2f9659).
+On 21 December 2026 the independent reader built on x86-64 Linux with
+Rust 1.100.1 against [#238 at 0f4e1d8](https://github.com/kein5/segal/commit/0f4e1d8700b01af35bd70c56ff58f8d228239bac).
 Cargo resolved one workspace member, one Git copy of segal-cpui 0.1.0
-and one crates.io CPUI 0.4.1. All 317 registry entries matched the seed
+and one crates.io CPUI 0.4.2. All 317 registry entries matched the seed
 lockfile. None were yanked. Only `cpui`, `cpui-render` and `cpui-icons`
-0.4.1 needed the approved 14-day exception.
+0.4.2 needed the approved 14-day exception.
 
-The reader's offscreen keyboard test passed. All 186 root tests passed
-(161 library, 1 fixture, 3 gallery, 15 items and 6 doctests). Formatting
+The reader's offscreen keyboard test passed. All 198 root tests passed
+(171 library, 2 integration, 3 gallery, 16 items and 6 doctests). Formatting
 and Clippy passed in both workspaces.
 
 Four seconds after launch, before any input, the 760×360 reader showed
 both unchecked boxes and the `dark_plum` theme on an isolated Xvfb
-21.1.26 display with software rendering. This check does not establish
+21.1.16 display with software rendering. Tab focused **Show page numbers**.
+Two Space presses checked it and restored the original state.
+This check does not establish
 physical desktop behavior or installation of Segal from crates.io.
 
 ## Reproduce the dependency check
@@ -25,7 +27,8 @@ The app has its own workspace and depends on SEGAL by Git revision.
 ```sh
 app=$(mktemp -d)
 cp -R tests/settings/. "$app/"
-git show 9c8fa53175a184a7d696afec790087d68e2f9659:Cargo.lock > "$app/original.lock"
+cp rustfmt.toml "$app/"
+git show 0f4e1d8700b01af35bd70c56ff58f8d228239bac:Cargo.lock > "$app/original.lock"
 cp "$app/original.lock" "$app/Cargo.lock"
 cargo metadata --manifest-path "$app/Cargo.toml" --format-version 1 > "$app/metadata.json"
 diff -u "$app/original.lock" "$app/Cargo.lock"
@@ -40,6 +43,8 @@ commands. Review publication dates before building.
 cargo test --locked
 cargo build --locked --manifest-path "$app/Cargo.toml"
 cargo test --locked --manifest-path "$app/Cargo.toml"
+cargo fmt --manifest-path "$app/Cargo.toml" --check
+cargo clippy --locked --manifest-path "$app/Cargo.toml" --all-targets -- -D warnings
 ```
 
 The [reader](../tests/settings/src/main.rs) keeps preferences in memory.

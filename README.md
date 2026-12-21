@@ -15,7 +15,7 @@ Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `
 
 ```toml
 [dependencies]
-cpui = "=0.4.1"
+cpui = "=0.4.2"
 segal-cpui = "=0.1.0"
 ```
 

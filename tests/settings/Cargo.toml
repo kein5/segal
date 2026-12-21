@@ -7,5 +7,5 @@ publish = false
 [workspace]
 
 [dependencies]
-cpui = "=0.4.1"
-segal-cpui = { git = "https://github.com/kein5/segal.git", rev = "9c8fa53175a184a7d696afec790087d68e2f9659" }
+cpui = "=0.4.2"
+segal-cpui = { git = "https://github.com/kein5/segal.git", rev = "0f4e1d8700b01af35bd70c56ff58f8d228239bac" }

@@ -1,4 +1,4 @@
-//! Segal is a design system for CPUI 0.4.1. It supports dark mode only.
+//! Segal is a design system for CPUI 0.4.2. It supports dark mode only.
 //!
 //! Apply the same theme to CPUI controls and Segal widgets.
 //!
@@ -21,22 +21,30 @@
 //! [`motion`] samples animation curves as the application advances each frame.
 
 mod color;
+pub mod compact_controls;
+pub mod compact_text;
 pub mod components;
 pub mod conversation;
 pub mod fonts;
 pub mod item_list;
 pub mod motion;
+pub mod node_card;
 #[cfg(test)]
 mod rules;
+pub mod setting_surface;
+pub mod step_meter;
+pub mod theme_preview;
 pub mod themes;
 pub mod title_bar;
 pub mod tokens;
 pub mod widgets;
 
+pub use compact_controls::{IconTools, notification_button, percent_slider};
+pub use compact_text::{identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
-    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, status_alert, status_badge,
-    status_readout,
+    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, setting_toggle_row,
+    setting_toggle_row_with_lead, status_alert, status_badge, status_readout,
 };
 pub use conversation::{
     action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,
@@ -49,6 +57,7 @@ pub use item_list::{
     ItemCommand, ItemEvent, ItemLabels, ItemList, ItemRow, StatusCard, StatusLine, item_sidebar_width,
 };
 pub use motion::{MotionCurve, MotionPreset, MotionSpec, MotionValues, Playback};
+pub use step_meter::step_meter;
 pub use themes::{CUSTOM_PRESET, DEFAULT_PRESET, PRESETS, ThemeColors, ThemePreset};
 pub use title_bar::{
     TITLE_BAR_BUTTON_WIDTH_BASE, TITLE_BAR_HEIGHT_BASE, TitleBarActions, TitleBarButton, TitleBarConfig,
@@ -65,4 +74,9 @@ pub use widgets::{
     history_skeleton, idle_danger_theme, input, kbd, place_toasts, progress, radio_group, scaled_switch, separator,
     settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule,
     sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
+};
+
+pub use theme_preview::{
+    THEME_CARD_WIDTH_BASE, THEME_PREVIEW_HEIGHT_BASE, ThemeCardResponse, ThemePreviewCard, paint_theme_preview,
+    theme_preview_card,
 };

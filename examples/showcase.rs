@@ -330,6 +330,115 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             }
         });
     });
+    sample!("toggle-row", "Toggle row", "Keep the label beside a switch when both fit.", |ui, theme| {
+        ui.column().w(288.).gap(theme.spacing.small).children(|ui| {
+            let mut preview = ui.local("preview", || true);
+            let mut timestamps = ui.local("timestamps", || false);
+            setting_toggle_row(ui, theme, "Show previews", None, |ui| {
+                ui.switch(&mut preview, "").aria_label("Show previews").response().focused()
+            });
+            ui.local_mut("preview", || true, |value| *value = preview);
+            let lead = "Use local time.";
+            let details = "Show the time beside each message.";
+            setting_toggle_row_with_lead(ui, theme, "Timestamps", lead, details, |ui| {
+                ui.switch(&mut timestamps, "")
+                    .aria_label("Timestamps")
+                    .row_description(Some(&lead_description(lead, details)))
+                    .response()
+                    .focused()
+            });
+            ui.local_mut("timestamps", || false, |value| *value = timestamps);
+        });
+    });
+
+    sample!("node-card", "Node card", "Size a node without moving its input ports.", |ui, theme| {
+        use node_card::*;
+        let width = 260.;
+        ui.canvas(width + 2. * PORT_OVERHANG, card_height(1, 1)).paint(|p| {
+            let port = CardPortSpec {
+                id: "sound",
+                label: "Sound",
+                color: theme.palette.primary,
+                connected: true,
+                state: PortVisualState::Normal,
+            };
+            let spec = CardFrameSpec {
+                width,
+                title: "Studio monitor",
+                icon_color: theme.palette.primary,
+                needs_confirm_badge: false,
+                toggle_on: true,
+                inactive_dimmed: false,
+                selected: true,
+                multi_selected: false,
+                hovered: false,
+                focused: false,
+                show_detail: true,
+                status_tone: CardStatusTone::Active,
+                status_text: "Monitoring",
+                level_meter: Some(0.6),
+                in_ports: std::slice::from_ref(&port),
+                out_ports: std::slice::from_ref(&port),
+            };
+            paint_card_frame(p, theme, &spec, |p, (x, y), color| {
+                p.icon(IconName::VolumeHigh, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
+            });
+        });
+    });
+    sample!("identifier-label", "Identifier label", "Keep the distinguishing suffix of a long name.", |ui, theme| {
+        ui.column().w(180.).gap(6.).children(|ui| {
+            for end in ["en", "ja"] {
+                identifier_label(
+                    ui,
+                    end,
+                    &format!("recordings/event-rehearsal-{end}.wav"),
+                    cpui::Font::mono(13.),
+                    theme.palette.text,
+                );
+            }
+        });
+    });
+    sample!(
+        "icon-controls",
+        "Icon controls",
+        "Keep selection, focus and unavailable actions distinct.",
+        |ui, theme| {
+            let mut search = ui.local("search-open", || true);
+            ui.row().gap(6.).children(|ui| {
+                let mut tools = IconTools::default();
+                tools.toggle(ui, theme, IconName::Search, "Search", &mut search);
+                tools.command(ui, IconName::Plus, "Add", None);
+                tools.command(ui, IconName::Undo, "Undo", None);
+                tools.command(ui, IconName::Redo, "Redo", Some("No changes to redo"));
+                tools.finish(ui);
+            });
+            ui.local_mut("search-open", || true, |value| *value = search);
+        }
+    );
+    sample!(
+        "percent-slider",
+        "Percentage slider",
+        "Adjust a value in one percentage point increments.",
+        |ui, theme| {
+            let mut value = ui.local("percent", || 100);
+            ui.row().w(220.).children(|ui| percent_slider(ui, theme, "Scale (%)", &mut value, 25..=200));
+            ui.local_mut("percent", || 100, |current| *current = value);
+        }
+    );
+    sample!("notifications", "Notifications", "Mark unread messages without moving the button.", |ui, theme| {
+        ui.row().gap(8.).children(|ui| {
+            notification_button(ui, theme, "Messages", false, false);
+            notification_button(ui, theme, "Unread messages", true, false);
+            notification_button(ui, theme, "Close messages", false, true);
+        });
+    });
+    sample!("step-meter", "Step meter", "Compare completed steps with the total.", |ui, theme| {
+        ui.column().w(220.).gap(8.).children(|ui| {
+            step_meter(ui, theme, "Setup", 0, 4);
+            step_meter(ui, theme, "Setup", 2, 4);
+            step_meter(ui, theme, "Setup", 4, 4);
+        });
+    });
     sample!("progress", "Progress", "Show how much of a task is complete.", |ui, theme| {
         ui.column().w_fill().gap(8).children(|ui| {
             ui.text("Downloading · 65%");

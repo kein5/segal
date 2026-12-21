@@ -243,6 +243,8 @@ pub fn sidebar_group<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: 
                     .text_size(theme.typography.description)
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(theme.palette.secondary_text)
+                    .aria_label(label)
+                    .tooltip(label)
                     .truncate();
             });
         body(ui)
@@ -394,20 +396,14 @@ pub fn fold<R>(
     let outer = ui.theme();
     let scoped = fold_theme(&outer, theme);
     let mut section = open.then_some(0);
-    let result = ui
-        .column()
-        .w_fill()
-        .bg(theme.palette.surface)
-        .border(1.0, theme.palette.border)
-        .rounded(theme.radii.group)
-        .children(|ui| {
-            ui.with_theme(scoped, |ui| {
-                // What stands in the fold keeps the look it has anywhere else.
-                ui.accordion()
-                    .value(&mut section)
-                    .children(|sections| sections.item(title).children(|ui| ui.with_theme(outer, body)))
-            })
-        });
+    let result = ui.column().w_fill().bg(theme.palette.surface).rounded(theme.radii.group).children(|ui| {
+        ui.with_theme(scoped, |ui| {
+            // What stands in the fold keeps the look it has anywhere else.
+            ui.accordion()
+                .value(&mut section)
+                .children(|sections| sections.item(title).children(|ui| ui.with_theme(outer, body)))
+        })
+    });
     *open = section == Some(0);
     if *open { result } else { None }
 }
