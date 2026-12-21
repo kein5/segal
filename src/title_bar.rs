@@ -490,6 +490,7 @@ fn show_tooltip(
     let font = Font::ui(size);
     let width = ui.font_system().measure(font, text).ceil();
     let height = (size * 1.5).ceil();
+    let top = crate::centered_line_top(ui.font_system(), font, height / 2.).max(0.0);
     // Ends where the button ends: the close button's stays inside the window.
     let place = Place::Anchored { anchor, side: Side::Bottom, align: Align::End };
     ui.overlay(place)
@@ -501,7 +502,7 @@ fn show_tooltip(
         .rounded(theme.radii.small)
         .children(|ui| {
             ui.canvas(width, height).paint(|painter| {
-                painter.text(font, (0.0, ((height - size * 1.25) * 0.5).max(0.0)), text, p.text);
+                painter.text(font, (0.0, top), text, p.text);
             });
         });
 }

@@ -11,6 +11,7 @@ pub fn step_meter(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, completed: u
     let scale = (theme.ui_scaling_percent as f32 / 100.).max(1.);
     let colors = theme.palette;
     let font = Font::ui(13. * scale);
+    let fonts = ui.font_system().clone();
     let meter =
         ui.canvas(Sizing::FILL, 24. * scale).aria_role(Role::ProgressIndicator).aria_label(label).aria_value(&count);
     let meter = if total == 0 { meter } else { meter.aria_range(completed as f64, 0., total as f64) };
@@ -19,7 +20,7 @@ pub fn step_meter(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, completed: u
         let x = (width - p.measure(font, &count)).max(0.);
         let y = height / 2.;
         let ink = if total > 0 && completed == total { colors.success } else { colors.primary_hover };
-        p.text(font, (x, y - 7. * scale), &count, colors.secondary_text);
+        p.text(font, (x, crate::centered_line_top(&fonts, font, y)), &count, colors.secondary_text);
         let span = x - 10. * scale;
         if total == 0 || span < 10. {
             return;

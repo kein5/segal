@@ -15,9 +15,12 @@
 //! [`themes`] provides six presets and derives palettes from custom colors.
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
-//! Use [`components`] for responsive settings rows and status displays,
+//! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
 //! [`widgets`] for themed controls and [`conversation`] for message views.
-//! [`title_bar`] draws window frames and controls for undecorated windows.
+//! [`compact_controls`], [`compact_text`] and [`mod@step_meter`] fit tools, long names and progress
+//! on one line. [`item_list`] shows rows with a switch and a menu above a pinned status card.
+//! [`node_card`] paints and measures a graph node, and [`theme_preview`] draws a palette as a
+//! miniature interface. [`title_bar`] draws window frames and controls for undecorated windows.
 //! [`motion`] samples animation curves as the application advances each frame.
 
 mod color;
@@ -40,7 +43,7 @@ pub mod tokens;
 pub mod widgets;
 
 pub use compact_controls::{IconTools, notification_button, percent_slider};
-pub use compact_text::{identifier_label, middle_ellipsis, sentence_prefix};
+pub use compact_text::{centered_line_top, identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
     setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, setting_toggle_row,

@@ -20,17 +20,43 @@ use native PNGs. No server or package install is needed for those images.
 
 When adding a component, register one `sample!` in [the generator](../examples/showcase.rs)
 with a unique file name, title, purpose and working Rust example. Keep the sample
-within 300 × 144 logical pixels. From the repository root run
-`cargo run --locked --example showcase` after changing a sample, the theme or motion.
-Commit the updated PNGs and [sample data](../showcase/samples.js) alongside the source.
-Check the local detail page and compare the inventory in [PR #35](https://github.com/kein5/segal/pull/35).
-Host fonts can affect text rendering.
+within 300 × 144 logical pixels. Every sample is drawn in one 268 px column, 16 px
+inside the image, so a part that fills its container shows the same margin as the
+next one. A sample that needs another width says why in `column`. From the repository
+root run `cargo run --locked --example showcase` after changing a part, a sample, the
+theme or motion. Commit the updated PNGs and [sample data](../showcase/samples.js)
+alongside the source. Check the local detail page and compare the inventory in
+[PR #35](https://github.com/kein5/segal/pull/35).
 
 The generator renders each example at 2× through CPUI Offscreen for every preset.
 Dark Studio PNGs stay at the site root. Other presets use a subdirectory named
 after their Rust preset ID. Commit those directories too. The generator exports both
 color scales, sizes at 100% and 41 samples per motion cycle for each motion setting.
 The browser interpolates those samples on a marker and plays one cycle per click.
+
+### Committed images stay current
+
+The `renders` job in [CI](../.github/workflows/test.yml) draws the showcase and the
+[item-list fixtures](item-list/README.md) again and fails when a committed file differs
+by one byte or a new file is missing. A part cannot change while its picture stays
+behind. The comparison is exact because nothing a machine owns reaches the pixels:
+
+| Fixed | Why |
+| --- | --- |
+| Font: the embedded [Noto Sans CJK JP subset](../assets/showcase-jp.otf) for interface and monospaced text | A system font differs between machines, and its line height moves text by a pixel or more. The web build draws with the same file. |
+| Size and scale: 300 × 144 logical pixels at 2×, fixtures at 1× | The catalog shows the images at 300 px on standard and high-density displays. |
+| Renderer: CPUI's software renderer through `Offscreen`, one thread, hinting on | No GPU, driver, compositor or core count takes part. Hinting is set because its default differs on macOS. |
+| Time: the tooltip sample advances a clock it owns, the spinner and skeleton are drawn with reduced motion, and every other sample is at rest | No frame is caught in the middle of an animation, and no wait or retry is needed. |
+
+Ubuntu on x86-64 is the reference. Regenerate there or on another Linux x86-64
+machine. If your machine draws different bytes, download the `renders` artifact of the
+failed job and commit its files. Do not relax the comparison. These images show what
+the software renderer draws. They do not show a window on a real compositor or GPU.
+
+[Alignment tests](../tests/alignment.rs) measure pixels of the same renders: an icon
+is centered on its fill, text on the shape beside it, the resize grip on the strip
+that takes the drag, and parts of one height share one corner radius. Their tolerance
+is one device pixel.
 
 ### Run the WebAssembly build locally
 
@@ -147,7 +173,7 @@ Use the `create-verification-skill` approach to write each acceptance criterion 
 
 For example, enable reduced motion on the default theme and resolve `OpenDialog`. Expect one 120 ms fade from opacity 0 to 1, with scale fixed at 1 and no horizontal movement. Run the existing check with `cargo test --locked one_switch_removes_all_travel_and_repetition` and confirm the test actually ran.
 
-[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` on Ubuntu and Windows for PRs targeting `main`. On Ubuntu, `cargo deny --locked check` checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, run `cargo test --locked theme_reference` against the [original ASTAROT snapshot](../README.md#tests) before reviewing any expected differences.
+[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` on Ubuntu and Windows for PRs targeting `main`. On Ubuntu, the `renders` job redraws the [committed images](#committed-images-stay-current) and `cargo deny --locked check` checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, run `cargo test --locked theme_reference` against the [original ASTAROT snapshot](../README.md#tests) before reviewing any expected differences.
 
 Use `maintain-verification-skill` when behavior or test names change. Update the expected result, test and reproduction steps together, then rerun the check.
 

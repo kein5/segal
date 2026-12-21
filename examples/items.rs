@@ -269,9 +269,12 @@ mod tests {
         fn new(width: f32) -> Self {
             let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
             ctx.set_window_focused(true);
-            let target = Offscreen::with_fonts(width, 620., 1., &FontConfig::default().to_cpui_font_set())
-                .unwrap()
-                .with_threads(1);
+            // The fixtures in docs/item-list are redrawn by CI and must match byte for byte, so
+            // they use the font the showcase embeds and never a font of the machine.
+            let mut fonts = cpui::FontSet::default();
+            fonts.ui = vec![cpui::FontSpec::Bytes(include_bytes!("../assets/showcase-jp.otf"))];
+            fonts.mono = fonts.ui.clone();
+            let target = Offscreen::with_fonts(width, 620., 1., &fonts).unwrap().with_threads(1).with_hinting(true);
             let mut stage = Self { app: Example::default(), ctx, target, now: std::time::Instant::now() };
             stage.frames();
             stage
@@ -498,7 +501,7 @@ mod tests {
         s.shot("hint");
         let before = s.node(Role::Button, "すべて停止").bounds();
         let first = s.node(Role::Button, "1 / 100").bounds().unwrap();
-        assert_eq!(first.height(), 44.);
+        assert_eq!(first.height(), 52.);
         s.ctx.input.scroll = first.height() as f32 * 10.;
         s.frames();
         assert_eq!(s.node(Role::Button, "すべて停止").bounds(), before);

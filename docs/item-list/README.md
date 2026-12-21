@@ -37,11 +37,12 @@ together. The settings rail retains its separate dimensions.
 
 ## Offscreen fixtures
 
-Linux, CPUI 0.4.0 Offscreen at 1×, Dark Studio at 100%, system fonts via
-`FontConfig::default()` with Noto Sans CJK JP installed. No bundled font.
-These examples contain synthetic data only. To regenerate, set
-`SEGAL_SHOTS` to an existing directory and run
-`cargo test --locked --example items`.
+CPUI 0.4.2 Offscreen at 1×, Dark Studio at 100% unless the name says 200,
+drawn with the [font the showcase embeds](../../assets/showcase-jp.otf) and
+never a font of the machine. These examples contain synthetic data only. To
+regenerate, run `SEGAL_SHOTS=docs/item-list cargo test --locked --example items`
+from the repository root. [CI draws them again](../development.md#committed-images-stay-current)
+and fails when a committed file differs.
 
 ![Four facts at 1000 × 620](four.png)
 ![Protected item with Duplicate but no Delete](protected.png)
@@ -52,3 +53,5 @@ These examples contain synthetic data only. To regenerate, set
 ![Compact rail at 640 × 620](compact.png)
 ![Replacement state in the reopened list](stopped.png)
 ![Keyboard move from first to second](moving.png)
+![Row menu opened on the row, with no button drawn](context.png)
+![The same menu at 200%](context-200.png)

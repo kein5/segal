@@ -57,8 +57,13 @@ impl IconTools {
         colors.secondary = theme.palette.selected;
         colors.muted = theme.palette.secondary_hover;
         colors.muted_foreground = theme.palette.text;
-        let response = ui.with_theme(colors, |ui| ui.toggle(on, "").icon(icon).small().aria_label(label).response());
-        self.record(response, response, label, None)
+        colors.spacing = 0.;
+        // Stretch to the same square as a command. Keep one shared tooltip:
+        // icon_only would show a second hint while another command is hovered.
+        let (response, anchor) = ui.column().w(colors.control_height_sm).children_with_response(|ui| {
+            ui.with_theme(colors, |ui| ui.toggle(on, "").self_stretch().icon(icon).small().aria_label(label).response())
+        });
+        self.record(anchor, response, label, None)
     }
 
     /// Call once after rendering all commands in this group.
@@ -95,15 +100,21 @@ pub fn notification_button(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, unr
     if unread {
         colors.foreground = theme.palette.primary_hover;
     }
+    // CPUI draws a button's icon two pixels larger than its text.
+    let icon = colors.font_size + 2.;
     ui.with_theme(colors, |ui| {
         let button = ui.button("").icon(IconName::Bell).icon_only().aria_label(label);
         let response = if open { button } else { button.ghost() }.tooltip(label).response();
         if unread {
+            // The dot rests on the bell's shoulder. A ghost button has no visible box,
+            // so a dot placed from the box's corner would hang in empty space.
             let r = response.rect();
-            ui.overlay(cpui::Place::At(r.x + r.w - 10., r.y + 4.))
-                .w(7.)
-                .h(7.)
-                .rounded(4.)
+            let (dot, reach) = ((icon * 0.44).round(), icon * 0.34);
+            let at = (r.x + r.w / 2. + reach - dot / 2., r.y + r.h / 2. - reach - dot / 2.);
+            ui.overlay(cpui::Place::At(at.0, at.1))
+                .w(dot)
+                .h(dot)
+                .rounded(dot / 2.)
                 .bg(theme.palette.primary_hover)
                 .children(|_| {});
         }
@@ -176,9 +187,12 @@ mod tests {
                 assert_eq!(button.label(), Some(label));
                 assert!(button.bounds().unwrap().x1 <= width as f64);
                 if label == "Search" {
+                    let add = tree.nodes.iter().find(|(_, n)| n.label() == Some("Add")).unwrap().1.bounds().unwrap();
+                    let search = button.bounds().unwrap();
+                    assert_eq!(search.x1 - search.x0, add.x1 - add.x0);
                     assert_eq!(button.toggled(), Some(cpui::accesskit::Toggled::True));
                 }
-                if label == "Add" {
+                if matches!(label, "Search" | "Add") {
                     for (target, hint) in [("Undo", "Undo"), ("Redo", "Redo\nNo changes to redo")] {
                         let rect =
                             tree.nodes.iter().find(|(_, n)| n.label() == Some(target)).unwrap().1.bounds().unwrap();

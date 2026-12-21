@@ -130,8 +130,14 @@ SEGAL uses CPUI's built-in buttons, input fields and switches. `SegalTheme::to_c
 | --- | --- |
 | [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of six presets or supply a base and an accent color. |
 | [Fonts](https://github.com/kein5/segal/blob/main/src/fonts.rs) | System font fallback and optional fonts supplied by the application or selected by the user. |
-| [Layout](https://github.com/kein5/segal/blob/main/src/components.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
+| [Layout](https://github.com/kein5/segal/blob/main/src/components.rs) and [settings surfaces](https://github.com/kein5/segal/blob/main/src/setting_surface.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
 | [Widgets](https://github.com/kein5/segal/blob/main/src/widgets.rs) | Colors and dimensions for sidebars, dialogs, progress bars and notifications. |
+| [Compact controls](https://github.com/kein5/segal/blob/main/src/compact_controls.rs) and [compact text](https://github.com/kein5/segal/blob/main/src/compact_text.rs) | A row of icon commands and toggles, a percent slider and the notification bell. Labels that shorten an identifier in the middle and keep the full name for the tooltip and assistive technology. |
+| [Step meter](https://github.com/kein5/segal/blob/main/src/step_meter.rs) | A quiet readout of how many steps of a short sequence are done. |
+| [Conversation](https://github.com/kein5/segal/blob/main/src/conversation.rs) | The search field, the empty result, message bubbles, a history that follows the newest message and rows of actions. |
+| [Item list](https://github.com/kein5/segal/blob/main/src/item_list.rs) | A list of fixed-height rows with a switch, a row menu and reordering, and the status card pinned below it. See the [guide](https://github.com/kein5/segal/blob/main/docs/item-list/README.md). |
+| [Node card](https://github.com/kein5/segal/blob/main/src/node_card.rs) | How a graph node is painted and measured: header, status, ports and the strip that resizes it. The application owns the graph, the pointer and the drag. |
+| [Theme preview](https://github.com/kein5/segal/blob/main/src/theme_preview.rs) | A card that draws a miniature interface from any palette, for choosing a theme. |
 | [Window frame](https://github.com/kein5/segal/blob/main/src/title_bar.rs) | The title bar, borders and controls to minimize, maximize or close the window. |
 | [Motion](https://github.com/kein5/segal/blob/main/src/motion.rs) | Eight [motion presets](#motion-presets) and the curves they sample. |
 
