@@ -1,4 +1,8 @@
 //! Regenerate the static showcase with cargo run --locked --example showcase.
+//!
+//! The images must not depend on the machine that draws them: CI regenerates them and fails
+//! when a committed file differs. So the native run draws every sample with the font the
+//! web build embeds, at a fixed size and scale, into CPUI's software renderer.
 #[cfg(not(target_arch = "wasm32"))]
 use std::{fmt::Write, fs, path::Path};
 
@@ -7,14 +11,42 @@ use cpui::{App, IconName, Ui};
 use cpui::{Bitmap, ClipboardImage, Context, Offscreen};
 use segal_cpui::*;
 
+/// A Noto Sans CJK JP Regular subset, the font the web build embeds. The native images draw
+/// interface and monospaced text with it and nothing else.
+const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");
+
+#[cfg(not(target_arch = "wasm32"))]
+fn fonts() -> cpui::FontSet {
+    let mut fonts = cpui::FontSet::default();
+    fonts.ui = vec![cpui::FontSpec::Bytes(FONT)];
+    fonts.mono = fonts.ui.clone();
+    fonts
+}
+
 type Draw = fn(&mut Ui<'_>, &SegalTheme);
-struct Sample(Draw, SegalTheme);
+struct Sample(Draw, SegalTheme, f32);
+
+/// The column a sample is drawn in, 16 px inside the 300 px image on both sides. A part that
+/// fills its container is this wide, and a smaller part sits in the middle.
+///
+/// Two samples show what a part does only when it has room, so they get the room: a toggle row
+/// keeps its label beside the switch from 280 px, and the search field shows its shortcut from
+/// 298 px, which leaves it no margin in a 300 px image.
+fn column(id: &str) -> f32 {
+    match id {
+        "toggle-row" => 284.,
+        "search" => 300.,
+        _ => 268.,
+    }
+}
 
 impl App for Sample {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         #[cfg(target_arch = "wasm32")]
         web::apply_theme(ui, &mut self.1);
-        ui.column().fill().center().children(|ui| (self.0)(ui, &self.1));
+        ui.column().fill().center().children(|ui| {
+            ui.column().w(self.2).items_center().children(|ui| (self.0)(ui, &self.1));
+        });
     }
 }
 
@@ -27,9 +59,11 @@ fn directory(preset: ThemePreset) -> &'static str {
 #[cfg(not(target_arch = "wasm32"))]
 fn render(out: &Path, preset: ThemePreset, id: &str, draw: Draw) {
     let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(matches!(id, "spinner" | "skeleton"));
-    let mut app = Sample(draw, theme);
+    let mut app = Sample(draw, theme, column(id));
     let mut ctx = Context::new(theme.to_cpui_theme());
-    let mut target = Offscreen::new(300., 144., 2.).unwrap();
+    // One thread and explicit hinting, so neither the number of cores nor the platform's
+    // default can change a pixel.
+    let mut target = Offscreen::with_fonts(300., 144., 2., &fonts()).unwrap().with_threads(1).with_hinting(true);
     if id == "tooltip" {
         // Settle the focus ring at the same instant on every run.
         let start = std::time::Instant::now();
@@ -162,6 +196,8 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     sample!("items", "Item list", "Select, toggle or reorder items independently.", |ui, theme| {
         let init = || (ItemList::default(), 1, [(1, "Notes", true), (2, "Photos", false)]);
         let (mut list, mut selected, mut items) = ui.local_mut("items", init, |state| std::mem::replace(state, init()));
+        // Secondary click, long press and Shift+F10 open the row's menu, so no button is drawn.
+        list.context_actions();
         let rows = items.map(|(id, name, on)| ItemRow {
             id,
             name,
@@ -175,11 +211,11 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             open: "Open",
             selected: "Selected",
             pending: "Saving",
-            menu: "Actions",
+            menu: "Actions (Shift+F10)",
             reorder: "Reorder",
             moving: "Move with arrows, Enter to finish, Esc to cancel",
         };
-        ui.column().w(270).h(112).children(|ui| {
+        ui.column().w_fill().h(104).children(|ui| {
             match list.show::<()>(ui, theme, &rows, Some(selected), false, labels) {
                 Some(ItemEvent::Select(id)) => selected = id,
                 Some(ItemEvent::Toggle { id, on }) => {
@@ -204,13 +240,11 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             action: !paused,
             label: if paused { "Resume" } else { "Pause" },
             action_icon: if paused { IconName::RotateCcw } else { IconName::Pause },
-            destructive: !paused,
+            destructive: false,
         };
-        ui.column().w(260).children(|ui| {
-            if let Some(next) = card.show(ui, theme, false, |p, i, r, c| p.icon(i, r, c)) {
-                ui.local_mut("paused", || false, |value| *value = next);
-            }
-        });
+        if let Some(next) = card.show(ui, theme, false, |p, i, r, c| p.icon(i, r, c)) {
+            ui.local_mut("paused", || false, |value| *value = next);
+        }
     });
     sample!("switch", "Switch", "Turn a setting on or off immediately.", |ui, theme| {
         let mut enabled = ui.local("enabled", || true);
@@ -219,7 +253,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("slider", "Slider", "Adjust a value within a range.", |ui, theme| {
         let mut volume = ui.local("volume", || 65);
-        ui.column().w(220).gap(theme.spacing.small).children(|ui| {
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
             ui.text(format!("Volume · {volume}%"));
             slider(ui, theme, "Volume", &mut volume, 0..=100, Some(5), false);
         });
@@ -253,14 +287,12 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("textarea", "Textarea", "Edit several lines of text.", |ui, theme| {
         let mut notes = ui.local("notes", || String::from("Meeting notes\nReview the transcript."));
-        ui.column().w(248).children(|ui| {
-            textarea(ui, theme, "Notes", &mut notes, 3, EditMode::Editable);
-        });
+        textarea(ui, theme, "Notes", &mut notes, 3, EditMode::Editable);
         ui.local_mut("notes", || String::from("Meeting notes\nReview the transcript."), |value| *value = notes);
     });
     sample!("input", "Input", "Enter a single line of text.", |ui, theme| {
         let mut name = ui.local("name", String::new);
-        ui.column().w(240).gap(theme.spacing.small).children(|ui| {
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
             ui.text("Display name");
             input(ui, theme, "Enter a name", &mut name, EditMode::Editable);
         });
@@ -274,7 +306,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
     });
     sample!("skeleton", "Skeleton", "Reserve space for content while it loads.", |ui, theme| {
-        ui.column().w(220).gap(theme.spacing.small).children(|ui| {
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
             ui.row().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
                 skeleton(ui, theme, "Profile", SkeletonShape::Circle(36.));
                 skeleton(ui, theme, "Name", SkeletonShape::Line);
@@ -301,37 +333,37 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("table", "Table", "Compare rows and inspect their status.", |ui, theme| {
         let mut selected = ui.local("service-row", || Some(0));
-        ui.column().w(268).children(|ui| {
-            let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("Status")];
-            let rows = [("Audio", ReadoutTone::Active, "Ready"), ("Video", ReadoutTone::Warning, "Retry")];
-            table(ui, theme, &columns, rows.len(), &mut selected, |row, i| {
-                let (name, tone, state) = rows[i];
-                row.text(name);
-                row.cell(|ui| status_badge(ui, theme, tone, state));
-            });
+        let columns = [cpui::TableColumn::new("Service"), cpui::TableColumn::new("Status")];
+        let rows = [("Audio", ReadoutTone::Active, "Ready"), ("Video", ReadoutTone::Warning, "Retry")];
+        table(ui, theme, &columns, rows.len(), &mut selected, |row, i| {
+            let (name, tone, state) = rows[i];
+            row.text(name);
+            row.cell(|ui| status_badge(ui, theme, tone, state));
         });
         ui.local_mut("service-row", || Some(0), |value| *value = selected);
     });
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = ui.local("settings-tab", || 0);
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
-        ui.column().w(240).children(|ui| {
-            tabs(ui, theme, "Settings", &mut page, &pages);
-        });
+        tabs(ui, theme, "Settings", &mut page, &pages);
         ui.local_mut("settings-tab", || 0, |value| *value = page);
     });
     sample!("message", "Message bubble", "Pair a speaker’s words with their translation.", |ui, theme| {
         message_bubble(ui, theme, "Mika", "10:24", "See you tomorrow!", &["À demain !"], false);
     });
     sample!("history", "Message history", "Page through messages and return to live updates.", |ui, theme| {
-        message_scroller(ui, theme, "chat", ["Older", "Newer", "Latest"], |ui| {
-            for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
-                ui.text(line);
-            }
+        // The scroller fills its container, so the caller bounds the height: two whole lines
+        // above the buttons, with the earlier ones a page up.
+        ui.column().w_fill().h(106).children(|ui| {
+            message_scroller(ui, theme, "chat", ["Older", "Newer", "Latest"], |ui| {
+                for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
+                    ui.text(line);
+                }
+            });
         });
     });
     sample!("toggle-row", "Toggle row", "Keep the label beside a switch when both fit.", |ui, theme| {
-        ui.column().w(288.).gap(theme.spacing.small).children(|ui| {
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
             let mut preview = ui.local("preview", || true);
             let mut timestamps = ui.local("timestamps", || false);
             setting_toggle_row(ui, theme, "Show previews", None, |ui| {
@@ -353,8 +385,9 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
 
     sample!("node-card", "Node card", "Size a node without moving its input ports.", |ui, theme| {
         use node_card::*;
-        let (width, fonts) = (260., ui.font_system().clone());
-        ui.canvas(width + 2. * PORT_OVERHANG, card_height(1, 1)).paint(|p| {
+        let (width, fonts) = (ui.available_width() - 2. * PORT_OVERHANG, ui.font_system().clone());
+        let grabbing = ui.local("grabbing", || false);
+        let card = ui.canvas(width + 2. * PORT_OVERHANG, card_height(1, 1)).track_pointer().paint(|p| {
             let port = CardPortSpec {
                 id: "sound",
                 label: "Sound",
@@ -371,9 +404,9 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 inactive_dimmed: false,
                 selected: true,
                 multi_selected: false,
-                hovered: false,
+                hovered: p.response().hovered(),
                 focused: false,
-                resize_active: false,
+                resize_active: grabbing,
                 show_detail: true,
                 status_tone: CardStatusTone::Active,
                 status_text: "Monitoring",
@@ -385,6 +418,16 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 p.icon(IconName::VolumeHigh, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
             });
         });
+        // Ask the card which part is under the pointer, then show the matching cursor.
+        let at = card.rect();
+        let zone = ui
+            .pointer()
+            .filter(|_| card.hovered())
+            .map(|(x, y)| hit_test_at(width, x - at.x - PORT_OVERHANG, y - at.y, 1, 1));
+        if let Some(cursor) = zone.and_then(CardHitZone::cursor) {
+            ui.set_cursor(cursor);
+        }
+        ui.local_mut("grabbing", || false, |value| *value = zone == Some(CardHitZone::Resize));
     });
     sample!("identifier-label", "Identifier label", "Keep the distinguishing suffix of a long name.", |ui, theme| {
         ui.column().w(180.).gap(6.).children(|ui| {
@@ -422,7 +465,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         "Adjust a value in one percentage point increments.",
         |ui, theme| {
             let mut value = ui.local("percent", || 100);
-            ui.row().w(220.).children(|ui| percent_slider(ui, theme, "Scale (%)", &mut value, 25..=200));
+            percent_slider(ui, theme, "Scale (%)", &mut value, 25..=200);
             ui.local_mut("percent", || 100, |current| *current = value);
         }
     );
@@ -434,7 +477,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
     });
     sample!("step-meter", "Step meter", "Compare completed steps with the total.", |ui, theme| {
-        ui.column().w(220.).gap(8.).children(|ui| {
+        ui.column().w_fill().gap(8.).children(|ui| {
             step_meter(ui, theme, "Setup", 0, 4);
             step_meter(ui, theme, "Setup", 2, 4);
             step_meter(ui, theme, "Setup", 4, 4);
@@ -474,6 +517,25 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
         ui.local_mut("open", || false, |value| *value = open);
     });
+    sample!(
+        "theme-preview",
+        "Theme preview",
+        "Show a theme in its own colors before the user chooses it.",
+        |ui, theme| {
+            let mut chosen = ui.local("chosen", || false);
+            let card = ThemePreviewCard {
+                name: "Lagoon",
+                palette: SegalPalette::from_colors(PRESETS[2].colors),
+                selected: chosen,
+                disabled: false,
+                description: Some("Color theme"),
+            };
+            if theme_preview_card(ui, theme, card).activated {
+                chosen = !chosen;
+            }
+            ui.local_mut("chosen", || false, |value| *value = chosen);
+        }
+    );
     sample!("status", "Status readout", "Report a connection or task state in words.", |ui, theme| {
         status_readout(ui, theme, ReadoutTone::Warning, "Waiting for microphone access");
     });
@@ -532,11 +594,9 @@ mod web {
             }
         });
         let theme = theme(preset, reduced)?;
-        let options = cpui::Options::new("SEGAL")
-            .canvas("cpui")
-            .theme(theme.to_cpui_theme())
-            .font(cpui::FontSpec::Bytes(include_bytes!("../assets/showcase-jp.otf")));
-        cpui::run(options, Sample(draw.ok_or("Unknown component")?, theme))
+        let options =
+            cpui::Options::new("SEGAL").canvas("cpui").theme(theme.to_cpui_theme()).font(cpui::FontSpec::Bytes(FONT));
+        cpui::run(options, Sample(draw.ok_or("Unknown component")?, theme, column(id)))
             .map_err(|error| JsValue::from_str(&error.to_string()))
     }
 }
