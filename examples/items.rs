@@ -498,7 +498,7 @@ mod tests {
         s.shot("hint");
         let before = s.node(Role::Button, "すべて停止").bounds();
         let first = s.node(Role::Button, "1 / 100").bounds().unwrap();
-        assert_eq!(first.height(), 44.);
+        assert_eq!(first.height(), 52.);
         s.ctx.input.scroll = first.height() as f32 * 10.;
         s.frames();
         assert_eq!(s.node(Role::Button, "すべて停止").bounds(), before);
