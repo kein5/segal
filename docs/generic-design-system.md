@@ -141,13 +141,10 @@ files referenced by examples and tests or keep the catalog outside the
 package. Check font redistribution terms and include the OFL if shipping the
 font. Verify the unpacked package, rustdoc, license and `cargo publish --dry-run`.
 Publish only after approval. Use tools and dependencies at least 14 days old.
-CPUI 0.4.0 is an approved exception to that wait, and #211 has landed it on
-main. The Stage 1 compatibility check, including #149, moves to 0.4.0
-instead of waiting for the CPUI 0.3.0 age check on 26 December 2026. That
-was decided on 18 December 2026 at 02:46 JST, and
-[the Stage 1 record](stage1-cpui-0.4.md) holds the conditions. The exception
-covers CPUI 0.4.0 only, so other dependencies and tools still need an age
-check. Apply the same wait to new SEGAL releases before ASTAROT adopts them.
+The [Stage 1 check](stage1-cpui-0.4.md) for #149 now pairs Segal 0.1.0
+with CPUI 0.4.2 from #238. The exception approved on 21 December 2026
+covers only `cpui`, `cpui-render` and `cpui-icons` at 0.4.2.
+Apply the same wait to new SEGAL releases before ASTAROT adopts them.
 
 The manifest pins `cpui = "=0.4.2"`. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app

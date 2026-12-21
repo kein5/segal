@@ -16,9 +16,8 @@ On 21 December the maintainer included [#238](https://github.com/kein5/segal/pul
 in 0.1.0. Applications can opt into compact icon commands with `IconTools`.
 
 The maintainer approved the 14-day exception for the three CPUI 0.4.2
-crates on 21 December. We regenerated the gallery. The downstream
-settings and dialog checks and the release checklist still need a run
-against this pin before they can serve as evidence for it.
+crates on 21 December. We regenerated the gallery. The [settings and dialog checks](stage1-compatibility.md)
+passed with this pin. Repeat the package checks before publication.
 
 ## CPUI 0.4.1 update, 20 December 2026
 
