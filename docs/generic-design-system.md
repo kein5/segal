@@ -142,16 +142,26 @@ Repeat these checks on the final merged revision before publishing 0.1.0.
 2. Run `cargo test --locked`, build rustdoc and run `cargo package --locked`.
    Test the unpacked archive and run `cargo publish --dry-run --locked`.
 3. Create the [README app](../README.md#getting-started) outside the checkout
-   with an empty Cargo home, a new target directory and no copied lockfile.
-   Set `SEGAL` to the absolute path of the unpacked crate and run
-   `cargo run --config "patch.crates-io.segal-cpui.path='$SEGAL'"`.
-   Only Segal comes from disk. Use the unmodified CPUI 0.4.2 registry crates.
+   with an empty Cargo home and a new target directory. Set `SEGAL` to the
+   absolute path of the unpacked crate. From the app directory, run:
+
+   ```sh
+   cp "$SEGAL/Cargo.lock" Cargo.lock
+   cargo tree --config "patch.crates-io.segal-cpui.path='$SEGAL'"
+   ```
+
+   Compare the registry versions and checksums with the packaged lockfile.
+   Check that `cpui`, `cpui-icons` and `cpui-render` all resolve to 0.4.2.
+   The direct CPUI pin alone allows newer icons and renderer patches.
+   Run `cargo run --locked --config "patch.crates-io.segal-cpui.path='$SEGAL'"`.
+   Only Segal comes from disk. Record a fresh resolution without a lockfile
+   separately. It cannot establish what the pinned renderer displays.
 4. On X11, check that **Show notifications** appears checked before resizing
    or pressing a key. Focus it with Tab and press Space twice to clear and
    restore it. Record the display server and renderer with the result.
 
 Publication requires separate approval and a designated publisher. After
-publication, repeat the clean build from crates.io without overrides. The
+publication, repeat the clean build from crates.io without overrides or a copied lockfile. The
 owner still needs to decide whether to check Segal itself immediately or
 wait 14 days. ASTAROT must wait 14 days before adopting a new Segal release.
 
