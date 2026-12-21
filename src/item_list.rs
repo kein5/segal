@@ -545,6 +545,7 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
             .focus_within(|r| r.bg(theme.palette.surface_elevated).ring(2., theme.palette.focus))
             .active(|r| r.bg(theme.palette.primary_active))
             .children(|ui| {
+                let fonts = ui.font_system().clone();
                 let name = ui
                     .canvas(Sizing::FILL, height)
                     .rounded(theme.radii.control)
@@ -562,7 +563,7 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                     ])
                     .aria_role(Role::Button)
                     .aria_label(&full)
-                    .paint(|p| paint_name(p, theme, i, row.name, visible, picked));
+                    .paint(|p| paint_name(p, &fonts, theme, i, row.name, visible, picked));
                 if !ui.is_dragging() {
                     let mut hint = format!("{}\n{}", row.name, detail);
                     if context {
@@ -641,25 +642,36 @@ fn name_width(p: &Painter<'_>, s: f32, position: &str) -> f32 {
     (p.size().0 - ROW_INSET_X - reserve).max(0.)
 }
 
-fn paint_name(p: &mut Painter<'_>, theme: &SegalTheme, i: usize, name: &str, detail: Option<&str>, picked: bool) {
+fn paint_name(
+    p: &mut Painter<'_>,
+    fonts: &cpui::FontSystem,
+    theme: &SegalTheme,
+    i: usize,
+    name: &str,
+    detail: Option<&str>,
+    picked: bool,
+) {
     let s = scale(theme);
     let (w, h) = p.size();
     let c = theme.palette;
     let small = Font::ui(12. * s);
     let title = Font::ui(14. * s);
     let position = if picked { format!("#{}", i + 1) } else { String::new() };
+    // Each line is centered in its own band, whatever line height the font has.
+    let first = ROW_INSET_Y + TITLE_HEIGHT * s / 2.;
     let second = ROW_INSET_Y + TITLE_HEIGHT * s;
+    let top = |font, center| crate::centered_line_top(fonts, font, center);
     if picked {
         let grip = DETAIL_HEIGHT * s;
-        p.text(small, (w - p.measure(small, &position), ROW_INSET_Y), &position, c.secondary_text);
+        p.text(small, (w - p.measure(small, &position), top(small, first)), &position, c.secondary_text);
         p.icon(IconName::GripVertical, Rect::new(w - grip, second, grip, grip), c.focus);
     }
     // Paint the leading inset inside the canvas to keep the full name target.
-    let y = if detail.is_some() { ROW_INSET_Y } else { (h - TITLE_HEIGHT * s) / 2. };
-    p.text(title, (ROW_INSET_X, y), item_title(p, s, name, &position), c.text);
+    let center = if detail.is_some() { first } else { h / 2. };
+    p.text(title, (ROW_INSET_X, top(title, center)), item_title(p, s, name, &position), c.text);
     if let Some(text) = detail {
         let line = crate::sentence_prefix(text, name_width(p, s, &position), |v| p.measure(small, v));
-        p.text(small, (ROW_INSET_X, second), line, c.secondary_text);
+        p.text(small, (ROW_INSET_X, top(small, second + DETAIL_HEIGHT * s / 2.)), line, c.secondary_text);
     }
 }
 

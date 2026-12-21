@@ -11,9 +11,16 @@
 //! - Tier 3 (Ports, `84..` px): `max(in_ports.len(), out_ports.len()).max(1)` rows × 26 px + 8 px
 //!   bottom padding. Input ports sit on the left edge, output ports on the right edge (15 px circles:
 //!   filled when connected, colored ring when unconnected; 11.5 px labels inside the card).
+//! - Resize strip: `RESIZE_REACH` px either side of the right edge, above `RESIZE_BOTTOM`.
+//!   The grip is drawn in the middle of that strip. [`hit_test_at`] reports the same strip as
+//!   [`CardHitZone::Resize`], so what the user sees and what takes the drag cannot drift apart.
+//!
+//! Every line of text is centered on the shape beside it with [`crate::centered_line_top`]:
+//! the title on the icon tile and the switch, the status on its symbol and the level meter,
+//! each port label on its circle. The caller passes the fonts the window draws with.
 
-use crate::SegalTheme;
-use cpui::{Color, Font, FontWeight, LineCap, Path, Rect, StrokeStyle};
+use crate::{SegalTheme, centered_line_top};
+use cpui::{Color, CursorIcon, Font, FontSystem, FontWeight, LineCap, Path, Rect, StrokeStyle};
 
 /// Default logical width of the visual node card body (graph px).
 pub const CARD_WIDTH: f32 = 284.0;
@@ -60,6 +67,21 @@ pub const TITLE_H: f32 = 32.0;
 
 /// Card outer corner radius.
 pub const CARD_RADIUS: f32 = 12.0;
+
+/// The line the header's icon tile, title and switch share.
+pub const HEADER_CENTER_Y: f32 = ICON_TILE_Y + ICON_TILE_SIZE * 0.5;
+/// The line the status symbol, status text and level meter share. Center a line the caller
+/// draws in this tier with [`crate::centered_line_top`].
+pub const STATUS_CENTER_Y: f32 = 67.5;
+
+/// How far the resize strip reaches either side of the right edge. It equals the overhang,
+/// so the strip stays inside the widget canvas and the edge is its middle.
+pub const RESIZE_REACH: f32 = PORT_OVERHANG;
+/// The resize strip ends here, one pixel above the hit circle of the first output port.
+pub const RESIZE_BOTTOM: f32 = 78.0;
+/// Size of the grip at rest, drawn across the right edge in the middle of the strip.
+pub const RESIZE_GRIP_W: f32 = 4.0;
+pub const RESIZE_GRIP_H: f32 = 28.0;
 
 /// Content opacity when a node is stopped or turned off (52%).
 pub const INACTIVE_OPACITY: f32 = 0.52;
@@ -116,6 +138,9 @@ pub struct CardFrameSpec<'a> {
     pub multi_selected: bool,
     pub hovered: bool,
     pub focused: bool,
+    /// The pointer is on the resize strip, or a resize drag is under way. Set it from
+    /// [`CardHitZone::Resize`] so the grip lights up exactly where a press starts the drag.
+    pub resize_active: bool,
     pub show_detail: bool,
     pub status_tone: CardStatusTone,
     /// Empty for a quiet state. The caller keeps the full status in its accessible name and tooltip.
@@ -129,10 +154,24 @@ pub struct CardFrameSpec<'a> {
 /// Interactive hit zone within a card in card-body coordinates (`0..CARD_WIDTH`, `0..card_height`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardHitZone {
-    Port { dir: PortDirection, index: usize },
+    Port {
+        dir: PortDirection,
+        index: usize,
+    },
+    /// The strip around the right edge that changes the card's width. A caller that cannot
+    /// resize treats it as [`CardHitZone::Body`].
+    Resize,
     Toggle,
     Title,
     Body,
+}
+
+impl CardHitZone {
+    /// The pointer shape that tells the user what a press here does. Pass it to
+    /// [`cpui::Ui::set_cursor`] while the pointer is over the card. `None` keeps the caller's.
+    pub fn cursor(self) -> Option<CursorIcon> {
+        (self == Self::Resize).then_some(CursorIcon::ResizeHorizontal)
+    }
 }
 
 /// Computes the exact logical height of a card from its input and output port counts.
@@ -192,7 +231,12 @@ pub fn hit_test_at(width: f32, card_x: f32, card_y: f32, in_count: usize, out_co
         return CardHitZone::Port { dir, index };
     }
 
-    // 2. Header toggle pill (with 4 px vertical comfort padding).
+    // 2. Resize strip. It shares one column with the switch's comfort padding and wins there.
+    if (card_x - width).abs() <= RESIZE_REACH && (0.0..RESIZE_BOTTOM).contains(&card_y) {
+        return CardHitZone::Resize;
+    }
+
+    // 3. Header toggle pill (with 4 px vertical comfort padding).
     if card_x >= toggle_x - 4.0
         && card_x <= toggle_x + TOGGLE_W + 4.0
         && (TOGGLE_Y - 4.0..=TOGGLE_Y + TOGGLE_H + 4.0).contains(&card_y)
@@ -200,7 +244,7 @@ pub fn hit_test_at(width: f32, card_x: f32, card_y: f32, in_count: usize, out_co
         return CardHitZone::Toggle;
     }
 
-    // 3. Header title region (single click starts inline rename).
+    // 4. Header title region (single click starts inline rename).
     if card_x >= TITLE_X && card_x <= toggle_x - 8. && (TITLE_Y..=TITLE_Y + TITLE_H).contains(&card_y) {
         return CardHitZone::Title;
     }
@@ -216,8 +260,12 @@ pub const PORT_TEXT_COLOR: Color = Color::hex(0xa78bfa);
 pub const STATUS_ACTIVE_GREEN: Color = Color::hex(0x34d399);
 
 /// Paints a full 3-tier node card inside its `CARD_WIDGET_WIDTH × card_height` canvas.
+///
+/// `fonts` are the fonts the window draws with. Clone [`cpui::Ui::font_system`] before the
+/// canvas borrows the `Ui`; the handle is shared, so the clone is cheap.
 pub fn paint_card_frame(
     p: &mut cpui::Painter<'_>,
+    fonts: &FontSystem,
     theme: &SegalTheme,
     spec: &CardFrameSpec<'_>,
     draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
@@ -304,7 +352,7 @@ pub fn paint_card_frame(
     // Title (theme subheading, 1-line truncated, follows UI scaling).
     let title_font = Font::ui(theme.typography.subheading);
     let fitted_title = fit_identifier(p, title_font, spec.title, toggle_x - TITLE_X - 8.);
-    let title_y = ((CARD_HEADER_HEIGHT - theme.typography.subheading) * 0.5).max(6.0);
+    let title_y = centered_line_top(fonts, title_font, HEADER_CENTER_Y);
     p.text(title_font, (ox + TITLE_X, title_y), &fitted_title, palette.text.alpha(content_alpha));
 
     // The switch describes the saved setting even when the workflow is stopped.
@@ -317,7 +365,7 @@ pub fn paint_card_frame(
         CardStatusTone::Inactive => palette.secondary_text.alpha(content_alpha),
     };
     let dot_cx = ox + 15.5;
-    let dot_cy = 67.5;
+    let dot_cy = STATUS_CENTER_Y;
     // A 7 px ring collapses to three pixels at Fit. Use more of the same 24 px tier.
     let r = if spec.show_detail { 3.5 } else { 6. };
     // Shape distinguishes running, idle and warning even without hue.
@@ -343,14 +391,14 @@ pub fn paint_card_frame(
             CardStatusTone::Active => palette.secondary_text,
             CardStatusTone::Inactive => palette.secondary_text.alpha(content_alpha),
         };
-        let status_y = (dot_cy - theme.typography.description * 0.55).max(CARD_HEADER_HEIGHT + 2.0);
+        let status_y = centered_line_top(fonts, status_font, dot_cy);
         p.text(status_font, (ox + 26.0, status_y), &fitted_status, status_color);
 
         if let Some(level) = spec.level_meter {
             paint_level_meter(
                 p,
                 ox + width - 12.0 - 26.0,
-                61.0,
+                dot_cy,
                 level.clamp(0.0, 1.0),
                 STATUS_ACTIVE_GREEN,
                 palette.border,
@@ -358,13 +406,19 @@ pub fn paint_card_frame(
         }
     }
 
-    if spec.hovered || spec.focused || spec.selected {
-        p.rounded(Rect::new(ox + width - 5., 48., 3., 26.), 1.5, palette.focus);
+    // The grip straddles the edge a drag moves. It widens and brightens where a press grabs it.
+    if spec.resize_active || spec.hovered || spec.focused || spec.selected {
+        let (w, h, color) = if spec.resize_active {
+            (RESIZE_GRIP_W + 2., RESIZE_GRIP_H + 8., palette.focus)
+        } else {
+            (RESIZE_GRIP_W, RESIZE_GRIP_H, palette.secondary_text)
+        };
+        let grip = Rect::new(ox + width - w / 2., (RESIZE_BOTTOM - h) / 2., w, h);
+        p.rounded(grip, w / 2., color);
     }
 
     // Tier 3: Port rows (26 px each; input on left edge, output on right edge; 15 px circles).
     let port_font = Font::ui(theme.typography.description);
-    let port_text_half = theme.typography.description * 0.55;
     for (idx, port) in spec.in_ports.iter().enumerate() {
         let (cx, cy) = port_center_widget(PortDirection::In, idx);
         paint_port_circle(p, (cx, cy), port, fill, content_alpha, palette.focus);
@@ -376,7 +430,8 @@ pub fn paint_card_frame(
             };
             let max_w = width * 0.44;
             let fitted = fit_identifier(p, port_font, port.label, max_w);
-            p.text(port_font, (ox + 14.0, cy - port_text_half), &fitted, palette.secondary_text.alpha(label_alpha));
+            let top = centered_line_top(fonts, port_font, cy);
+            p.text(port_font, (ox + 14.0, top), &fitted, palette.secondary_text.alpha(label_alpha));
         }
     }
     for (idx, port) in spec.out_ports.iter().enumerate() {
@@ -392,12 +447,8 @@ pub fn paint_card_frame(
             let max_w = width * 0.44;
             let fitted = fit_identifier(p, port_font, port.label, max_w);
             let tw = p.measure(port_font, &fitted);
-            p.text(
-                port_font,
-                (ox + width - 14.0 - tw, cy - port_text_half),
-                &fitted,
-                palette.secondary_text.alpha(label_alpha),
-            );
+            let top = centered_line_top(fonts, port_font, cy);
+            p.text(port_font, (ox + width - 14.0 - tw, top), &fitted, palette.secondary_text.alpha(label_alpha));
         }
     }
 }
@@ -406,6 +457,7 @@ pub fn paint_card_frame(
 #[allow(clippy::too_many_arguments)]
 pub fn paint_ghost_card(
     p: &mut cpui::Painter<'_>,
+    fonts: &FontSystem,
     theme: &SegalTheme,
     at: (f32, f32),
     zoom: f32,
@@ -454,7 +506,8 @@ pub fn paint_ghost_card(
         }
         let font = Font::ui((theme.typography.body * zoom).clamp(9.0, 28.0)).weight(FontWeight::SEMIBOLD);
         let fitted = fit_identifier(p, font, title, (TITLE_W * zoom).max(40.0));
-        p.text(font, (at.0 + TITLE_X * zoom, at.1 + 19.0 * zoom), &fitted, palette.text.alpha(0.85));
+        let top = centered_line_top(fonts, font, at.1 + HEADER_CENTER_Y * zoom);
+        p.text(font, (at.0 + TITLE_X * zoom, top), &fitted, palette.text.alpha(0.85));
     }
 }
 
@@ -507,14 +560,17 @@ fn paint_port_circle(
     }
 }
 
-fn paint_level_meter(p: &mut cpui::Painter<'_>, x: f32, y: f32, level: f32, active: Color, idle: Color) {
+/// Five bars rising to the right. The tallest is as tall as the meter, so the meter's middle
+/// is `center_y`. An odd height keeps every edge on a pixel around the half-pixel status line.
+fn paint_level_meter(p: &mut cpui::Painter<'_>, x: f32, center_y: f32, level: f32, active: Color, idle: Color) {
     const BARS: usize = 5;
     let bar_w = 3.0;
     let gap = 2.5;
-    let max_h = 12.0;
+    let (min_h, max_h) = (5.0, 13.0);
+    let y = center_y - max_h / 2.0;
     let lit = ((level * BARS as f32).ceil() as usize).min(BARS);
     for i in 0..BARS {
-        let bh = 4.0 + (i as f32) * ((max_h - 4.0) / (BARS - 1) as f32);
+        let bh = min_h + (i as f32) * ((max_h - min_h) / (BARS - 1) as f32);
         let bx = x + (i as f32) * (bar_w + gap);
         let by = y + (max_h - bh);
         p.rounded(Rect::new(bx, by, bar_w, bh), 1.0, if i < lit { active } else { idle.alpha(0.45) });
@@ -545,6 +601,45 @@ mod tests {
         assert_eq!(toggle_colors(&theme, false), (list.border_strong, list.switch_thumb_off));
         assert_eq!(toggle_colors(&theme, true), (list.accent, list.accent_foreground));
         assert_eq!((TOGGLE_W, TOGGLE_H), (42., 24.));
+    }
+
+    #[test]
+    fn the_resize_strip_is_centered_on_the_right_edge_and_stops_above_the_ports() {
+        for w in [220., 284., 720.] {
+            for y in [0., RESIZE_BOTTOM / 2., RESIZE_BOTTOM - 0.5] {
+                for dx in [-RESIZE_REACH, 0., RESIZE_REACH] {
+                    assert_eq!(hit_test_at(w, w + dx, y, 1, 1), CardHitZone::Resize, "{w} {dx} {y}");
+                }
+                assert_ne!(hit_test_at(w, w - RESIZE_REACH - 0.5, y, 1, 1), CardHitZone::Resize);
+            }
+            // The strip gives way to the first output port, whose hit circle starts at 79.
+            assert_eq!(hit_test_at(w, w, RESIZE_BOTTOM, 1, 1), CardHitZone::Body);
+            assert_eq!(hit_test_at(w, w, 79., 1, 1), CardHitZone::Port { dir: PortDirection::Out, index: 0 });
+            // The switch keeps every column the strip does not claim.
+            assert_eq!(hit_test_at(w, w - RESIZE_REACH - 0.5, HEADER_CENTER_Y, 1, 1), CardHitZone::Toggle);
+        }
+        // The grip is drawn across the same edge, in the middle of the strip.
+        assert_eq!((RESIZE_BOTTOM - RESIZE_GRIP_H) / 2. + RESIZE_GRIP_H / 2., RESIZE_BOTTOM / 2.);
+        const { assert!(RESIZE_GRIP_W / 2. <= RESIZE_REACH && RESIZE_REACH <= PORT_OVERHANG) };
+    }
+
+    #[test]
+    fn only_the_resize_strip_changes_the_cursor() {
+        assert_eq!(CardHitZone::Resize.cursor(), Some(CursorIcon::ResizeHorizontal));
+        for zone in [
+            CardHitZone::Port { dir: PortDirection::In, index: 0 },
+            CardHitZone::Toggle,
+            CardHitZone::Title,
+            CardHitZone::Body,
+        ] {
+            assert_eq!(zone.cursor(), None);
+        }
+    }
+
+    #[test]
+    fn the_header_shares_one_center_line() {
+        assert_eq!(HEADER_CENTER_Y, TOGGLE_Y + TOGGLE_H / 2.);
+        assert_eq!(HEADER_CENTER_Y, ICON_TILE_Y + ICON_TILE_SIZE / 2.);
     }
 
     #[test]

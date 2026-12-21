@@ -353,7 +353,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
 
     sample!("node-card", "Node card", "Size a node without moving its input ports.", |ui, theme| {
         use node_card::*;
-        let width = 260.;
+        let (width, fonts) = (260., ui.font_system().clone());
         ui.canvas(width + 2. * PORT_OVERHANG, card_height(1, 1)).paint(|p| {
             let port = CardPortSpec {
                 id: "sound",
@@ -373,6 +373,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 multi_selected: false,
                 hovered: false,
                 focused: false,
+                resize_active: false,
                 show_detail: true,
                 status_tone: CardStatusTone::Active,
                 status_text: "Monitoring",
@@ -380,7 +381,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 in_ports: std::slice::from_ref(&port),
                 out_ports: std::slice::from_ref(&port),
             };
-            paint_card_frame(p, theme, &spec, |p, (x, y), color| {
+            paint_card_frame(p, &fonts, theme, &spec, |p, (x, y), color| {
                 p.icon(IconName::VolumeHigh, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
             });
         });

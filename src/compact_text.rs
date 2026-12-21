@@ -57,6 +57,19 @@ pub fn sentence_prefix(text: &str, width: f32, mut measure: impl FnMut(&str) -> 
     best
 }
 
+/// The y to give [`cpui::Painter::text`] so one line reads as centered on `center_y`.
+///
+/// CPUI centers a line's capitals in a box as tall as the font's ascent plus descent,
+/// starting at the y it is given. That box is taller than the font size by an amount
+/// each font chooses: 1.36 times the size in Noto Sans, 1.45 in Noto Sans CJK JP.
+/// A factor guessed for one font leaves the text low or high in the next, so ask the
+/// fonts the window draws with. Take them from [`cpui::Ui::font_system`] before the
+/// canvas borrows the `Ui`. The baseline still snaps to a device pixel.
+pub fn centered_line_top(fonts: &cpui::FontSystem, font: cpui::Font, center_y: f32) -> f32 {
+    let metrics = fonts.metrics(font);
+    center_y - (metrics.ascent + metrics.descent) / 2.
+}
+
 /// A one-line identifier with its original name available on hover and keyboard focus.
 /// Use a stable key for each label, even if two labels currently show the same value.
 /// Only abbreviated labels join the Tab order. For selectable text, prefer wrapping.
@@ -82,6 +95,7 @@ pub fn identifier_label_with_focus(
     ui.key(key, |ui| {
         let clipped = ui.local("clipped", || false);
         let mut next = clipped;
+        let fonts = ui.font_system().clone();
         let canvas = ui
             .canvas(cpui::Sizing::FILL, (font.size * 1.5).ceil())
             .aria_role(cpui::accesskit::Role::Label)
@@ -93,7 +107,7 @@ pub fn identifier_label_with_focus(
             }
             let fitted = middle_ellipsis(text, w, |v| p.measure(font, v));
             next = fitted != text;
-            p.text(font, (0., (h - font.size) * 0.5), &fitted, color);
+            p.text(font, (0., centered_line_top(&fonts, font, h / 2.)), &fitted, color);
         });
         if next != clipped {
             ui.local_mut("clipped", || false, |value| *value = next);

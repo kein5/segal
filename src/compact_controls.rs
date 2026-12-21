@@ -100,15 +100,21 @@ pub fn notification_button(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, unr
     if unread {
         colors.foreground = theme.palette.primary_hover;
     }
+    // CPUI draws a button's icon two pixels larger than its text.
+    let icon = colors.font_size + 2.;
     ui.with_theme(colors, |ui| {
         let button = ui.button("").icon(IconName::Bell).icon_only().aria_label(label);
         let response = if open { button } else { button.ghost() }.tooltip(label).response();
         if unread {
+            // The dot rests on the bell's shoulder. A ghost button has no visible box,
+            // so a dot placed from the box's corner would hang in empty space.
             let r = response.rect();
-            ui.overlay(cpui::Place::At(r.x + r.w - 10., r.y + 4.))
-                .w(7.)
-                .h(7.)
-                .rounded(4.)
+            let (dot, reach) = ((icon * 0.44).round(), icon * 0.34);
+            let at = (r.x + r.w / 2. + reach - dot / 2., r.y + r.h / 2. - reach - dot / 2.);
+            ui.overlay(cpui::Place::At(at.0, at.1))
+                .w(dot)
+                .h(dot)
+                .rounded(dot / 2.)
                 .bg(theme.palette.primary_hover)
                 .children(|_| {});
         }
