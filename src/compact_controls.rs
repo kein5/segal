@@ -314,7 +314,8 @@ mod tests {
             let theme = SegalTheme::dark_studio().with_ui_scaling(scale).with_reduced_motion(true);
             let mut ctx = Context::new(theme.to_cpui_theme());
             ctx.set_window_focused(true);
-            let mut target = Offscreen::new(500., 300., 1.).unwrap();
+            // Room for the hint on the side asked for, whatever font the machine has.
+            let mut target = Offscreen::new(1200., 300., 1.).unwrap();
             let mut app = Zoom(25);
             let mut width = None;
             for value in [25, 100, 400] {

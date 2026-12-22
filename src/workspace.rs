@@ -20,8 +20,8 @@ pub enum ToolAxis {
 /// A small panel of tools that floats over a canvas, named `label` for assistive technology.
 ///
 /// Declare the tools with the [`IconTools`] the closure receives. It shows their hints when the
-/// closure returns, so do not call `finish` there. Hints of a vertical panel open beside it and
-/// never cover the next tool. Put [`separator`] or
+/// closure returns, so do not call `finish` there. In a vertical panel each hint opens beside its
+/// own tool and never covers the next one. Put [`separator`] or
 /// [`vertical_separator`](Ui::vertical_separator) between groups.
 ///
 /// The panel is as large as its tools. Place it with an absolutely positioned container after
@@ -314,7 +314,7 @@ mod tests {
     }
 
     #[test]
-    fn the_hint_of_a_vertical_panel_opens_beside_it() {
+    fn the_hint_of_a_vertical_panel_opens_beside_its_tool_and_covers_no_other() {
         for axis in [ToolAxis::Vertical, ToolAxis::Horizontal] {
             let mut s = Stage::new(100, (900., 500.), axis);
             let panel = s.node(Role::Toolbar, "View").bounds().unwrap();
@@ -323,7 +323,17 @@ mod tests {
             let tip = s.0.accessibility().nodes.into_iter().map(|(_, n)| n).find(|n| n.role() == Role::Tooltip);
             let tip = tip.expect("a hint for the focused tool").bounds().unwrap();
             match axis {
-                ToolAxis::Vertical => assert!(tip.x1 <= panel.x0 + 4., "{tip:?} beside {panel:?}"),
+                // The panel is as wide as its widest value, which depends on the font. The hint
+                // of a narrower tool may reach over the edge of the panel, but not over a tool.
+                ToolAxis::Vertical => {
+                    let own = s.node(Role::Button, "Zoom in").bounds().unwrap();
+                    assert!(tip.x1 <= own.x0 && tip.y0 < own.y1 && tip.y1 > own.y0, "{tip:?} beside {own:?}");
+                    for name in ["Reset the zoom, 100%", "Zoom out"] {
+                        let tool = s.node(Role::Button, name).bounds().unwrap();
+                        let apart = tip.x1 <= tool.x0 || tip.y1 <= tool.y0 || tip.y0 >= tool.y1;
+                        assert!(apart, "{tip:?} covers {name} at {tool:?}");
+                    }
+                }
                 ToolAxis::Horizontal => {
                     assert!(tip.y1 <= panel.y0 + 4. || tip.y0 >= panel.y1 - 4., "{tip:?} {panel:?}")
                 }
