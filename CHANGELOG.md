@@ -10,6 +10,7 @@
 - Search grouped actions with `CommandList`, which explains why an action is not available.
 - Put an action beside a sidebar group's name with `sidebar_group_with_action`.
 - Show a value that acts as a button with `IconTools::command_with_value`, and choose the side of the tooltips with `IconTools::finish_beside`.
+- See what ran when with `Waterfall`: work, waits and estimates in lanes on one axis, with the time under the pointer. `waterfall_strip` draws the same in a row of a list.
 
 ## 0.1.0
 

@@ -714,6 +714,26 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             step_meter(ui, theme, "Setup", 4, 4);
         });
     });
+    sample!("waterfall", "Waterfall", "See what ran when, what waited and what was slow.", |ui, theme| {
+        let palette = theme.palette;
+        let span = |kind, start, end, color, label| WaterfallSpan { kind, start, end, color, label };
+        let load = [span(SpanKind::Work, 0, 180, palette.speaker_b, "180 ms")];
+        let resize = [
+            span(SpanKind::Wait, 180, 320, palette.border, "140 ms"),
+            span(SpanKind::Work, 320, 760, palette.primary, "440 ms"),
+        ];
+        let lane = |name, spans, detail| WaterfallLane { name, spans, detail, ..Default::default() };
+        let lanes = [
+            lane("Load", &load[..], "Load: from 0 to 180 ms"),
+            WaterfallLane {
+                mark: Some((760, "760 ms")),
+                ..lane("Resize", &resize, "Resize: waits 140 ms for its turn, then works until 760 ms")
+            },
+            WaterfallLane { note: "Turned off", ..lane("Upload", &[], "Upload: turned off") },
+        ];
+        Waterfall { label: "Photo export", lanes: &lanes, least: 100, format: &|ms| format!("{ms} ms") }
+            .show(ui, theme);
+    });
     sample!("progress", "Progress", "Show how much of a task is complete.", |ui, theme| {
         ui.column().w_fill().gap(8).children(|ui| {
             ui.text("Downloading · 65%");

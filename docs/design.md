@@ -48,7 +48,8 @@ the closest usable building block. It does not promise every web variant.
 | CPUI | Breadcrumb, Context Menu, Dropdown Menu, Hover Card, Menubar, Pagination, Popover, Drawer, Sheet | Navigation, menus and overlays |
 | CPUI | Aspect Ratio, Calendar, Date Picker, Resizable, Scroll Area, Table | Layout, dates and tabular data |
 | Composition needed | Data Table, Message Scroller, Navigation Menu | Combine search, lists, tables, scroll tracking or menus with screen state |
-| No dedicated SEGAL equivalent | Attachment, Carousel, Chart, Code Block, Direction, Input OTP, Marker, Native Select, Questionnaire, Trace | Defer until a caller needs them. Native Select is browser-specific. |
+| SEGAL, one kind | Chart | [`Waterfall`](../src/waterfall.rs) shows what ran when. Defer other charts until a caller needs them. |
+| No dedicated SEGAL equivalent | Attachment, Carousel, Code Block, Direction, Input OTP, Marker, Native Select, Questionnaire, Trace | Defer until a caller needs them. Native Select is browser-specific. |
 
 ### Motion inventory
 
