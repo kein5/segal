@@ -45,8 +45,8 @@ function heading(title, summary, tools = "") {
   return `<div class="heading"><div><h1 tabindex="-1">${title}</h1><p>${summary}</p></div>${tools}</div>`;
 }
 
-function preview(id, name, loading = "eager") {
-  return `<div class="stage"><img data-file="${id}.png" data-name="${name}" loading="${loading}" src="${theme.path}${id}.png" width="300" height="144" alt="${previewLabel(name)}"></div>`;
+function preview(id, name, height = 144, loading = "eager") {
+  return `<div class="stage"><img data-file="${id}.png" data-name="${name}" loading="${loading}" src="${theme.path}${id}.png" width="300" height="${height}" alt="${previewLabel(name)}"></div>`;
 }
 
 let catalogSearch = "";
@@ -55,9 +55,9 @@ function catalog() {
   main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
     '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
     '<p class="results" role="status"></p>' +
-    '<div class="grid">' + components.map(([id, name, purpose], index) =>
+    '<div class="grid">' + components.map(([id, name, purpose, , height], index) =>
       `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}">
-        ${preview(id, name, index < 3 ? "eager" : "lazy")}
+        ${preview(id, name, height, index < 3 ? "eager" : "lazy")}
         <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p></div></a>`).join("") +
     '</div>';
   const status = main.querySelector(".results");
@@ -93,9 +93,9 @@ function updatePreview() {
   frame.dispatchEvent(new Event("configure"));
 }
 
-function detail([id, name, purpose, code]) {
+function detail([id, name, purpose, code, height]) {
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
-    ${heading(name, purpose)}${preview(id, name)}
+    ${heading(name, purpose)}${preview(id, name, height)}
     <p class="live-hint">Live preview · Press Esc to leave the preview.</p>
     <div class="bar"><h2>Rust example</h2><button>Copy code</button></div>
     <p>Use inside App::ui with a SegalTheme reference named theme.</p>
