@@ -18,7 +18,8 @@
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
 //! [`widgets`] for themed controls and [`conversation`] for message views.
 //! [`compact_controls`], [`compact_text`] and [`mod@step_meter`] fit tools, long names and progress
-//! on one line. [`item_list`] shows rows with a switch and a menu above a pinned status card.
+//! on one line, and [`waterfall`] shows when each task ran. [`item_list`] shows rows with a switch
+//! and a menu above a pinned status card.
 //! [`node_card`] shows and measures a graph node, and [`graph_canvas`] pans and zooms over cards
 //! and wires. [`workspace`] puts tools, a status bar and a details panel around it, [`property`]
 //! fills cards and panels with compact fields, and [`command_list`] searches grouped actions.
@@ -46,6 +47,7 @@ pub mod theme_preview;
 pub mod themes;
 pub mod title_bar;
 pub mod tokens;
+pub mod waterfall;
 pub mod widgets;
 pub mod workspace;
 
@@ -80,6 +82,7 @@ pub use tokens::{
     SegalMotion, SegalPalette, SegalRadii, SegalScale, SegalSpacing, SegalTheme, SegalTypography, Step, UI_SCALING_MAX,
     UI_SCALING_MIN, contrast_ratio, tint_over,
 };
+pub use waterfall::{SpanKind, Waterfall, WaterfallLane, WaterfallSpan, shared_axis, waterfall_strip};
 pub use widgets::{
     AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,
     SidebarEntry, SkeletonShape, SpinnerSize, SwitchOptions, ToastPlacement, ToastTone, avatar, checkbox, combobox,
