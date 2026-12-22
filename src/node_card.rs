@@ -18,9 +18,16 @@
 //! Every line of text is centered on the shape beside it with [`crate::centered_line_top`]:
 //! the title on the icon tile and the switch, the status on its symbol and the level meter,
 //! each port label on its circle. The caller passes the fonts the window draws with.
+//!
+//! [`NodeCard`] declares the same card with a working switch and, below the ports, settings the
+//! user can fold away.
 
 use crate::{SegalTheme, centered_line_top};
-use cpui::{Color, CursorIcon, Font, FontSystem, FontWeight, LineCap, Path, Rect, StrokeStyle};
+use cpui::accesskit::Role;
+use cpui::{
+    Color, CursorIcon, Font, FontSystem, FontWeight, IconName, Key, LineCap, Path, Rect, Response, StrokeStyle, Theme,
+    Ui,
+};
 
 /// Default logical width of the visual node card body (graph px).
 pub const CARD_WIDTH: f32 = 284.0;
@@ -82,6 +89,15 @@ pub const RESIZE_BOTTOM: f32 = 78.0;
 /// Size of the grip at rest, drawn across the right edge in the middle of the strip.
 pub const RESIZE_GRIP_W: f32 = 4.0;
 pub const RESIZE_GRIP_H: f32 = 28.0;
+
+/// Side of the square button that shows and hides the settings of a [`NodeCard`].
+pub const DISCLOSURE_SIZE: f32 = 24.0;
+/// Height of one row of settings in a card at 100% UI scaling, as tall as a compact control.
+pub const CARD_ROW_HEIGHT: f32 = 32.0;
+/// Space between two rows of settings at 100% UI scaling.
+pub const CARD_ROW_GAP: f32 = 4.0;
+/// Space above the first row of settings and below the last one.
+pub const CARD_BODY_PAD: f32 = 8.0;
 
 /// Content opacity when a node is stopped or turned off (52%).
 pub const INACTIVE_OPACITY: f32 = 0.52;
@@ -182,6 +198,17 @@ pub fn card_height(in_count: usize, out_count: usize) -> f32 {
     CARD_PORTS_TOP + rows * PORT_ROW_HEIGHT + CARD_BOTTOM_PAD
 }
 
+/// Height the settings add to a card while they are shown, for `rows` rows of settings.
+///
+/// It depends on nothing else, so a graph knows how tall a card is before it is drawn. A field
+/// that needs more room, such as a text area, counts as several rows.
+pub fn card_body_height(rows: usize) -> f32 {
+    if rows == 0 {
+        return 0.0;
+    }
+    rows as f32 * (CARD_ROW_HEIGHT + CARD_ROW_GAP) - CARD_ROW_GAP + 2.0 * CARD_BODY_PAD
+}
+
 /// Returns the port center in **graph coordinates relative to `node.xy`**.
 /// Input ports sit on `x = 0.0`, output ports on `x = CARD_WIDTH`.
 pub fn port_center_local(dir: PortDirection, index: usize) -> (f32, f32) {
@@ -270,10 +297,32 @@ pub fn paint_card_frame(
     spec: &CardFrameSpec<'_>,
     draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
 ) {
+    paint_frame(p, fonts, theme, spec, Extras::default(), draw_icon);
+}
+
+/// What a [`NodeCard`] changes about the painted card.
+#[derive(Clone, Copy, Default)]
+struct Extras {
+    /// Room for the settings below the ports.
+    body: f32,
+    /// Width the title leaves for the button beside the switch.
+    title_reserve: f32,
+    /// A switch the user can press stands where the painted one would.
+    own_switch: bool,
+}
+
+fn paint_frame(
+    p: &mut cpui::Painter<'_>,
+    fonts: &FontSystem,
+    theme: &SegalTheme,
+    spec: &CardFrameSpec<'_>,
+    extras: Extras,
+    draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
+) {
     let width = spec.width;
     let toggle_x = width - 12. - TOGGLE_W;
     let palette = theme.palette;
-    let h = card_height(spec.in_ports.len(), spec.out_ports.len());
+    let h = card_height(spec.in_ports.len(), spec.out_ports.len()) + extras.body;
     let ox = PORT_OVERHANG;
     let card_rect = Rect::new(ox, 0.0, width, h);
     let content_alpha = if spec.inactive_dimmed { INACTIVE_OPACITY } else { 1.0 };
@@ -351,12 +400,14 @@ pub fn paint_card_frame(
 
     // Title (theme subheading, 1-line truncated, follows UI scaling).
     let title_font = Font::ui(theme.typography.subheading);
-    let fitted_title = fit_identifier(p, title_font, spec.title, toggle_x - TITLE_X - 8.);
+    let fitted_title = fit_identifier(p, title_font, spec.title, toggle_x - TITLE_X - 8. - extras.title_reserve);
     let title_y = centered_line_top(fonts, title_font, HEADER_CENTER_Y);
     p.text(title_font, (ox + TITLE_X, title_y), &fitted_title, palette.text.alpha(content_alpha));
 
     // The switch describes the saved setting even when the workflow is stopped.
-    paint_card_toggle(p, ox + toggle_x, theme, spec.toggle_on, spec.show_detail);
+    if !extras.own_switch {
+        paint_card_toggle(p, ox + toggle_x, theme, spec.toggle_on, spec.show_detail);
+    }
 
     // Tier 2: 7 px status dot + 11.5 px status 1-line (+ optional 5-bar level meter).
     let dot_color = match spec.status_tone {
@@ -508,6 +559,270 @@ pub fn paint_ghost_card(
         let fitted = fit_identifier(p, font, title, (TITLE_W * zoom).max(40.0));
         let top = centered_line_top(fonts, font, at.1 + HEADER_CENTER_Y * zoom);
         p.text(font, (at.0 + TITLE_X * zoom, top), &fitted, palette.text.alpha(0.85));
+    }
+}
+
+/// What the user did on a [`NodeCard`] this frame.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct NodeCardResponse<R> {
+    /// The card outside its controls. A press here selects or drags it, and it takes the
+    /// keyboard as one stop before its controls.
+    pub card: Response,
+    /// The part of the card under the pointer. `None` over the switch, the settings button and
+    /// the settings' controls, which answer for themselves.
+    pub zone: Option<CardHitZone>,
+    /// The state the user asked the switch for. The application decides whether it takes effect.
+    pub switched: Option<bool>,
+    /// What the closure that declares the settings returned, while they are shown.
+    pub settings: Option<R>,
+}
+
+/// Settings a [`NodeCard`] shows below its ports.
+struct CardSettings<'a> {
+    label: &'a str,
+    rows: usize,
+    open: &'a mut bool,
+}
+
+/// A node card with controls the user can press: the switch, a button that shows or hides the
+/// settings, and the settings themselves.
+///
+/// The card looks as [`paint_card_frame`] draws it, on the same geometry, so
+/// [`port_center_at`] and [`hit_test_at`] hold for both. The settings go below the ports.
+/// Showing them never moves a port, and a wire stays where it is.
+///
+/// A card is measured in graph px, so it does not follow the theme's UI scaling. Multiply the
+/// canvas's zoom by the user's scaling instead, and pass the theme the rest of the screen uses:
+/// a menu or a tooltip opened from the card then has the size it has everywhere else.
+///
+/// ```
+/// use segal_cpui::{SegalTheme, node_card::*};
+/// let theme = SegalTheme::default();
+/// let (mut on, mut open, mut width) = (true, true, 800);
+/// cpui::doctest::show(move |ui| {
+///     let spec = CardFrameSpec {
+///         width: CARD_WIDTH,
+///         title: "Resize",
+///         icon_color: theme.palette.primary,
+///         needs_confirm_badge: false,
+///         toggle_on: on,
+///         inactive_dimmed: false,
+///         selected: false,
+///         multi_selected: false,
+///         hovered: false,
+///         focused: false,
+///         resize_active: false,
+///         show_detail: true,
+///         status_tone: CardStatusTone::Inactive,
+///         status_text: "Ready",
+///         level_meter: None,
+///         in_ports: &[],
+///         out_ports: &[],
+///     };
+///     let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 1, &mut open);
+///     let shown = card.show(ui, &theme, |_, _, _| {}, |ui| {
+///         segal_cpui::property_row(ui, &theme, "Width", |ui| {
+///             let field = segal_cpui::NumberField { label: "Width", range: 1..=8192, step: 1, decimals: 0 };
+///             field.show(ui, &theme, &mut width);
+///         });
+///     });
+///     if let Some(next) = shown.switched {
+///         on = next;
+///     }
+/// });
+/// ```
+#[must_use = "a card is declared by `show`"]
+pub struct NodeCard<'a> {
+    spec: &'a CardFrameSpec<'a>,
+    switch: &'a str,
+    keys: &'a [Key],
+    settings: Option<CardSettings<'a>>,
+}
+
+impl<'a> NodeCard<'a> {
+    /// `switch` names the switch in the header for assistive technology.
+    pub fn new(spec: &'a CardFrameSpec<'a>, switch: &'a str) -> Self {
+        Self { spec, switch, keys: &[], settings: None }
+    }
+
+    /// Keys the card handles while it has the keyboard. Read them with
+    /// [`Ui::key_pressed_on`] on [`NodeCardResponse::card`].
+    pub fn keys(mut self, keys: &'a [Key]) -> Self {
+        self.keys = keys;
+        self
+    }
+
+    /// Adds a button beside the switch that shows and hides `rows` rows of settings. `label`
+    /// names the button and is its tooltip. [`card_body_height`] tells how much taller the card
+    /// is while they are shown.
+    pub fn settings(mut self, label: &'a str, rows: usize, open: &'a mut bool) -> Self {
+        self.settings = Some(CardSettings { label, rows, open });
+        self
+    }
+
+    /// Declares the card. Its canvas reaches [`PORT_OVERHANG`] past the card on both sides, so
+    /// place it that much to the left of the card's position.
+    ///
+    /// While [`CardFrameSpec::show_detail`] is off, the card declares no controls: they would be
+    /// too small to hit. It keeps its height, and bars stand for the settings.
+    pub fn show<R>(
+        self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
+        settings: impl FnOnce(&mut Ui<'_>) -> R,
+    ) -> NodeCardResponse<R> {
+        let Self { spec, switch, keys, settings: fold } = self;
+        let (inputs, outputs) = (spec.in_ports.len(), spec.out_ports.len());
+        let (width, ports) = (spec.width, card_height(inputs, outputs));
+        let rows = fold.as_ref().map_or(0, |fold| fold.rows);
+        let full = card_body_height(rows);
+        let flat = theme.with_ui_scaling(100);
+        let shown = ui.animate("node-card-settings", f32::from(fold.as_ref().is_some_and(|fold| *fold.open)));
+        let body = full * shown;
+        let hovered = ui.local("node-card-hover", || false);
+        let fonts = ui.font_system().clone();
+        let detail = spec.show_detail;
+        let (mut switched, mut result) = (None, None);
+        let stack = ui.stack().w(width + 2.0 * PORT_OVERHANG).h(ports + body);
+        let (card, whole) = stack.children_with_response(|ui| {
+            // The card shows the focus with its own edge. CPUI's ring would go around the
+            // canvas, which is wider than the card.
+            let outer = ui.theme();
+            let quiet = Theme { ring: outer.ring.alpha(0.0), ..outer };
+            let card = ui.with_theme(quiet, |ui| {
+                ui.canvas(width + 2.0 * PORT_OVERHANG, ports + body)
+                    .focusable()
+                    .keys(keys)
+                    .track_pointer()
+                    .aria_role(Role::Group)
+                    .aria_label(spec.title)
+                    .aria_description(spec.status_text)
+                    .paint(|p| {
+                        let spec = CardFrameSpec {
+                            hovered: spec.hovered || hovered,
+                            focused: spec.focused || p.response().focus_ring() > 0.0,
+                            ..spec.clone()
+                        };
+                        let title_reserve = if fold.is_some() { DISCLOSURE_SIZE } else { 0.0 };
+                        let extras = Extras { body, title_reserve, own_switch: detail };
+                        paint_frame(p, &fonts, &flat, &spec, extras, draw_icon);
+                        if body > 0.0 {
+                            let line = Rect::new(PORT_OVERHANG + 12.0, ports, width - 24.0, 1.0);
+                            p.rect(line, theme.palette.border);
+                        }
+                        if !detail {
+                            paint_settings_bars(p, &flat, (width, ports), rows, body);
+                        }
+                    })
+            });
+            if detail {
+                switched = card_switch(ui, spec, switch);
+            }
+            if let Some(fold) = fold
+                && detail
+            {
+                disclosure(ui, theme, width, fold.label, fold.open);
+                if body > 0.0 {
+                    let area = ui.stack().absolute().left(PORT_OVERHANG).top(ports).w(width).h(body);
+                    let up = crate::widgets::scale(theme);
+                    area.overflow_hidden().scale(1.0 / up).children(|ui| {
+                        // The theme keeps controls from getting too low at a small scaling.
+                        // The card's own size decides that here.
+                        let rows = Theme { control_height_sm: CARD_ROW_HEIGHT * up, ..ui.theme() };
+                        let column = ui.column().absolute().left(0).top(0).w(width * up).h(full * up);
+                        let column = column.px(12.0 * up).py(CARD_BODY_PAD * up).gap(CARD_ROW_GAP * up);
+                        result = Some(column.children(|ui| ui.with_theme(rows, settings)));
+                    });
+                }
+            }
+            card
+        });
+        if whole.hovered() != hovered {
+            ui.local_mut("node-card-hover", || false, |kept| *kept = whole.hovered());
+            ui.request_repaint();
+        }
+        let (at, scale) = (card.rect(), ui.subtree_scale());
+        let zone = ui.pointer().filter(|_| card.hovered()).map(|(x, y)| {
+            let at = ((x - at.x) / scale - PORT_OVERHANG, (y - at.y) / scale);
+            match hit_test_at(width, at.0, at.1, inputs, outputs) {
+                // Without its own switch the card shows a mark that is too small to press.
+                CardHitZone::Toggle => CardHitZone::Body,
+                zone => zone,
+            }
+        });
+        NodeCardResponse { card, zone, switched, settings: result }
+    }
+}
+
+// The controls of a card are laid out at the theme's UI scaling and then drawn at the size they
+// have at 100%. What they open is not scaled back, so it matches the rest of the screen.
+
+/// CPUI's switch, enlarged to the size [`paint_card_frame`] paints it.
+fn card_switch(ui: &mut Ui<'_>, spec: &CardFrameSpec<'_>, name: &str) -> Option<bool> {
+    const TRACK: (f32, f32) = (36.0, 20.0);
+    // CPUI centers the track in a target wider than the track and the gap of its empty label.
+    // The target then ends before the resize strip on the card's edge.
+    const TARGET: f32 = 45.0;
+    let (base, enlarged) = (ui.theme(), TOGGLE_H / TRACK.1);
+    // CPUI's track has one size, but the row around it is as tall as a line of its empty label.
+    let scoped = Theme { font_size: TRACK.1 / 2.0, ..base };
+    let x = PORT_OVERHANG + spec.width - 12.0 - TOGGLE_W - (TARGET - TRACK.0) / 2.0 * enlarged;
+    let place = ui.row().absolute().left(x).top(TOGGLE_Y).w(TARGET * enlarged).h(TOGGLE_H);
+    place.scale(enlarged).children(|ui| {
+        ui.with_theme(scoped, |ui| {
+            let mut on = spec.toggle_on;
+            ui.switch(&mut on, "").min_w(TARGET).aria_label(name).response().changed().then_some(on)
+        })
+    })
+}
+
+/// The button that shows and hides the settings. It carries the arrow of [`crate::fold`].
+fn disclosure(ui: &mut Ui<'_>, theme: &SegalTheme, width: f32, label: &str, open: &mut bool) {
+    let hovered = ui.local("node-card-disclosure", || false);
+    let (base, up) = (ui.theme(), crate::widgets::scale(theme));
+    let clear = theme.palette.secondary_hover.alpha(0.0);
+    let scoped = Theme {
+        control_height_sm: DISCLOSURE_SIZE * up,
+        muted: theme.palette.secondary_hover,
+        muted_foreground: theme.palette.secondary_text,
+        // The arrow tells that the settings are open. A pressed fill would tell it twice.
+        secondary: if hovered { theme.palette.secondary_hover } else { clear },
+        ..base
+    };
+    let x = PORT_OVERHANG + width - 12.0 - TOGGLE_W - 8.0 - DISCLOSURE_SIZE;
+    let y = HEADER_CENTER_Y - DISCLOSURE_SIZE / 2.0;
+    let place = ui.stack().absolute().left(x).top(y).w(DISCLOSURE_SIZE).h(DISCLOSURE_SIZE);
+    let button = place.scale(1.0 / up).children(|ui| {
+        ui.row().absolute().left(0).top(0).children(|ui| {
+            ui.with_theme(scoped, |ui| {
+                let icon = if *open { IconName::ChevronUp } else { IconName::ChevronDown };
+                ui.toggle(open, "").icon(icon).icon_only().small().aria_label(label).tooltip(label).response()
+            })
+        })
+    });
+    if button.hovered() != hovered {
+        ui.local_mut("node-card-disclosure", || false, |kept| *kept = button.hovered());
+        ui.request_repaint();
+    }
+}
+
+/// Bars where the settings are, for a card too small to read.
+fn paint_settings_bars(
+    p: &mut cpui::Painter<'_>,
+    theme: &SegalTheme,
+    (width, top): (f32, f32),
+    rows: usize,
+    body: f32,
+) {
+    let (row, pitch) = (CARD_ROW_HEIGHT, CARD_ROW_HEIGHT + CARD_ROW_GAP);
+    for i in 0..rows {
+        let y = CARD_BODY_PAD + i as f32 * pitch + row / 4.0;
+        if y + row / 2.0 <= body {
+            let bar = Rect::new(PORT_OVERHANG + 12.0, top + y, width - 24.0, row / 2.0);
+            p.rounded(bar, theme.radii.small, theme.palette.border);
+        }
     }
 }
 
@@ -679,5 +994,204 @@ mod tests {
         // When hit radii of two adjacent input ports (y=97 and y=123) overlap at (1, 115),
         // the closer port (index 1, dist 8.1) must win over index 0 (dist 18.0).
         assert_eq!(hit_test_card(1.0, 115.0, 2, 0), CardHitZone::Port { dir: PortDirection::In, index: 1 });
+    }
+
+    /// A card on a canvas that zooms, with two settings.
+    struct Demo {
+        theme: SegalTheme,
+        zoom: f32,
+        detail: bool,
+        on: bool,
+        open: bool,
+        fields: [u32; 2],
+        zone: Option<CardHitZone>,
+        presses: usize,
+    }
+    impl cpui::App for Demo {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            let theme = self.theme;
+            let port = CardPortSpec {
+                id: "image",
+                label: "Image",
+                color: theme.palette.primary,
+                connected: true,
+                state: PortVisualState::Normal,
+            };
+            let spec = CardFrameSpec {
+                width: CARD_WIDTH,
+                title: "Resize",
+                icon_color: theme.palette.primary,
+                needs_confirm_badge: false,
+                toggle_on: self.on,
+                inactive_dimmed: false,
+                selected: false,
+                multi_selected: false,
+                hovered: false,
+                focused: false,
+                resize_active: false,
+                show_detail: self.detail,
+                status_tone: CardStatusTone::Inactive,
+                status_text: "Ready",
+                level_meter: None,
+                in_ports: std::slice::from_ref(&port),
+                out_ports: std::slice::from_ref(&port),
+            };
+            let open = self.open;
+            ui.stack().fill().scale(self.zoom).children(|ui| {
+                ui.row().absolute().left(20).top(10).children(|ui| {
+                    let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 2, &mut self.open);
+                    let shown = card.show(
+                        ui,
+                        &theme,
+                        |_, _, _| {},
+                        |ui| {
+                            for (value, label) in self.fields.iter_mut().zip(["Width", "Height"]) {
+                                crate::property_row(ui, &theme, label, |ui| {
+                                    let field = crate::NumberField { label, range: 1..=8192, step: 8, decimals: 0 };
+                                    field.show(ui, &theme, value)
+                                });
+                            }
+                        },
+                    );
+                    self.on = shown.switched.unwrap_or(self.on);
+                    self.zone = shown.zone;
+                    self.presses += usize::from(shown.card.clicked());
+                    assert_eq!(shown.settings.is_some(), self.detail && open);
+                });
+            });
+        }
+    }
+
+    struct Stage(cpui::Context, cpui::Offscreen, Demo);
+    impl Stage {
+        fn new(zoom: f32, detail: bool) -> Self {
+            let theme = SegalTheme::default().with_reduced_motion(true);
+            let mut ctx = cpui::Context::new(theme.to_cpui_theme());
+            ctx.set_window_focused(true);
+            let fields = [1600, 900];
+            let demo = Demo { theme, zoom, detail, on: true, open: true, fields, zone: None, presses: 0 };
+            let mut stage = Self(ctx, cpui::Offscreen::new(900., 700., 1.).unwrap(), demo);
+            stage.frame();
+            stage
+        }
+        fn frame(&mut self) {
+            for _ in 0..4 {
+                self.0.frame(&mut self.1, &mut self.2);
+            }
+        }
+        fn node(&self, label: &str) -> Option<cpui::accesskit::Node> {
+            self.0.accessibility().nodes.into_iter().map(|(_, n)| n).find(|n| n.label() == Some(label))
+        }
+        fn point(&mut self, at: (f32, f32)) {
+            self.0.input.pointer = Some(at);
+            self.frame();
+        }
+        /// Clicks a point of the card, counted from its body's top left in graph px.
+        fn click(&mut self, (x, y): (f32, f32)) {
+            let zoom = self.2.zoom;
+            self.point(((20. + PORT_OVERHANG + x) * zoom, (10. + y) * zoom));
+            (self.0.input.down, self.0.input.pressed) = (true, true);
+            self.frame();
+            (self.0.input.down, self.0.input.released) = (false, true);
+            self.frame();
+        }
+    }
+
+    #[test]
+    fn settings_change_the_height_and_move_no_port() {
+        assert_eq!([0, 1, 3].map(card_body_height), [0., 48., 120.]);
+        for zoom in [0.5, 1., 2.] {
+            let mut s = Stage::new(zoom, true);
+            let height = |s: &Stage| s.node("Resize").unwrap().bounds().unwrap().height() as f32 / zoom;
+            assert_eq!(height(&s), card_height(1, 1) + card_body_height(2));
+            s.2.open = false;
+            s.frame();
+            assert_eq!(height(&s), card_height(1, 1));
+            // The port is where the painted card has it, at every zoom and in both states.
+            for open in [false, true] {
+                s.2.open = open;
+                let (x, y) = port_center_local(PortDirection::Out, 0);
+                s.point(((20. + PORT_OVERHANG + x) * zoom, (10. + y) * zoom));
+                assert_eq!(s.2.zone, Some(CardHitZone::Port { dir: PortDirection::Out, index: 0 }), "{zoom} {open}");
+            }
+        }
+    }
+
+    #[test]
+    fn ui_scaling_moves_and_resizes_no_control_of_a_card() {
+        let bounds = |percent| {
+            let mut s = Stage::new(1.5, true);
+            s.2.theme = s.2.theme.with_ui_scaling(percent);
+            s.0.set_theme(s.2.theme.to_cpui_theme());
+            s.frame();
+            ["Resize", "Use Resize", "Resize settings", "Width", "Height"].map(|label| {
+                let nodes = s.0.accessibility().nodes.into_iter().map(|(_, n)| n);
+                let field = nodes.filter(|n| n.label() == Some(label)).filter_map(|n| n.bounds()).next_back();
+                let b = field.unwrap_or_else(|| panic!("{label}"));
+                // Text has a smallest size, so a field may be taller than its frame at 50%.
+                let height = if label.contains("Resize") { b.height() } else { 0. };
+                [b.x0, b.y0, b.width(), height]
+            })
+        };
+        let expected = bounds(100);
+        for (name, found) in [(50, bounds(50)), (200, bounds(200))] {
+            for (a, b) in expected.iter().flatten().zip(found.iter().flatten()) {
+                assert!((a - b).abs() <= 3., "{name}%: {expected:?} {found:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_control_of_a_card_answers_for_itself() {
+        for zoom in [1., 1.5] {
+            let mut s = Stage::new(zoom, true);
+            s.click((TOGGLE_X + 10., HEADER_CENTER_Y));
+            assert_eq!((s.2.on, s.2.presses, s.2.zone), (false, 0, None), "the switch");
+            let arrow = TOGGLE_X - 8. - DISCLOSURE_SIZE / 2.;
+            s.click((arrow, HEADER_CENTER_Y));
+            assert_eq!((s.2.open, s.2.presses, s.2.zone), (false, 0, None), "the settings button");
+            assert!(s.node("Width").is_none());
+            s.click((arrow, HEADER_CENTER_Y));
+            assert!(s.2.open);
+            s.click((TITLE_X + 10., HEADER_CENTER_Y));
+            assert_eq!((s.2.presses, s.2.zone), (1, Some(CardHitZone::Title)));
+            // The space between two controls still belongs to the card, which can be dragged there.
+            s.click((6., card_height(1, 1) + 20.));
+            assert_eq!((s.2.presses, s.2.zone), (2, Some(CardHitZone::Body)));
+            // Beside the switch, the edge is still there to resize the card with.
+            s.point(((20. + PORT_OVERHANG + CARD_WIDTH - 4.) * zoom, (10. + HEADER_CENTER_Y) * zoom));
+            assert_eq!(s.2.zone, Some(CardHitZone::Resize));
+            for label in ["Use Resize", "Resize settings"] {
+                let b = s.node(label).unwrap().bounds().unwrap();
+                assert!(b.width() >= 24. && b.height() >= 23.9, "{label} {b:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn tab_goes_from_the_card_through_its_controls() {
+        let mut s = Stage::new(1., true);
+        let mut order = vec![];
+        for _ in 0..3 {
+            s.0.input.keys.push(Key::Tab);
+            s.frame();
+            let tree = s.0.accessibility();
+            let focused = tree.nodes.iter().find(|(id, _)| *id == tree.focus).unwrap();
+            order.push(focused.1.label().unwrap().to_owned());
+        }
+        assert_eq!(order, ["Resize", "Use Resize", "Resize settings"]);
+        s.0.input.keys.push(Key::Space);
+        s.frame();
+        assert!(!s.2.open);
+    }
+
+    #[test]
+    fn a_card_too_small_to_read_declares_no_controls_and_keeps_its_height() {
+        let mut s = Stage::new(0.5, false);
+        assert!(s.node("Use Resize").is_none() && s.node("Resize settings").is_none() && s.node("Width").is_none());
+        let height = s.node("Resize").unwrap().bounds().unwrap().height() as f32;
+        assert_eq!(height * 2., card_height(1, 1) + card_body_height(2));
+        s.click((TOGGLE_X + 10., HEADER_CENTER_Y));
+        assert_eq!((s.2.on, s.2.zone), (true, Some(CardHitZone::Body)));
     }
 }

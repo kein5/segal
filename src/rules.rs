@@ -721,6 +721,10 @@ fn the_widgets_make_no_color_of_their_own() {
         ("components.rs", include_str!("components.rs")),
         ("widgets.rs", include_str!("widgets.rs")),
         ("title_bar.rs", include_str!("title_bar.rs")),
+        ("command_list.rs", include_str!("command_list.rs")),
+        ("graph_canvas.rs", include_str!("graph_canvas.rs")),
+        ("property.rs", include_str!("property.rs")),
+        ("workspace.rs", include_str!("workspace.rs")),
     ] {
         let source = source.replace("\r\n", "\n");
         let (code, _) = source.split_once("#[cfg(test)]\nmod tests").expect("test module");
