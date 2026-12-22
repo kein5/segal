@@ -66,10 +66,38 @@ impl IconTools {
         self.record(anchor, response, label, None)
     }
 
+    /// A command that shows its current value instead of an icon, such as the zoom, and
+    /// usually resets it. The button is as wide as `longest`, the longest value it can show, so
+    /// a new value never moves the tools beside it. `label` says what a press does.
+    pub fn command_with_value(&mut self, ui: &mut Ui<'_>, value: &str, longest: &str, label: &str) -> Response {
+        let theme = ui.theme();
+        let font = cpui::Font::ui(theme.font_size_sm);
+        let text = ui.font_system().measure(font, longest).max(ui.font_system().measure(font, value));
+        // Leave the same air beside the text as an icon has in its square.
+        let width = (text + theme.spacing).ceil().max(theme.control_height_sm);
+        let (response, anchor) = ui.row().children_with_response(|ui| {
+            let scoped = cpui::Theme { spacing: 0., ..theme };
+            ui.with_theme(scoped, |ui| {
+                let button = ui.button(value).w(width).small().ghost();
+                button.aria_label(format_args!("{label}, {value}")).response()
+            })
+        });
+        self.record(anchor, response, label, None)
+    }
+
     /// Call once after rendering all commands in this group.
     pub fn finish(self, ui: &mut Ui<'_>) {
         if let Some((response, text)) = self.hovered.or(self.focused) {
             ui.tooltip(&response, text);
+        }
+    }
+
+    /// [`IconTools::finish`] with the hint on `side` of its command. In a column of commands a
+    /// hint above or below covers the next one. A hint without room on `side` opens on the
+    /// opposite one.
+    pub fn finish_beside(self, ui: &mut Ui<'_>, side: cpui::Side) {
+        if let Some((response, text)) = self.hovered.or(self.focused) {
+            ui.tooltip_with(&response, text).side(side);
         }
     }
 }
@@ -261,6 +289,62 @@ mod tests {
                 assert!(rect.x1 <= 300.);
                 assert_eq!(app.1, expected);
             }
+        }
+    }
+
+    /// A value beside two commands, and its hint on the side the caller asks for.
+    struct Zoom(i32);
+    impl App for Zoom {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.column().fill().center().children(|ui| {
+                let mut tools = IconTools::default();
+                tools.command(ui, IconName::Plus, "Zoom in", None);
+                let value = format!("{}%", self.0);
+                if tools.command_with_value(ui, &value, "400%", "Reset the zoom").clicked() {
+                    self.0 = 100;
+                }
+                tools.finish_beside(ui, cpui::Side::Left);
+            });
+        }
+    }
+
+    #[test]
+    fn a_value_keeps_its_width_and_says_what_a_press_does() {
+        for scale in [40, 100, 200] {
+            let theme = SegalTheme::dark_studio().with_ui_scaling(scale).with_reduced_motion(true);
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            ctx.set_window_focused(true);
+            // Room for the hint on the side asked for, whatever font the machine has.
+            let mut target = Offscreen::new(1200., 300., 1.).unwrap();
+            let mut app = Zoom(25);
+            let mut width = None;
+            for value in [25, 100, 400] {
+                app.0 = value;
+                for _ in 0..3 {
+                    ctx.frame(&mut target, &mut app);
+                }
+                let name = format!("Reset the zoom, {value}%");
+                let nodes = ctx.accessibility().nodes;
+                let b = nodes.iter().find(|(_, n)| n.label() == Some(&name)).expect(&name).1.bounds().unwrap();
+                assert!(b.width() >= 24. && b.height() >= 24.);
+                assert_eq!(*width.get_or_insert(b.width()), b.width(), "{value}% at {scale}%");
+            }
+            for key in [Key::Tab, Key::Tab] {
+                ctx.input.keys.push(key);
+                for _ in 0..4 {
+                    ctx.frame(&mut target, &mut app);
+                }
+            }
+            let nodes = ctx.accessibility().nodes;
+            let find = |role| nodes.iter().find(|(_, n)| n.role() == role).unwrap().1.bounds().unwrap();
+            let value =
+                nodes.iter().find(|(_, n)| n.label() == Some("Reset the zoom, 400%")).unwrap().1.bounds().unwrap();
+            assert!(find(Role::Tooltip).x1 <= value.x0, "the hint opens beside the value");
+            ctx.input.keys.push(Key::Enter);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            assert_eq!(app.0, 100);
         }
     }
 }

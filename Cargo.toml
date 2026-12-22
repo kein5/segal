@@ -31,6 +31,10 @@ test = true
 wasm-bindgen = "=0.2.130"
 
 [[example]]
+name = "graph"
+test = true
+
+[[example]]
 name = "items"
 test = true
 

@@ -19,19 +19,25 @@
 //! [`widgets`] for themed controls and [`conversation`] for message views.
 //! [`compact_controls`], [`compact_text`] and [`mod@step_meter`] fit tools, long names and progress
 //! on one line. [`item_list`] shows rows with a switch and a menu above a pinned status card.
-//! [`node_card`] paints and measures a graph node, and [`theme_preview`] draws a palette as a
-//! miniature interface. [`title_bar`] draws window frames and controls for undecorated windows.
+//! [`node_card`] shows and measures a graph node, and [`graph_canvas`] pans and zooms over cards
+//! and wires. [`workspace`] puts tools, a status bar and a details panel around it, [`property`]
+//! fills cards and panels with compact fields, and [`command_list`] searches grouped actions.
+//! [`theme_preview`] draws a palette as a miniature interface. [`title_bar`] draws window frames
+//! and controls for undecorated windows.
 //! [`motion`] samples animation curves as the application advances each frame.
 
 mod color;
+pub mod command_list;
 pub mod compact_controls;
 pub mod compact_text;
 pub mod components;
 pub mod conversation;
 pub mod fonts;
+pub mod graph_canvas;
 pub mod item_list;
 pub mod motion;
 pub mod node_card;
+pub mod property;
 #[cfg(test)]
 mod rules;
 pub mod setting_surface;
@@ -41,7 +47,9 @@ pub mod themes;
 pub mod title_bar;
 pub mod tokens;
 pub mod widgets;
+pub mod workspace;
 
+pub use command_list::{CommandItem, CommandLabels, CommandList};
 pub use compact_controls::{IconTools, notification_button, percent_slider};
 pub use compact_text::{centered_line_top, identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
@@ -56,10 +64,12 @@ pub use fonts::{
     DEFAULT_LINUX_UI_FONTS, DEFAULT_MACOS_UI_FONTS, DEFAULT_MONO_FONTS, DEFAULT_WINDOWS_UI_FONTS, FontConfig,
     FontStrategy, PRESET_JAPANESE_FAMILIES, PackagedFont, chosen_family, packaged_font,
 };
+pub use graph_canvas::{GraphCanvas, GraphCanvasResponse, GraphView, Wire, WireShape, WireState};
 pub use item_list::{
     ItemCommand, ItemEvent, ItemLabels, ItemList, ItemRow, StatusCard, StatusLine, item_sidebar_width,
 };
 pub use motion::{MotionCurve, MotionPreset, MotionSpec, MotionValues, Playback};
+pub use property::{NumberField, property_row};
 pub use step_meter::step_meter;
 pub use themes::{CUSTOM_PRESET, DEFAULT_PRESET, PRESETS, ThemeColors, ThemePreset};
 pub use title_bar::{
@@ -76,7 +86,11 @@ pub use widgets::{
     confirm_dialog, danger_button, danger_theme, dialog, fading_tab_panel, focus_when_shown, fold, group,
     history_skeleton, idle_danger_theme, input, kbd, place_toasts, progress, radio_group, scaled_switch, separator,
     settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule,
-    sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
+    sidebar_group_with_action, sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel, table, tabs,
+    textarea, toast, tooltip,
+};
+pub use workspace::{
+    DETAIL_PANEL_WIDTH_BASE, DetailPanel, DetailPanelResponse, ToolAxis, bottom_bar, detail_panel_width, tool_panel,
 };
 
 pub use theme_preview::{

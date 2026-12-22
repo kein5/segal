@@ -38,7 +38,7 @@ the closest usable building block. It does not promise every web variant.
 
 | Coverage | shadcn/ui entries | SEGAL or CPUI starting point |
 | --- | --- | --- |
-| SEGAL | Accordion, Collapsible, Combobox, Dialog, Alert Dialog | `fold`, `combobox`, `dialog`, `confirm_dialog` |
+| SEGAL | Accordion, Collapsible, Combobox, Command, Dialog, Alert Dialog | `fold`, `combobox`, [`CommandList`](../src/command_list.rs), `dialog`, `confirm_dialog` |
 | SEGAL | Sidebar, Tabs, Separator, Switch, Progress, Toast | [Widget helpers](../src/widgets.rs) including `scaled_switch` and `progress` |
 | SEGAL, task-specific | Card, Field, Item, Label, Typography | [Setting groups, rows and headings](../src/components.rs), typography tokens |
 | SEGAL, partial | Alert, Button, Tooltip | Status readouts, danger buttons and settings help. CPUI also has general controls. |
@@ -47,7 +47,7 @@ the closest usable building block. It does not promise every web variant.
 | CPUI | Avatar, Badge, Empty, Skeleton, Spinner | Feedback and loading primitives. Check each text and fill combination before use. |
 | CPUI | Breadcrumb, Context Menu, Dropdown Menu, Hover Card, Menubar, Pagination, Popover, Drawer, Sheet | Navigation, menus and overlays |
 | CPUI | Aspect Ratio, Calendar, Date Picker, Resizable, Scroll Area, Table | Layout, dates and tabular data |
-| Composition needed | Command, Data Table, Message Scroller, Navigation Menu | Combine search, lists, tables, scroll tracking or menus with screen state |
+| Composition needed | Data Table, Message Scroller, Navigation Menu | Combine search, lists, tables, scroll tracking or menus with screen state |
 | No dedicated SEGAL equivalent | Attachment, Carousel, Chart, Code Block, Direction, Input OTP, Marker, Native Select, Questionnaire, Trace | Defer until a caller needs them. Native Select is browser-specific. |
 
 ### Motion inventory

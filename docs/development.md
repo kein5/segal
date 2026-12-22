@@ -20,7 +20,8 @@ use native PNGs. No server or package install is needed for those images.
 
 When adding a component, register one `sample!` in [the generator](../examples/showcase.rs)
 with a unique file name, title, purpose and working Rust example. Keep the sample
-within 300 × 144 logical pixels. Every sample is drawn in one 268 px column, 16 px
+within 300 × 144 logical pixels. A part of a graph screen that is taller by nature
+gets the height it needs in `height`. Every sample is drawn in one 268 px column, 16 px
 inside the image, so a part that fills its container shows the same margin as the
 next one. A sample that needs another width says why in `column`. From the repository
 root run `cargo run --locked --example showcase` after changing a part, a sample, the
@@ -36,17 +37,17 @@ The browser interpolates those samples on a marker and plays one cycle per click
 
 ### Committed images stay current
 
-The `renders` job in [CI](../.github/workflows/test.yml) draws the showcase and the
-[item-list fixtures](item-list/README.md) again and fails when a committed file differs
-by one byte or a new file is missing. A part cannot change while its picture stays
+The `renders` job in [CI](../.github/workflows/test.yml) draws the showcase, the
+[item-list fixtures](item-list/README.md) and the [node-graph fixtures](node-graph/README.md)
+again and fails when a committed file differs by one byte or a new file is missing. A part cannot change while its picture stays
 behind. The comparison is exact because nothing a machine owns reaches the pixels:
 
 | Fixed | Why |
 | --- | --- |
 | Font: the embedded [Noto Sans CJK JP subset](../assets/showcase-jp.otf) for interface and monospaced text | A system font differs between machines, and its line height moves text by a pixel or more. The web build draws with the same file. |
-| Size and scale: 300 × 144 logical pixels at 2×, fixtures at 1× | The catalog shows the images at 300 px on standard and high-density displays. |
+| Size and scale: 300 logical pixels wide at 2× and 144 high unless `height` says otherwise, fixtures at 1× | The catalog shows the images at 300 px on standard and high-density displays. |
 | Renderer: CPUI's software renderer through `Offscreen`, one thread, hinting on | No GPU, driver, compositor or core count takes part. Hinting is set because its default differs on macOS. |
-| Time: the tooltip sample advances a clock it owns, the spinner and skeleton are drawn with reduced motion, and every other sample is at rest | No frame is caught in the middle of an animation, and no wait or retry is needed. |
+| Time: the tooltip and command list samples advance a clock they own, the spinner, skeleton and bottom bar are drawn with reduced motion, and every other sample is at rest | No frame is caught in the middle of an animation, and no wait or retry is needed. |
 
 Ubuntu on x86-64 is the reference. Regenerate there or on another Linux x86-64
 machine. If your machine draws different bytes, download the `renders` artifact of the
@@ -110,6 +111,7 @@ pyftsubset NotoSansCJK-Regular.ttc --font-number=0 \
 ## Component gallery
 
 See the [item list and pinned status example](item-list/README.md) for a 100-item list, confirmation, reordering and a compact rail.
+The [node graph example](node-graph/README.md) puts a canvas, cards, tools and a details panel on one screen.
 
 Run `cargo run --locked --example gallery` to preview settings, progress bars and
 a status message. Choose a preset and a UI scale, then resize the window to see

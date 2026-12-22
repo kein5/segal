@@ -40,6 +40,20 @@ fn column(id: &str) -> f32 {
     }
 }
 
+/// The height of a sample's image. A sample fits in 144 px unless it shows a part of a graph
+/// screen that is taller by nature, and then it gets as much as the part needs.
+#[cfg(not(target_arch = "wasm32"))]
+fn height(id: &str) -> f32 {
+    match id {
+        "graph-canvas" => 200.,
+        "node-card-settings" => 272.,
+        "tool-panel" => 212.,
+        "detail-panel" => 336.,
+        "command-list" => 336.,
+        _ => 144.,
+    }
+}
+
 impl App for Sample {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         #[cfg(target_arch = "wasm32")]
@@ -58,19 +72,23 @@ fn directory(preset: ThemePreset) -> &'static str {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn render(out: &Path, preset: ThemePreset, id: &str, draw: Draw) {
-    let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(matches!(id, "spinner" | "skeleton"));
+    let theme =
+        SegalTheme::from_colors(preset.colors).with_reduced_motion(matches!(id, "spinner" | "skeleton" | "bottom-bar"));
     let mut app = Sample(draw, theme, column(id));
     let mut ctx = Context::new(theme.to_cpui_theme());
     // One thread and explicit hinting, so neither the number of cores nor the platform's
     // default can change a pixel.
-    let mut target = Offscreen::with_fonts(300., 144., 2., &fonts()).unwrap().with_threads(1).with_hinting(true);
-    if id == "tooltip" {
+    let mut target = Offscreen::with_fonts(300., height(id), 2., &fonts()).unwrap().with_threads(1).with_hinting(true);
+    if matches!(id, "tooltip" | "command-list") {
         // Settle the focus ring at the same instant on every run.
         let start = std::time::Instant::now();
         ctx.input.time = Some(start);
         ctx.set_window_focused(true);
         ctx.frame(&mut target, &mut app);
-        ctx.input.keys.push(cpui::Key::Tab);
+        // The command list takes the keyboard by itself.
+        if id == "tooltip" {
+            ctx.input.keys.push(cpui::Key::Tab);
+        }
         ctx.input.time = Some(start + std::time::Duration::from_millis(16));
         ctx.frame(&mut target, &mut app);
         // Advance in frame-sized steps because CPUI caps the animation delta.
@@ -114,7 +132,9 @@ fn main() {
         for preset in PRESETS {
             render(&out, preset, id, draw);
         }
-        writeln!(data, "[{id:?},{name:?},{purpose:?},{code:?}],").unwrap();
+        // The page assumes 144 px, so only a taller image says its height.
+        let tall = if height(id) == 144. { String::new() } else { format!(",{}", height(id)) };
+        writeln!(data, "[{id:?},{name:?},{purpose:?},{code:?}{tall}],").unwrap();
     });
     data.push_str("];\nconst themes = [\n");
     for preset in PRESETS {
@@ -441,6 +461,204 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         }
         let state = (chosen, drag, down, zone == Some(CardHitZone::Resize));
         ui.local_mut("node", || state, |value| *value = state);
+    });
+    sample!(
+        "node-card-settings",
+        "Node card settings",
+        "Show a node’s settings under its ports, and fold them away.",
+        |ui, theme| {
+            use node_card::*;
+            let init = || (true, true, 1600, 0.8_f32, "Lanczos");
+            let (mut on, mut open, mut size, mut sharpen, mut filter) = ui.local("resize", init);
+            let port = |label| CardPortSpec {
+                id: label,
+                label,
+                color: theme.palette.primary,
+                connected: true,
+                state: PortVisualState::Normal,
+            };
+            let (input, output) = (port("Image"), port("Image"));
+            let spec = CardFrameSpec {
+                width: ui.available_width() - 2. * PORT_OVERHANG,
+                title: "Resize",
+                icon_color: theme.palette.primary,
+                needs_confirm_badge: false,
+                toggle_on: on,
+                inactive_dimmed: !on,
+                selected: false,
+                multi_selected: false,
+                hovered: false,
+                focused: false,
+                resize_active: false,
+                show_detail: true,
+                status_tone: CardStatusTone::Inactive,
+                status_text: "Ready",
+                level_meter: None,
+                in_ports: std::slice::from_ref(&input),
+                out_ports: std::slice::from_ref(&output),
+            };
+            let icon = |p: &mut cpui::Painter<'_>, (x, y): (f32, f32), color| {
+                p.icon(IconName::Expand, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
+            };
+            let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 3, &mut open);
+            let shown = card.show(ui, theme, icon, |ui| {
+                property_row(ui, theme, "Long edge", |ui| {
+                    NumberField { label: "Long edge", range: 16..=8192, step: 16, decimals: 0 }
+                        .show(ui, theme, &mut size);
+                });
+                property_row(ui, theme, "Sharpen", |ui| {
+                    NumberField { label: "Sharpen", range: 0.0..=2.0, step: 0.1, decimals: 1 }.show(
+                        ui,
+                        theme,
+                        &mut sharpen,
+                    );
+                });
+                property_row(ui, theme, "Filter", |ui| {
+                    let filters = ["Nearest", "Bilinear", "Lanczos"].map(|name| (name, name));
+                    ui.select(&mut filter, &filters).w_fill().aria_label("Filter");
+                });
+            });
+            on = shown.switched.unwrap_or(on);
+            ui.local_mut("resize", init, |state| *state = (on, open, size, sharpen, filter));
+        }
+    );
+    sample!("graph-canvas", "Graph canvas", "Pan and zoom over cards and the wires between them.", |ui, theme| {
+        let mut view = ui.local("view", GraphView::default);
+        let p = theme.palette;
+        let card = |ui: &mut Ui<'_>, (x, y): (f32, f32), name: &str| {
+            let card = ui.row().absolute().left(x).top(y).w(84).h(40).center();
+            card.bg(p.surface).border(1, p.border).rounded(theme.radii.control).children(|ui| {
+                ui.text(name);
+            });
+        };
+        let wires = [
+            Wire::new((100., 44.), (168., 44.), p.secondary_text).state(WireState::Selected),
+            Wire::new((100., 44.), (168., 124.), p.secondary_text),
+            Wire::new((100., 124.), (168., 124.), p.secondary_text).state(WireState::Draft),
+        ];
+        ui.column().w_fill().h(168).children(|ui| {
+            let graph = GraphCanvas::new("Photo pipeline").wires(&wires).content(cpui::Rect::new(16., 24., 236., 120.));
+            graph.show(ui, theme, &mut view, |ui| {
+                card(ui, (16., 24.), "Load");
+                card(ui, (16., 104.), "Mask");
+                card(ui, (168., 24.), "Preview");
+                card(ui, (168., 104.), "Export");
+            });
+        });
+        ui.local_mut("view", GraphView::default, |kept| *kept = view);
+    });
+    sample!("property-row", "Property row", "Name a compact field in a narrow panel or a card.", |ui, theme| {
+        let init = || (35, String::from("web/preview"));
+        let (mut quality, mut folder) = ui.local("export", init);
+        ui.column().w_fill().gap(theme.spacing.xsmall).children(|ui| {
+            property_row(ui, theme, "Quality", |ui| {
+                NumberField { label: "Quality", range: 1..=100, step: 1, decimals: 0 }.show(ui, theme, &mut quality);
+            });
+            property_row(ui, theme, "Folder", |ui| {
+                input(ui, theme, "Folder", &mut folder, EditMode::Editable);
+            });
+        });
+        ui.local_mut("export", init, |state| *state = (quality, folder));
+    });
+    sample!("tool-panel", "Tool panel", "Keep a few tools floating over a canvas.", |ui, theme| {
+        let mut zoom = ui.local("zoom", || 100);
+        tool_panel(ui, theme, "View", ToolAxis::Vertical, |ui, tools| {
+            if tools.command(ui, IconName::Plus, "Zoom in", None).clicked() {
+                zoom = (zoom + 25).min(400);
+            }
+            if tools.command_with_value(ui, &format!("{zoom}%"), "400%", "Reset the zoom").clicked() {
+                zoom = 100;
+            }
+            let smallest = (zoom == 25).then_some("This is the smallest zoom");
+            if tools.command(ui, IconName::Minus, "Zoom out", smallest).clicked() {
+                zoom = (zoom - 25).max(25);
+            }
+            separator(ui, theme);
+            tools.command(ui, IconName::Expand, "Fit the graph", None);
+        });
+        ui.local_mut("zoom", || 100, |value| *value = zoom);
+    });
+    sample!("bottom-bar", "Bottom bar", "Show what is running and what to do about it.", |ui, theme| {
+        let mut running = ui.local("running", || true);
+        let status = |ui: &mut Ui<'_>| {
+            if running {
+                spinner(ui, theme, "Running", SpinnerSize::Small);
+            }
+            ui.text(if running { "2 of 4 steps" } else { "Stopped" }).truncate();
+        };
+        let press = |ui: &mut Ui<'_>| match running {
+            true => ui.button("Stop").outline().small().clicked(),
+            false => ui.button("Run").primary().small().clicked(),
+        };
+        if bottom_bar(ui, theme, "Run", status, press).1 {
+            running = !running;
+        }
+        ui.local_mut("running", || true, |value| *value = running);
+    });
+    sample!("detail-panel", "Detail panel", "Edit the selected item beside the canvas.", |ui, theme| {
+        let mut quality = ui.local("quality", || 80);
+        let panel = DetailPanel {
+            title: "Export",
+            subtitle: Some("Writes the result to a file"),
+            icon: Some(IconName::Download),
+            close: "Close details",
+        };
+        ui.column().h(304).children(|ui| {
+            let content = |ui: &mut Ui<'_>| {
+                setting_group(ui, theme, "File", |ui| {
+                    property_row(ui, theme, "Quality", |ui| {
+                        NumberField { label: "Quality", range: 1..=100, step: 1, decimals: 0 }.show(
+                            ui,
+                            theme,
+                            &mut quality,
+                        );
+                    });
+                });
+            };
+            panel.show_with_footer(ui, theme, 268., content, |ui| {
+                danger_button(ui, theme, "Delete", DangerButton { small: true, ..DangerButton::default() });
+            });
+        });
+        ui.local_mut("quality", || 80, |value| *value = quality);
+    });
+    sample!("command-list", "Command list", "Search a long list and choose with the keyboard.", |ui, theme| {
+        let mut list = ui.local("nodes", CommandList::default);
+        let item = |id, label, detail, group, icon| CommandItem {
+            id,
+            label,
+            detail,
+            group,
+            icon: Some(icon),
+            aliases: &[],
+            unavailable: None,
+        };
+        let items = [
+            item(1, "Resize", "Change the pixel size", "Geometry", IconName::Expand),
+            item(2, "Crop", "Cut the edges off", "Geometry", IconName::Crop),
+            CommandItem {
+                unavailable: Some("Needs a mask input"),
+                ..item(3, "Blend", "Mix two images", "Color", IconName::Layers)
+            },
+        ];
+        let labels = CommandLabels {
+            prompt: "Search nodes",
+            count: |found, all| format!("{found} of {all}"),
+            empty: "No matching node",
+            hint: "Try another word.",
+            clear: "Clear search",
+        };
+        ui.column().w_fill().h(304).children(|ui| list.show(ui, theme, &items, labels));
+        ui.local_mut("nodes", CommandList::default, |kept| *kept = list);
+    });
+    sample!("sidebar-group", "Sidebar group", "Add an item from the name of its group.", |ui, theme| {
+        let mut page = ui.local("page", || 0);
+        ui.column().w_fill().p(theme.spacing.small).bg(theme.palette.rail).children(|ui| {
+            sidebar_group_with_action(ui, theme, "Workflows", (IconName::Plus, "New workflow"), |ui| {
+                sidebar_item(ui, theme, &mut page, 0, "Product photos", Some(IconName::Image));
+                sidebar_item(ui, theme, &mut page, 1, "Contact sheet", Some(IconName::Image));
+            });
+        });
+        ui.local_mut("page", || 0, |value| *value = page);
     });
     sample!("identifier-label", "Identifier label", "Keep the distinguishing suffix of a long name.", |ui, theme| {
         ui.column().w(180.).gap(6.).children(|ui| {

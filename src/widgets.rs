@@ -69,11 +69,34 @@ impl<F: FnOnce(&mut Ui<'_>)> Widget for Region<F> {
     }
 }
 
-fn region<R>(ui: &mut Ui<'_>, style: Style, role: Role, label: &str, body: impl FnOnce(&mut Ui<'_>) -> R) -> R {
+pub(crate) fn region<R>(
+    ui: &mut Ui<'_>,
+    style: Style,
+    role: Role,
+    label: &str,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> R {
+    region_with_response(ui, style, role, label, "", body).0
+}
+
+/// A [`region`] that also tells what the pointer does on it, with a description unless `about`
+/// is empty.
+pub(crate) fn region_with_response<R>(
+    ui: &mut Ui<'_>,
+    style: Style,
+    role: Role,
+    label: &str,
+    about: &str,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> (R, Response) {
     let mut result = None;
     let body = |ui: &mut Ui<'_>| result = Some(body(ui));
-    ui.add(Region { style, body }).aria_role(role).aria_label(label);
-    result.expect("a region declares its content")
+    let mut element = ui.add(Region { style, body }).aria_role(role).aria_label(label);
+    if !about.is_empty() {
+        element = element.aria_description(about);
+    }
+    let response = element.response();
+    (result.expect("a region declares its content"), response)
 }
 
 /// Controls that belong together, laid out by `style` and named `label` for assistive technology,
@@ -231,14 +254,42 @@ pub fn sidebar<R>(
 /// A group of sidebar items under its name, which is quieter than the items. Assistive
 /// technology reads the group by that name.
 pub fn sidebar_group<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: impl FnOnce(&mut Ui<'_>) -> R) -> R {
+    named_sidebar_group(ui, theme, label, |_| {}, body).1
+}
+
+/// A [`sidebar_group`] with one button at the end of its name, such as one that adds an item.
+/// `action` names the button and is its tooltip. Returns the button's response and what `body`
+/// returns.
+pub fn sidebar_group_with_action<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    (icon, action): (IconName, &str),
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> (Response, R) {
+    // The button is as tall as the row it stands in, so the name keeps its place.
+    let side = (GROUP_LABEL_HEIGHT_BASE * scale(theme)).round().max(GROUP_LABEL_HEIGHT_BASE);
+    let scoped = Theme { control_height_sm: side, spacing: 0.0, ..ui.theme() };
+    let button = |ui: &mut Ui<'_>| {
+        ui.with_theme(scoped, |ui| {
+            ui.button("").small().ghost().icon(icon).icon_only().aria_label(action).tooltip(action).response()
+        })
+    };
+    named_sidebar_group(ui, theme, label, button, body)
+}
+
+fn named_sidebar_group<A, R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    action: impl FnOnce(&mut Ui<'_>) -> A,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> (A, R) {
     let style = Style::column().w_fill().gap(theme.spacing.xsmall);
     region(ui, style, Role::Group, label, |ui| {
-        ui.row()
-            .w_fill()
-            .min_h((GROUP_LABEL_HEIGHT_BASE * scale(theme)).round())
-            .px(ITEM_PADDING)
-            .items_center()
-            .children(|ui| {
+        let row = ui.row().w_fill().min_h((GROUP_LABEL_HEIGHT_BASE * scale(theme)).round()).px(ITEM_PADDING);
+        let action = row.items_center().children(|ui| {
+            ui.row().w_fill().children(|ui| {
                 ui.text(label)
                     .text_size(theme.typography.description)
                     .font_weight(FontWeight::SEMIBOLD)
@@ -247,7 +298,9 @@ pub fn sidebar_group<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: 
                     .tooltip(label)
                     .truncate();
             });
-        body(ui)
+            action(ui)
+        });
+        (action, body(ui))
     })
 }
 
@@ -3557,5 +3610,59 @@ mod tests {
         b.frames(2);
         assert_eq!(b.app.0.1, None);
         assert!(!b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Row));
+    }
+
+    /// The same group with and without a button beside its name.
+    struct Groups(SegalTheme, u32);
+    impl App for Groups {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            let theme = self.0;
+            sidebar(ui, &theme, NAV_LABEL, 150., |ui| {
+                let mut page = 0;
+                sidebar_group(ui, &theme, "一覧", |ui| {
+                    sidebar_item(ui, &theme, &mut page, 0, "一つ目", None);
+                });
+                let add = (IconName::Plus, "追加");
+                let label = "とても長くて一行に収まらない一覧の名前";
+                let (button, ()) = sidebar_group_with_action(ui, &theme, label, add, |ui| {
+                    sidebar_item(ui, &theme, &mut page, 1, "二つ目", None);
+                });
+                self.1 += u32::from(button.clicked());
+            });
+        }
+    }
+
+    #[test]
+    fn a_group_button_stands_in_the_row_of_the_name_and_moves_nothing() {
+        for scale in [40, 100, 200] {
+            let theme = SegalTheme::default().with_ui_scaling(scale).with_reduced_motion(true);
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            ctx.set_window_focused(true);
+            let mut target = Offscreen::new(300., 400., 1.).unwrap();
+            let mut app = Groups(theme, 0);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let nodes = ctx.accessibility().nodes;
+            let find = |role, label: &str| {
+                let node = nodes.iter().find(|(_, n)| n.role() == role && n.label() == Some(label));
+                node.unwrap_or_else(|| panic!("no {label}")).1.bounds().unwrap()
+            };
+            let plain = find(Role::Group, "一覧");
+            let group = find(Role::Group, "とても長くて一行に収まらない一覧の名前");
+            let button = find(Role::Button, "追加");
+            assert!(button.width() >= 24. && button.height() >= 24., "{button:?} at {scale}%");
+            assert!(button.x1 <= group.x1 && button.y0 >= group.y0, "{button:?} in {group:?} at {scale}%");
+            if scale >= 100 {
+                assert_eq!(group.height(), plain.height(), "{scale}%");
+            }
+            ctx.input.pointer = Some(((button.x0 + button.x1) as f32 / 2., (button.y0 + button.y1) as f32 / 2.));
+            ctx.frame(&mut target, &mut app);
+            (ctx.input.down, ctx.input.pressed) = (true, true);
+            ctx.frame(&mut target, &mut app);
+            (ctx.input.down, ctx.input.released) = (false, true);
+            ctx.frame(&mut target, &mut app);
+            assert_eq!(app.1, 1);
+        }
     }
 }

@@ -30,7 +30,7 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
   renders:
-    # The committed images are what the catalog and the item-list guide show. A part that
+    # The committed images are what the catalog and the two guides show. A part that
     # changes without its images leaves them describing an older Segal, so this job draws
     # them again and fails on any difference. The generators use the embedded font, a fixed
     # size and scale, one thread and CPUI's software renderer, so the bytes depend on the
@@ -51,12 +51,16 @@ jobs:
         run: cargo test --locked --example items
         env:
           SEGAL_SHOTS: docs/item-list
+      - name: Draw the node-graph fixtures again
+        run: cargo test --locked --example graph
+        env:
+          SEGAL_SHOTS: docs/node-graph
       - name: Fail when a committed image or the sample data is out of date
         run: |
-          changed=$(git status --porcelain -- showcase docs/item-list)
+          changed=$(git status --porcelain -- showcase docs/item-list docs/node-graph)
           if [ -n "$changed" ]; then
             echo "$changed"
-            echo "::error::Committed images differ from what the sources draw. Run the two commands in docs/development.md, or take the files from this run's artifact, and commit them."
+            echo "::error::Committed images differ from what the sources draw. Run the commands in docs/development.md, or take the files from this run's artifact, and commit them."
             exit 1
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -66,6 +70,7 @@ jobs:
           path: |
             showcase
             docs/item-list
+            docs/node-graph
           if-no-files-found: error
   deny:
     runs-on: ubuntu-latest
