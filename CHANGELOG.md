@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Build a node graph screen from Segal's parts. The [guide](https://github.com/kein5/segal/blob/main/docs/node-graph/README.md) and the `graph` example show one.
+- Pan and zoom over cards and wires with `GraphCanvas`. `GraphView` converts between graph and window coordinates.
+- Show a node with a working switch and settings that fold with `NodeCard`. `paint_card_frame` draws the same pixels as before.
+- Name compact fields with `property_row` and step numbers with `NumberField`.
+- Float tools over a canvas with `tool_panel`, and frame it with `bottom_bar` and `DetailPanel`.
+- Search grouped actions with `CommandList`, which explains why an action is not available.
+- Put an action beside a sidebar group's name with `sidebar_group_with_action`.
+- Show a value that acts as a button with `IconTools::value_command`, and choose the side of the tooltips with `IconTools::finish_beside`.
+
 ## 0.1.0
 
 Segal's first crate release targets CPUI 0.4.2 and supports dark mode only.
