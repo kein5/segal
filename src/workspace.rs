@@ -254,7 +254,7 @@ mod tests {
                         ui.row().absolute().right(16).bottom(16).children(|ui| {
                             tool_panel(ui, &theme, "View", self.axis, |ui, tools| {
                                 tools.command(ui, IconName::Plus, "Zoom in", None);
-                                tools.value_command(ui, "100%", "400%", "Reset the zoom");
+                                tools.command_with_value(ui, "100%", "400%", "Reset the zoom");
                                 tools.command(ui, IconName::Minus, "Zoom out", Some("This is the smallest zoom"));
                             });
                         });

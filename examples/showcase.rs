@@ -566,7 +566,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             if tools.command(ui, IconName::Plus, "Zoom in", None).clicked() {
                 zoom = (zoom + 25).min(400);
             }
-            if tools.value_command(ui, &format!("{zoom}%"), "400%", "Reset the zoom").clicked() {
+            if tools.command_with_value(ui, &format!("{zoom}%"), "400%", "Reset the zoom").clicked() {
                 zoom = 100;
             }
             let smallest = (zoom == 25).then_some("This is the smallest zoom");

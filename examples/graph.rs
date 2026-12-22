@@ -699,7 +699,7 @@ impl Screen {
                 let factor = self.scale as f32 / 100.;
                 let percent = |zoom: f32| format!("{:.0}%", zoom / factor * 100.);
                 let longest = percent(graph_canvas::GRAPH_ZOOM_MAX);
-                if tools.value_command(ui, &percent(zoom), &longest, "Zoom to 100%").clicked() {
+                if tools.command_with_value(ui, &percent(zoom), &longest, "Zoom to 100%").clicked() {
                     self.flow().view = self.flow().view.zoomed(factor / zoom, middle);
                 }
                 let smallest = (zoom <= graph_canvas::GRAPH_ZOOM_MIN).then_some("This is the smallest zoom");

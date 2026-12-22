@@ -69,7 +69,7 @@ impl IconTools {
     /// A command that shows its current value instead of an icon, such as the zoom, and
     /// usually resets it. The button is as wide as `longest`, the longest value it can show, so
     /// a new value never moves the tools beside it. `label` says what a press does.
-    pub fn value_command(&mut self, ui: &mut Ui<'_>, value: &str, longest: &str, label: &str) -> Response {
+    pub fn command_with_value(&mut self, ui: &mut Ui<'_>, value: &str, longest: &str, label: &str) -> Response {
         let theme = ui.theme();
         let font = cpui::Font::ui(theme.font_size_sm);
         let text = ui.font_system().measure(font, longest).max(ui.font_system().measure(font, value));
@@ -300,7 +300,7 @@ mod tests {
                 let mut tools = IconTools::default();
                 tools.command(ui, IconName::Plus, "Zoom in", None);
                 let value = format!("{}%", self.0);
-                if tools.value_command(ui, &value, "400%", "Reset the zoom").clicked() {
+                if tools.command_with_value(ui, &value, "400%", "Reset the zoom").clicked() {
                     self.0 = 100;
                 }
                 tools.finish_beside(ui, cpui::Side::Left);

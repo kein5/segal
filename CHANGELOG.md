@@ -9,7 +9,7 @@
 - Float tools over a canvas with `tool_panel`, and frame it with `bottom_bar` and `DetailPanel`.
 - Search grouped actions with `CommandList`, which explains why an action is not available.
 - Put an action beside a sidebar group's name with `sidebar_group_with_action`.
-- Show a value that acts as a button with `IconTools::value_command`, and choose the side of the tooltips with `IconTools::finish_beside`.
+- Show a value that acts as a button with `IconTools::command_with_value`, and choose the side of the tooltips with `IconTools::finish_beside`.
 
 ## 0.1.0
 
