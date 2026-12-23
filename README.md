@@ -7,7 +7,7 @@
 
 Segal is a design system for CPUI. It gives Rust applications a shared theme for controls, settings layouts and notifications. Settings rows stack when the window narrows.
 
-Version 0.1.0 supports dark mode only. Dark Studio is the default. Light mode is planned for a later release.
+Segal supports dark mode only. Graphite is the default theme. In version 0.1.0 the default was Dark Studio, which is now called Lilac. Light mode is planned for a later release.
 
 ## Getting started
 
@@ -39,7 +39,7 @@ impl App for Settings {
 }
 
 fn main() -> Result<(), cpui::Error> {
-    let theme = SegalTheme::dark_studio();
+    let theme = SegalTheme::default();
     let options = Options::new("Settings")
         .theme(theme.to_cpui_theme())
         .fonts(FontConfig::default().to_cpui_font_set());
@@ -64,24 +64,26 @@ See the [build instructions](https://github.com/kein5/segal/blob/main/docs/devel
 
 ## Color system
 
-<p align="center"><img src="https://raw.githubusercontent.com/kein5/segal/main/assets/dark-studio.svg" width="900" alt="Dark Studio palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark Lilac at Brand 500 and Dark Plum at Neutral 700."></p>
+<p align="center"><img src="https://raw.githubusercontent.com/kein5/segal/main/assets/graphite.svg" width="900" alt="Graphite palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark the primary color at Brand 500 and the window background at Neutral 700."></p>
 
-The white outlines mark the two colors that define **Dark Studio**, the default theme. Lilac (`#a47af5`) sets the hue of the Brand scale. Dark Plum (`#261633`) does the same for Neutral.
+This is **Graphite**, the default theme. Its accent color (`#9aa8f0`) sets the hue of the Brand scale, and its base color (`#1f1f22`) does the same for Neutral. The white outlines mark the primary color and the window background.
 
-<details><summary>Dark Studio hex values for all ten steps</summary>
+The other presets are **Lilac**, **Midnight**, **Lagoon**, **Forest** and **Rose**. Lilac is the former Dark Studio with the same colors. Its saved ID is still `dark_plum`, so existing settings keep their look.
+
+<details><summary>Graphite hex values for all ten steps</summary>
 
 | Step | Brand | Neutral |
 | --- | --- | --- |
-| 50 | `#eee8fe` | `#fafafc` |
-| 100 | `#e2d9fe` | `#cfc4d6` |
-| 200 | `#d9c8fc` | `#aba0b5` |
-| 300 | `#c8b0fa` | `#877a94` |
-| 400 | `#b797f8` | `#4e3d5d` |
-| 500 | `#a47af5` | `#3f2f4e` |
-| 600 | `#9a70ea` | `#332341` |
-| 700 | `#7551be` | `#261633` |
-| 800 | `#6644ad` | `#1c0f27` |
-| 900 | `#4e2888` | `#12081a` |
+| 50 | `#e9ecf8` | `#fafafa` |
+| 100 | `#dadff4` | `#c8c8ca` |
+| 200 | `#cad1ef` | `#a5a5a7` |
+| 300 | `#b3bde9` | `#808083` |
+| 400 | `#9ca8e1` | `#454547` |
+| 500 | `#8491d6` | `#373739` |
+| 600 | `#7a87cd` | `#2b2b2d` |
+| 700 | `#5b66a3` | `#1e1e20` |
+| 800 | `#4f5994` | `#161618` |
+| 900 | `#363e73` | `#0d0d0f` |
 
 </details>
 
@@ -91,13 +93,13 @@ Follow the top row to see how a primary button responds to the pointer. The butt
 | --- | --- | --- | --- |
 | Role | `primary` | `primary_hover` | `primary_active` |
 | Brand step | 500 | 400 | 600 |
-| Dark Studio | `#a47af5` | `#b797f8` | `#9a70ea` |
+| Graphite | `#8491d6` | `#9ca8e1` | `#7a87cd` |
 
 | Window | Background | Input fields and menus | Body text |
 | --- | --- | --- | --- |
 | Role | `canvas` | `surface` | `text` |
 | Neutral step | 700 | 600 | 50 |
-| Dark Studio | `#261633` | `#332341` | `#fafafc` |
+| Graphite | `#1e1e20` | `#2b2b2d` | `#fafafa` |
 
 Warnings, errors, success messages and speaker labels have dedicated colors. Their meanings stay the same across themes. Warnings use `#d4a162` and errors use `#e4938e`.
 
@@ -153,7 +155,7 @@ To animate a dialog, ask the theme for its motion specification and sample it at
 ```rust
 use segal_cpui::{MotionPreset, SegalTheme};
 
-let theme = SegalTheme::dark_studio();
+let theme = SegalTheme::default();
 let spec = theme.motion.preset(MotionPreset::OpenDialog);
 let halfway = spec.sample(0.5);
 ```

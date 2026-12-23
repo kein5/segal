@@ -481,7 +481,7 @@ Use its familiar controls and disclosure behavior. Set 413 determines
 spacing. The pinned status composition has no prescribed shadcn/ui
 equivalent, so use the host trials to settle it. Existing button rules
 win over the examples' rounded text actions. Reserve circles for named
-icon-only controls. Use regular rounded text buttons, Dark Studio tokens
+icon-only controls. Use regular rounded text buttons, the theme's tokens
 and at least 4.5:1 text contrast against the actual fill, including reasons.
 
 | Segal draws and navigates | ASTAROT supplies and commits |

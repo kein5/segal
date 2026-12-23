@@ -500,7 +500,7 @@ mod tests {
         }
         let render = |name, round| {
             let mut target = Offscreen::new(260., 60., 1.).unwrap();
-            let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
+            let mut ctx = Context::new(SegalTheme::lilac().to_cpui_theme());
             let mut action = Action(name, round);
             let start = Instant::now();
             ctx.input.time = Some(start);
@@ -630,7 +630,7 @@ mod tests {
         for (scale, width, hint, translated) in
             [(40, 380., true, false), (100, 380., true, true), (100, 240., false, false), (200, 380., false, true)]
         {
-            let theme = SegalTheme::dark_studio().with_ui_scaling(scale);
+            let theme = SegalTheme::lilac().with_ui_scaling(scale);
             let mut app = Scene { theme, query: String::new(), translated, started: false };
             let mut target = Offscreen::new(width, 900., 1.).unwrap();
             let mut ctx = Context::new(theme.to_cpui_theme());

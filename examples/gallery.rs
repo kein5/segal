@@ -56,7 +56,7 @@ impl App for Gallery {
                 section_header(ui, theme, "SEGAL gallery", Some("Resize the window to compare settings layouts."));
                 setting_group(ui, theme, "Appearance", |ui| {
                     setting_row(ui, theme, "Theme", None, |ui| {
-                        let themes = PRESETS.map(|preset| (preset.colors, preset.id));
+                        let themes = PRESETS.map(|preset| (preset.colors, preset.name()));
                         combobox(ui, theme, "Theme", "Choose a theme", &mut colors, &themes);
                     });
                     setting_row(ui, theme, "UI scale", None, |ui| {
@@ -175,9 +175,7 @@ impl App for Gallery {
         });
         let reset = ConfirmDialog {
             title: "Reset theme and scale?",
-            description: Some(
-                "Return to Dark Studio at 100% scale. Motion and notification settings will stay the same.",
-            ),
+            description: Some("Return to Graphite at 100% scale. Motion and notification settings will stay the same."),
             cancel: "Cancel",
             confirm: "Reset",
             destructive: true,

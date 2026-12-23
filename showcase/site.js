@@ -9,8 +9,7 @@ const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
 
 const picker = document.querySelector("#theme");
-for (const {id} of themes) {
-  const name = id === "dark_plum" ? "Dark Studio" : id[0].toUpperCase() + id.slice(1);
+for (const {id, name} of themes) {
   picker.add(new Option(name, id));
 }
 

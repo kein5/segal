@@ -48,24 +48,26 @@ for an icon with an accessible name.
 | Conversation | Keep search, empty results, shortcut hints, action rows and follow-on-append behavior. Give the bubble an author, timestamp, body, optional detail lines and alignment. | Forward the old [bubble arguments](../src/conversation.rs) through a deprecated wrapper. ASTAROT orders translations, decides who is local and owns history and playback. |
 | Application policy | Keep font selection, fallback, status display and desktop frame drawing. Move settings keys, restart decisions, packaged directory conventions and product copy to the host. | Keep current entry points until callers migrate. Let the host supply font sources, translated strings and window actions. |
 
-Keep Dark Studio as the default. Changing the appearance of every existing
-screen would make the dependency migration harder to verify. A host can choose
-another preset on first launch.
+Graphite is the default since the decision of 23 December 2026. The former
+default, Dark Studio, is now called Lilac and stays in the chooser with the same
+colors and the same ID, `dark_plum`. A host can choose another preset on first
+launch. To compare screens before and after the dependency migration, name the
+same preset in both builds.
 
 ## Two modes for each preset
 
 Offer `SegalTheme::new(preset, mode)` with a closed choice of the six preset
 IDs and `Mode::Dark` or `Mode::Light`. Persist the ID separately from the mode.
-Missing mode means dark. Unknown IDs display `dark_plum` without overwriting
+Missing mode means dark. Unknown IDs display `graphite` without overwriting
 the saved ID. The host resolves a system preference and changes both the
 SEGAL theme and CPUI projection together. Preserve scale, reduced motion and
-widget state. Keep `default()` and `dark_studio()` identical.
+widget state. Keep `default()` identical to Graphite in dark mode.
 
 Only presets belong in the chooser. [The current API](../src/themes.rs)
 accepts arbitrary RGB pairs. Its `for_setting` validates both custom strings
 even for a named preset. Parse named IDs first in the new path. Leave the old
 parser intact during migration. In ASTAROT, preserve existing custom values
-on disk, display Dark Studio with a notice for a legacy custom selection and
+on disk, display Graphite with a notice for a legacy custom selection and
 save a replacement only on explicit preset selection. Remove free color entry. Keep raw palette mutation outside the supported
 customization API and make fields read-only at a breaking release.
 Deprecate raw constructors and custom settings helpers together. Move the

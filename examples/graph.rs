@@ -315,7 +315,7 @@ impl Screen {
     }
 
     fn theme(&self) -> SegalTheme {
-        SegalTheme::dark_studio().with_ui_scaling(self.scale).with_reduced_motion(self.reduced_motion)
+        SegalTheme::default().with_ui_scaling(self.scale).with_reduced_motion(self.reduced_motion)
     }
 
     fn flow(&mut self) -> &mut Workflow {
@@ -998,7 +998,7 @@ fn main() -> Result<(), cpui::Error> {
     cpui::run(
         Options::new("Segal")
             .size(WINDOW.0, WINDOW.1)
-            .theme(SegalTheme::dark_studio().to_cpui_theme())
+            .theme(SegalTheme::default().to_cpui_theme())
             .fonts(FontConfig::default().to_cpui_font_set()),
         Screen::new(100),
     )

@@ -41,12 +41,24 @@ const components = [
 ["combobox","Combobox","Filter a list and select one option.","let mut language = ui.local(\"language\", || 0); let options =\n    [(0, \"English\"), (1, \"Japanese\")];\n    combobox(ui, theme, \"Language\", \"Select language\", &mut language,\n    &options); ui.local_mut(\"language\", || 0, |value| *value = language);"],
 ["command","Settings command","Find a settings page and jump to it.","let pages = [(0, \"Audio\"), (1, \"Display\")]; let request =\n    settings_command(ui, theme, \"Find a setting\", &pages); let page =\n    ui.local_mut(\"command-page\", || 0, |current|\n    { if let Some(&id) = request { *current = id; } *current },);\n    ui.text(format!(\"{} settings\", pages[page].1));"],
 ["fold","Accordion","Reveal details without leaving the current view.","let mut open = ui.local(\"open\", || false);\n    fold(ui, theme, \"Audio settings\", &mut open, |ui|\n    { ui.text(\"Input device\"); });\n    ui.local_mut(\"open\", || false, |value| *value = open);"],
-["theme-preview","Theme preview","Show a theme in its own colors before the user chooses it.","let mut chosen = ui.local(\"chosen\", || false); let card = ThemePreviewCard\n    {\n        name: \"Lagoon\", palette: SegalPalette::from_colors(PRESETS[2].colors),\n        selected: chosen, disabled: false, description: Some(\"Color theme\"),\n    }; if theme_preview_card(ui, theme, card).activated { chosen = !chosen; }\n    ui.local_mut(\"chosen\", || false, |value| *value = chosen);"],
+["theme-preview","Theme preview","Show a theme in its own colors before the user chooses it.","let mut chosen = ui.local(\"chosen\", || false); let card = ThemePreviewCard\n    {\n        name: \"Lagoon\", palette: SegalPalette::from_colors(PRESETS[3].colors),\n        selected: chosen, disabled: false, description: Some(\"Color theme\"),\n    }; if theme_preview_card(ui, theme, card).activated { chosen = !chosen; }\n    ui.local_mut(\"chosen\", || false, |value| *value = chosen);"],
 ["status","Status readout","Report a connection or task state in words.","status_readout(ui, theme, ReadoutTone::Warning,\n    \"Waiting for microphone access\");"],
 ["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");"],
 ];
 const themes = [
-{id:"dark_plum",path:"",canvas:"#261633",primary:"#a47af5",colors:[
+{id:"graphite",name:"Graphite",path:"graphite/",canvas:"#1e1e20",primary:"#8491d6",colors:[
+[50,"#e9ecf8","#fafafa"],
+[100,"#dadff4","#c8c8ca"],
+[200,"#cad1ef","#a5a5a7"],
+[300,"#b3bde9","#808083"],
+[400,"#9ca8e1","#454547"],
+[500,"#8491d6","#373739"],
+[600,"#7a87cd","#2b2b2d"],
+[700,"#5b66a3","#1e1e20"],
+[800,"#4f5994","#161618"],
+[900,"#363e73","#0d0d0f"],
+]},
+{id:"dark_plum",name:"Lilac",path:"",canvas:"#261633",primary:"#a47af5",colors:[
 [50,"#eee8fe","#fafafc"],
 [100,"#e2d9fe","#cfc4d6"],
 [200,"#d9c8fc","#aba0b5"],
@@ -58,7 +70,7 @@ const themes = [
 [800,"#6644ad","#1c0f27"],
 [900,"#4e2888","#12081a"],
 ]},
-{id:"midnight",path:"midnight/",canvas:"#111d37",primary:"#5f97ea",colors:[
+{id:"midnight",name:"Midnight",path:"midnight/",canvas:"#111d37",primary:"#5f97ea",colors:[
 [50,"#e3edfc","#f9fafc"],
 [100,"#cfe0f9","#c1c9d9"],
 [200,"#bbd4f9","#9ca5b7"],
@@ -70,7 +82,7 @@ const themes = [
 [800,"#2c5ca2","#0c1529"],
 [900,"#144181","#060d1d"],
 ]},
-{id:"lagoon",path:"lagoon/",canvas:"#0a2226",primary:"#08aea8",colors:[
+{id:"lagoon",name:"Lagoon",path:"lagoon/",canvas:"#0a2226",primary:"#08aea8",colors:[
 [50,"#def1ef","#f9fafb"],
 [100,"#c9e6e4","#c0cbcd"],
 [200,"#b0dcd9","#9aa9ac"],
@@ -82,7 +94,7 @@ const themes = [
 [800,"#006d69","#07191c"],
 [900,"#004f4c","#040f11"],
 ]},
-{id:"forest",path:"forest/",canvas:"#122319",primary:"#46ae73",colors:[
+{id:"forest",name:"Forest",path:"forest/",canvas:"#122319",primary:"#46ae73",colors:[
 [50,"#e1f1e6","#f9fbfb"],
 [100,"#cde7d5","#c3ccc6"],
 [200,"#b7dcc3","#9da8a1"],
@@ -94,7 +106,7 @@ const themes = [
 [800,"#00703f","#0d1912"],
 [900,"#00512c","#070f0a"],
 ]},
-{id:"rose",path:"rose/",canvas:"#2b1624",primary:"#d66cac",colors:[
+{id:"rose",name:"Rose",path:"rose/",canvas:"#2b1624",primary:"#d66cac",colors:[
 [50,"#f9e6f0","#fbfafb"],
 [100,"#f6d4e6","#d3c4cd"],
 [200,"#f2c2dc","#b0a1aa"],
@@ -105,18 +117,6 @@ const themes = [
 [700,"#a1457e","#2b1624"],
 [800,"#90376f","#21101b"],
 [900,"#6f1e53","#140810"],
-]},
-{id:"graphite",path:"graphite/",canvas:"#1e1e20",primary:"#8491d6",colors:[
-[50,"#e9ecf8","#fafafa"],
-[100,"#dadff4","#c8c8ca"],
-[200,"#cad1ef","#a5a5a7"],
-[300,"#b3bde9","#808083"],
-[400,"#9ca8e1","#454547"],
-[500,"#8491d6","#373739"],
-[600,"#7a87cd","#2b2b2d"],
-[700,"#5b66a3","#1e1e20"],
-[800,"#4f5994","#161618"],
-[900,"#363e73","#0d0d0f"],
 ]},
 ];
 const tokens = {

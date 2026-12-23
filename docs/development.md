@@ -30,7 +30,8 @@ alongside the source. Check the local detail page and compare the inventory in
 [PR #35](https://github.com/kein5/segal/pull/35).
 
 The generator renders each example at 2× through CPUI Offscreen for every preset.
-Dark Studio PNGs stay at the site root. Other presets use a subdirectory named
+Lilac PNGs stay at the site root, where they were first published, so shared links
+keep their picture. Other presets, the default Graphite too, use a subdirectory named
 after their Rust preset ID. Commit those directories too. The generator exports both
 color scales, sizes at 100% and 41 samples per motion cycle for each motion setting.
 The browser interpolates those samples on a marker and plays one cycle per click.
@@ -85,7 +86,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/site
 ```
 
 Open [Slider](http://127.0.0.1:8000/#components/slider), drag the thumb and
-switch to Graphite. Check that the value stays put. Open Input and type a name.
+switch to Lilac. Check that the value stays put. Open Input and type a name.
 Block the WASM request and reload to check the theme-specific image fallback.
 
 The [Pages workflow](../.github/workflows/pages.yml) compiles the example on
@@ -117,7 +118,7 @@ Run `cargo run --locked --example gallery` to preview settings, progress bars an
 a status message. Choose a preset and a UI scale, then resize the window to see
 the rows stack. Turn on **Reduce motion** to stop the moving progress segment.
 Choose **Reset theme and scale…** to try the confirmation dialog. Escape keeps your
-choices. Confirming restores Dark Studio at 100% and preserves **Reduce motion** and the notification tone.
+choices. Confirming restores Graphite at 100% and preserves **Reduce motion** and the notification tone.
 In **Notifications**, choose a tone and press **Show notification** to preview it.
 The gallery keeps its settings in memory and performs no downloads.
 

@@ -111,7 +111,7 @@ impl Example {
 }
 impl App for Example {
     fn ui(&mut self, ui: &mut Ui<'_>) {
-        let t = SegalTheme::dark_studio().with_ui_scaling(self.scale);
+        let t = SegalTheme::default().with_ui_scaling(self.scale);
         let width = ui.window_size().0;
         let compact = self.compact || (width < 680. && !self.expanded);
         let w = if compact { 70. } else { item_sidebar_width(width).max(230.) };
@@ -246,7 +246,7 @@ fn main() -> Result<(), cpui::Error> {
     cpui::run(
         Options::new("Segal")
             .size(1000, 620)
-            .theme(SegalTheme::dark_studio().to_cpui_theme())
+            .theme(SegalTheme::default().to_cpui_theme())
             .fonts(FontConfig::default().to_cpui_font_set()),
         Example::default(),
     )
@@ -267,7 +267,7 @@ mod tests {
     }
     impl Stage {
         fn new(width: f32) -> Self {
-            let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
+            let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
             ctx.set_window_focused(true);
             // The fixtures in docs/item-list are redrawn by CI and must match byte for byte, so
             // they use the font the showcase embeds and never a font of the machine.
@@ -355,7 +355,7 @@ mod tests {
             let mut s = Stage::new(1000.);
             s.app.scale = scale;
             s.app.count = 0;
-            s.ctx.set_theme(SegalTheme::dark_studio().with_ui_scaling(s.app.scale).to_cpui_theme());
+            s.ctx.set_theme(SegalTheme::default().with_ui_scaling(s.app.scale).to_cpui_theme());
             s.app.list.context_actions();
             s.app.list.focus_row(2);
             s.frames();

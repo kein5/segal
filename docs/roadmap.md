@@ -142,7 +142,7 @@ Promised: preset ID strings, the meaning of color roles such as `canvas`,
 `surface`, and `focus`, documented operations such as keyboard movement,
 Escape, and focus restoration, and respect for reduced-motion settings.
 Stored values keep working too. An old save without a mode reads as dark,
-an unknown preset ID displays as `dark_plum` without overwriting the
+an unknown preset ID displays as `graphite` without overwriting the
 stored value, and an arbitrary-color value stays on disk until the user
 explicitly chooses a preset.
 

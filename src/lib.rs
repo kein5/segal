@@ -5,7 +5,7 @@
 //! ```
 //! use segal_cpui::{FontConfig, SegalTheme};
 //!
-//! let theme = SegalTheme::dark_studio();
+//! let theme = SegalTheme::default();
 //! let options = cpui::Options::new("Settings")
 //!     .theme(theme.to_cpui_theme())
 //!     .fonts(FontConfig::default().to_cpui_font_set());
