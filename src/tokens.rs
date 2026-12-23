@@ -287,7 +287,10 @@ impl SegalPalette {
     pub const DARK_STUDIO_NEUTRAL: SegalScale = Self::LILAC_NEUTRAL;
 
     /// The former name of [`SegalPalette::lilac`].
-    #[deprecated(since = "0.2.0", note = "Dark Studio is now called Lilac: use `lilac()`, or `default()` for Graphite")]
+    #[deprecated(
+        since = "0.2.0",
+        note = "Dark Studio is now called Lilac: use `lilac()`, or `SegalTheme::default().palette` for Graphite"
+    )]
     pub const fn dark_studio() -> Self {
         Self::lilac()
     }
