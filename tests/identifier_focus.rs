@@ -19,7 +19,7 @@ fn tab_stops_follow_the_current_frame_when_a_name_changes() {
     }
 
     let mut label = Label::default();
-    let mut ctx = Context::new(SegalTheme::dark_studio().to_cpui_theme());
+    let mut ctx = Context::new(SegalTheme::lilac().to_cpui_theme());
     let mut target = Offscreen::new(180., 80., 1.).unwrap();
     for (name, expected) in
         [("short", false), ("a name that cannot fit in the available width", true), ("short", false)]

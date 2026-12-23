@@ -3,7 +3,7 @@
 //! This port preserves the colors of saved `THEME` settings from the former TypeScript UI.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
 //! of primary actions, selections, active states and keyboard focus. Each step starts with
-//! the lightness of its counterpart in the default theme (`DESIGN.md` "Colors"). All themes
+//! the lightness of its counterpart in the Lilac theme (`DESIGN.md` "Colors"). All themes
 //! are dark. A step that misses a contrast `DESIGN.md` asks for is then made lighter
 //! or darker within its hue until it reaches it. Warning, failed and the destructive fills keep
 //! their colors in every theme: they carry a meaning, not the theme's look.
@@ -20,8 +20,11 @@ use crate::tokens::{KeptColors, SegalPalette, SegalScale, SegalTheme};
 
 /// The preset name of the user's own two colors.
 pub const CUSTOM_PRESET: &str = "custom";
-/// The preset a new installation starts with: Dark Plum and Lilac.
-pub const DEFAULT_PRESET: &str = "dark_plum";
+/// The preset a new installation starts with.
+pub const DEFAULT_PRESET: &str = "graphite";
+/// The id of Lilac. In 0.1.0 it was the default theme and was called Dark Studio. Saved settings
+/// name it by this id, so the id stays.
+const LILAC_PRESET: &str = "dark_plum";
 
 /// The two colors a theme is made of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,8 +34,11 @@ pub struct ThemeColors {
 }
 
 impl ThemeColors {
-    /// The brand colors the default palette is derived from (`DESIGN.md` "Colors").
-    pub const DEFAULT: Self = Self::from_rgb(0x261633, 0xa47af5);
+    /// The colors of the default theme, Graphite.
+    pub const DEFAULT: Self = Self::from_rgb(0x1f1f22, 0x9aa8f0);
+    /// Dark Plum and Lilac, the brand colors [`TOKENS`] was made for (`DESIGN.md` "Colors"). The
+    /// other themes, the default too, are derived from the tokens of these two.
+    pub(crate) const LILAC: Self = Self::from_rgb(0x261633, 0xa47af5);
 
     /// Two colors as `0xrrggbb`.
     pub const fn from_rgb(base: u32, accent: u32) -> Self {
@@ -97,19 +103,35 @@ impl Default for ThemeColors {
 /// A theme the app offers by name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ThemePreset {
-    /// The name the `THEME` setting saves.
+    /// The id the `THEME` setting saves. It does not change when the theme's name does.
     pub id: &'static str,
     pub colors: ThemeColors,
+}
+
+impl ThemePreset {
+    /// The English name to show for the preset: Graphite, Lilac and so on. A preset that is not
+    /// one of [`PRESETS`] shows its id.
+    pub fn name(&self) -> &'static str {
+        match self.id {
+            DEFAULT_PRESET => "Graphite",
+            LILAC_PRESET => "Lilac",
+            "midnight" => "Midnight",
+            "lagoon" => "Lagoon",
+            "forest" => "Forest",
+            "rose" => "Rose",
+            id => id,
+        }
+    }
 }
 
 /// The presets, in the order the settings show them. The default first.
 pub const PRESETS: [ThemePreset; 6] = [
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
+    ThemePreset { id: LILAC_PRESET, colors: ThemeColors::LILAC },
     ThemePreset { id: "midnight", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "lagoon", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: "rose", colors: ThemeColors::from_rgb(0x2a1523, 0xec7fc0) },
-    ThemePreset { id: "graphite", colors: ThemeColors::from_rgb(0x1f1f22, 0x9aa8f0) },
 ];
 
 /// Where a token's color comes from.
@@ -124,7 +146,7 @@ enum Source {
     Kept,
 }
 
-/// Default token values in the original TypeScript order: fixed hues first, then derived
+/// The Lilac theme's token values in the original TypeScript order: fixed hues first, then derived
 /// colors. The last two digits of an eight-digit value give the alpha, which stays fixed.
 #[rustfmt::skip]
 const TOKENS: &[(&str, u32, Option<u8>, Source)] = &[
@@ -246,15 +268,15 @@ const CONTRAST_RULES: &[ContrastRule] = &[
 struct ThemeTokens(Vec<Rgb>);
 
 impl ThemeTokens {
-    /// The default theme: the stylesheet's values as they are.
+    /// The Lilac theme: the stylesheet's values as they are.
     fn stylesheet() -> Self {
         Self(TOKENS.iter().map(|&(_, value, _, _)| from_u32(value)).collect())
     }
 
-    /// The tokens of a theme. The default theme's two colors give the stylesheet's values, which
-    /// are the brand's own and are not derived again.
+    /// The tokens of a theme. Lilac's two colors give the stylesheet's values, which are the
+    /// brand's own and are not derived again.
     fn of(colors: ThemeColors) -> Self {
-        if colors == ThemeColors::DEFAULT { Self::stylesheet() } else { Self::derived(colors) }
+        if colors == ThemeColors::LILAC { Self::stylesheet() } else { Self::derived(colors) }
     }
 
     /// Every token derived from a theme's two colors, its contrasts reached.
@@ -280,7 +302,7 @@ impl ThemeTokens {
         self.0[index(token)]
     }
 
-    /// A token's color, with the alpha its default value carries.
+    /// A token's color, with the alpha its value in [`TOKENS`] carries.
     fn color(&self, token: &str) -> Color {
         let at = index(token);
         let color = Color::hex(to_u32(self.0[at]));
@@ -313,12 +335,12 @@ fn index(token: &str) -> usize {
     TOKENS.iter().position(|&(name, ..)| name == token).unwrap_or_else(|| panic!("{token} is not a theme token"))
 }
 
-/// A step of the default palette moved to another color: the same lightness, the new hue, and
+/// A step of the Lilac palette moved to another color: the same lightness, the new hue, and
 /// the chroma in the same proportion to the new color's as the step's is to its brand color's.
 fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     let (from, to) = match source {
-        Source::Base => (ThemeColors::DEFAULT.base, colors.base),
-        Source::Accent => (ThemeColors::DEFAULT.accent, colors.accent),
+        Source::Base => (ThemeColors::LILAC.base, colors.base),
+        Source::Accent => (ThemeColors::LILAC.accent, colors.accent),
         Source::Kept => return value,
     };
     let (step, from, to) = (to_oklch(value), to_oklch(from), to_oklch(to));
@@ -328,8 +350,7 @@ fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
 }
 
 impl SegalPalette {
-    /// The palette of a theme's two colors. The default theme's colors give
-    /// [`SegalPalette::dark_studio`].
+    /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::lilac`].
     pub fn from_colors(colors: ThemeColors) -> Self {
         Self::from_tokens(&ThemeTokens::of(colors))
     }
@@ -344,7 +365,7 @@ impl SegalPalette {
             speaker_c: tokens.color("--vox_speaker_c"),
             speaker_d: tokens.color("--vox_speaker_d"),
             // Warning, failed and the destructive fills are the same in every theme.
-            ..KeptColors::DARK_STUDIO
+            ..KeptColors::LILAC
         };
         Self::from_scales(brand, neutral, tokens.color("--vox_on_primary"), kept)
     }
@@ -382,7 +403,7 @@ const NEUTRAL_STEPS: [&str; 10] = [
 impl SegalTheme {
     /// The theme of two colors at 100% UI scaling.
     pub fn from_colors(colors: ThemeColors) -> Self {
-        Self { palette: SegalPalette::from_colors(colors), ..Self::dark_studio() }
+        Self { palette: SegalPalette::from_colors(colors), ..Self::lilac() }
     }
 
     /// The theme a saved `THEME` setting names, at 100% UI scaling; see
@@ -450,7 +471,7 @@ mod tests {
     }
 
     /// The contrasts of the palette that `DESIGN.md` "Colors" asks for: those of
-    /// `dark_studio_palette_meets_design_md_contrast_targets`, and the rest of the ones a theme
+    /// `lilac_palette_meets_design_md_contrast_targets`, and the rest of the ones a theme
     /// reaches.
     fn assert_design_md_contrasts(p: &SegalPalette, theme: &str) {
         let reaches = |a: Color, b: Color, min: f32, what: &str| {
@@ -482,8 +503,9 @@ mod tests {
     fn theme_reference_matches_presets_and_default_tokens() {
         let expected = lines("preset");
         assert_eq!(PRESETS.len(), expected.len());
-        for (preset, expected) in PRESETS.iter().zip(&expected) {
-            assert_eq!(preset.id, expected[1]);
+        // The file keeps the order from when Lilac was the default.
+        for expected in &expected {
+            let preset = PRESETS.iter().find(|preset| preset.id == expected[1]).expect(expected[1]);
             assert_eq!(preset.colors, colors(expected[2], expected[3]), "{}", preset.id);
         }
         assert_eq!(PRESETS[0].id, DEFAULT_PRESET);
@@ -548,15 +570,37 @@ mod tests {
     }
 
     #[test]
-    fn the_default_theme_is_dark_studio_as_it_was() {
-        let dark_studio = SegalPalette::dark_studio();
-        assert_eq!(SegalPalette::from_colors(ThemeColors::DEFAULT), dark_studio);
-        assert_eq!(SegalPalette::from_colors(PRESETS[0].colors), dark_studio);
-        assert_eq!(SegalTheme::from_colors(ThemeColors::DEFAULT), SegalTheme::dark_studio());
-        assert_eq!(SegalTheme::for_setting(DEFAULT_PRESET, "#261633", "#a47af5"), SegalTheme::dark_studio());
-        // The user's own colors set to the brand's are the default too.
-        assert_eq!(SegalTheme::for_setting(CUSTOM_PRESET, "#261633", "#A47AF5"), SegalTheme::dark_studio());
+    fn the_default_theme_is_graphite() {
+        let graphite = PRESETS.iter().find(|preset| preset.name() == "Graphite").unwrap();
+        assert_eq!((graphite.id, graphite.colors), (DEFAULT_PRESET, ThemeColors::DEFAULT));
         assert_eq!(ThemeColors::default(), ThemeColors::DEFAULT);
+        assert_eq!(SegalTheme::default(), SegalTheme::from_colors(graphite.colors));
+        assert_eq!(SegalTheme::default().palette.canvas, Color::hex(0x1e1e20));
+        assert_eq!(SegalTheme::default().palette.primary, Color::hex(0x8491d6));
+    }
+
+    #[test]
+    #[allow(deprecated)]
+    fn lilac_is_dark_studio_as_it_was() {
+        let lilac = PRESETS.iter().find(|preset| preset.name() == "Lilac").unwrap();
+        assert_eq!(SegalPalette::from_colors(lilac.colors), SegalPalette::lilac());
+        assert_eq!(SegalTheme::from_colors(lilac.colors), SegalTheme::lilac());
+        // A setting saved while it was the default names it `dark_plum` and keeps its look.
+        assert_eq!(SegalTheme::for_setting("dark_plum", "#261633", "#a47af5"), SegalTheme::lilac());
+        // The user's own colors set to the brand's are Lilac too.
+        assert_eq!(SegalTheme::for_setting(CUSTOM_PRESET, "#261633", "#A47AF5"), SegalTheme::lilac());
+        // The former names still work.
+        assert_eq!(SegalTheme::dark_studio(), SegalTheme::lilac());
+        assert_eq!(SegalPalette::dark_studio(), SegalPalette::lilac());
+        assert_eq!(SegalPalette::DARK_STUDIO_BRAND, SegalPalette::LILAC_BRAND);
+        assert_eq!(SegalPalette::DARK_STUDIO_NEUTRAL, SegalPalette::LILAC_NEUTRAL);
+    }
+
+    #[test]
+    fn every_preset_has_a_name_of_one_word() {
+        let names = PRESETS.map(|preset| preset.name());
+        assert_eq!(names, ["Graphite", "Lilac", "Midnight", "Lagoon", "Forest", "Rose"]);
+        assert_eq!(ThemePreset { id: "my_own", colors: ThemeColors::DEFAULT }.name(), "my_own");
     }
 
     #[test]
@@ -578,7 +622,7 @@ mod tests {
     #[test]
     fn every_preset_keeps_its_hues_and_its_order_of_lightness() {
         for preset in PRESETS {
-            // Derived, the default theme too: the stylesheet keeps the brand's own greys as they are.
+            // Derived, Lilac too: the stylesheet keeps the brand's own greys as they are.
             let tokens = ThemeTokens::derived(preset.colors);
             let mut greys: Vec<(u32, f64)> = Vec::new();
             for (at, &(name, default, _, source)) in TOKENS.iter().enumerate() {
@@ -602,7 +646,7 @@ mod tests {
                     greys.push((number, step.lightness));
                 }
             }
-            // The greys get darker as their number grows, as in the default theme.
+            // The greys get darker as their number grows, as in Lilac.
             greys.sort_by_key(|&(number, _)| number);
             assert_eq!(greys.len(), 25);
             for pair in greys.windows(2) {
@@ -627,7 +671,7 @@ mod tests {
             let palette = SegalPalette::from_tokens(&tokens);
             assert_design_md_contrasts(&palette, &name);
             // No theme is a light one: CPUI keeps its dark appearance.
-            assert!(SegalTheme { palette, ..SegalTheme::dark_studio() }.to_cpui_theme().is_dark(), "{name}");
+            assert!(SegalTheme { palette, ..SegalTheme::lilac() }.to_cpui_theme().is_dark(), "{name}");
         }
     }
 
@@ -663,8 +707,8 @@ mod tests {
 
     #[test]
     fn a_setting_names_its_colors_and_one_that_is_not_a_theme_is_the_default() {
-        let midnight = PRESETS[1].colors;
-        assert_eq!(PRESETS[1].id, "midnight");
+        let midnight = PRESETS[2].colors;
+        assert_eq!(PRESETS[2].id, "midnight");
         assert_eq!(ThemeColors::for_setting("midnight", "#10272B", "#3fc8c2"), midnight);
         assert_eq!(
             ThemeColors::for_setting(CUSTOM_PRESET, "#10272B", "#3fc8c2"),

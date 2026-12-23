@@ -64,10 +64,11 @@ impl App for Sample {
     }
 }
 
-// Keep the existing default image URLs for shared links.
+// Lilac was the default when its images were first published at the root. They stay there, so a
+// shared link still shows the picture it was shared for.
 #[cfg(not(target_arch = "wasm32"))]
 fn directory(preset: ThemePreset) -> &'static str {
-    if preset.id == DEFAULT_PRESET { "" } else { preset.id }
+    if preset.id == "dark_plum" { "" } else { preset.id }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -143,8 +144,9 @@ fn main() {
         let path = if dir.is_empty() { String::new() } else { format!("{dir}/") };
         writeln!(
             data,
-            "{{id:{:?},path:{path:?},canvas:{:?},primary:{:?},colors:[",
+            "{{id:{:?},name:{:?},path:{path:?},canvas:{:?},primary:{:?},colors:[",
             preset.id,
+            preset.name(),
             hex(p.canvas),
             hex(p.primary)
         )
@@ -776,7 +778,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             let mut chosen = ui.local("chosen", || false);
             let card = ThemePreviewCard {
                 name: "Lagoon",
-                palette: SegalPalette::from_colors(PRESETS[2].colors),
+                palette: SegalPalette::from_colors(PRESETS[3].colors),
                 selected: chosen,
                 disabled: false,
                 description: Some("Color theme"),

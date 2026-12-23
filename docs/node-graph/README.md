@@ -63,7 +63,7 @@ the keyboard have not been run, so the details panel is the only way for now.
 
 ## Offscreen fixtures
 
-CPUI 0.4.2 Offscreen on Linux x86-64 at 1×, Dark Studio with reduced motion,
+CPUI 0.4.2 Offscreen on Linux x86-64 at 1×, Graphite with reduced motion,
 1600 × 900 at 100% UI scaling unless the caption says otherwise. The images use
 the [font the showcase embeds](../../assets/showcase-jp.otf). They show the
 software renderer and no real window. To regenerate them, run

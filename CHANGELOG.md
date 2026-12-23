@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Graphite is the default theme.** `SegalTheme::default()`, `ThemeColors::DEFAULT` and `DEFAULT_PRESET` now name it, and it comes first in `PRESETS`. An unknown preset or an invalid custom color in a saved setting shows it too.
+- Dark Studio is now called Lilac. Its colors and its saved ID, `dark_plum`, stay the same, so a saved setting keeps its look. Use `SegalTheme::lilac()` to keep it as your application's theme. `dark_studio()`, `DARK_STUDIO_BRAND` and `DARK_STUDIO_NEUTRAL` still work and are deprecated.
+- Show a preset's name with `ThemePreset::name`.
 - Build a node graph screen from Segal's parts. The [guide](https://github.com/kein5/segal/blob/main/docs/node-graph/README.md) and the `graph` example show one.
 - Pan and zoom over cards and wires with `GraphCanvas`. `GraphView` converts between graph and window coordinates.
 - Show a node with a working switch and settings that fold with `NodeCard`. `paint_card_frame` draws the same pixels as before.

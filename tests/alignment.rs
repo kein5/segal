@@ -231,7 +231,7 @@ fn assert_close(what: &str, measured: f32, expected: f32) {
 #[test]
 fn every_icon_tool_centers_its_glyph_on_a_square_of_one_size() {
     for scaling in [100, 150] {
-        let theme = SegalTheme::dark_studio().with_ui_scaling(scaling).with_reduced_motion(true);
+        let theme = SegalTheme::lilac().with_ui_scaling(scaling).with_reduced_motion(true);
         let mut search = true;
         let shot = draw(theme, (320., 120.), move |ui| {
             ui.column().fill().center().children(|ui| {
@@ -266,7 +266,7 @@ fn every_icon_tool_centers_its_glyph_on_a_square_of_one_size() {
 #[test]
 fn the_unread_dot_rests_on_the_bell() {
     for scaling in [100, 150] {
-        let theme = SegalTheme::dark_studio().with_ui_scaling(scaling).with_reduced_motion(true);
+        let theme = SegalTheme::lilac().with_ui_scaling(scaling).with_reduced_motion(true);
         let pieces = |unread: bool| {
             let shot = draw(theme, (200., 140.), move |ui| {
                 ui.column().fill().center().children(|ui| {
@@ -328,7 +328,7 @@ fn card(theme: SegalTheme, width: f32, selected: bool, resize_active: bool) -> S
 #[test]
 fn node_card_text_is_centered_on_the_shape_beside_it() {
     for scaling in [100, 150] {
-        let theme = SegalTheme::dark_studio().with_ui_scaling(scaling).with_reduced_motion(true);
+        let theme = SegalTheme::lilac().with_ui_scaling(scaling).with_reduced_motion(true);
         let width = 260.;
         let shot = card(theme, width, true, false);
         // The canvas sits 12 px inside the window, and the card body one overhang further in.
@@ -374,7 +374,7 @@ fn node_card_text_is_centered_on_the_shape_beside_it() {
 
 #[test]
 fn the_resize_grip_is_drawn_where_a_press_starts_the_drag() {
-    let theme = SegalTheme::dark_studio().with_reduced_motion(true);
+    let theme = SegalTheme::lilac().with_reduced_motion(true);
     for width in [220., 260., 400.] {
         for (active, color) in [(false, theme.palette.secondary_text), (true, theme.palette.focus)] {
             // An unselected card: nothing else in the strip has the grip's color.
@@ -399,7 +399,7 @@ fn the_resize_grip_is_drawn_where_a_press_starts_the_drag() {
 /// so the body it opens has the same corners as the bar. Change this table with the decision.
 #[test]
 fn parts_of_the_same_height_share_the_control_radius() {
-    let theme = SegalTheme::dark_studio().with_reduced_motion(true);
+    let theme = SegalTheme::lilac().with_reduced_motion(true);
     let control = theme.radii.control;
     type Part = (&'static str, f32, fn(&mut Ui<'_>, &SegalTheme));
     let parts: [Part; 6] = [

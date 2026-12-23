@@ -47,8 +47,9 @@ adjacent colors after compositing. These are gates for the prototype.
 ### Decision 1 (408 Q1, refined by 409 Q2). Presets and custom themes
 
 **Adding a preset needs no saved-data migration.** Store a stable string
-such as `dark_plum`, never an enum position. Older readers display an
-unknown ID as `dark_plum` and retain the original ID. They never write
+such as `dark_plum`, never an enum position. A preset keeps its ID when its
+display name changes, as Lilac did. Older readers display an
+unknown ID as their default and retain the original ID. They never write
 the fallback to storage on load, close, system theme change or unrelated save.
 
 Save one of two shapes. A preset follows the chosen mode. A custom theme
@@ -92,7 +93,7 @@ impl ThemeDelta {
     fn set(&mut self, role: Fill, rgb: [u8; 3]);
 }
 #[non_exhaustive]
-enum PresetId { DarkPlum, Midnight, Lagoon, Forest, Rose, Graphite }
+enum PresetId { Graphite, Lilac, Midnight, Lagoon, Forest, Rose }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
 
@@ -114,8 +115,8 @@ impl SegalTheme {
 ```
 
 PresetId and Mode implement Copy, Eq, Debug and Hash. Initially
-`ALL` maps in order to `dark_plum`, `midnight`, `lagoon`, `forest`, `rose`,
-`graphite` from [the preset table](../src/themes.rs). Modes map to `dark`
+`ALL` maps in order to `graphite`, `dark_plum` (Lilac), `midnight`, `lagoon`,
+`forest`, `rose` from [the preset table](../src/themes.rs). Modes map to `dark`
 and `light`. Match exact strings only. Localize display names in the host.
 
 **Rust compatibility is separate.** The [current lookup](../src/themes.rs)
@@ -133,7 +134,8 @@ Changing the legacy array length or breaking exhaustive matches requires
 a new minor before 1.0 or a new major afterward.
 
 Use the existing two-color derivation internally for dark presets. They
-always succeed. DarkPlum in Dark preserves `default() == dark_studio()`.
+always succeed. Graphite in Dark equals `default()`, and Lilac in Dark equals
+`lilac()`.
 For preset requests the sketch keeps `UnsupportedMode` with a `mode()`
 getter. Hide Light and return `Err(UnsupportedMode(Mode::Light))` on explicit
 Light requests until all launch presets pass together. Test both modes of
@@ -179,17 +181,17 @@ Never normalize on load, close, system changes or unrelated saves.
 | Input | Display | Write policy |
 | --- | --- | --- |
 | Known preset, even with stray invalid legacy colors | Named palette, missing mode means Dark | A mode edit patches only mode. Leave absent fields absent otherwise. |
-| Unknown or missing preset ID | `dark_plum` in the resolved mode | Preserve the ID or absence even on mode edits. |
+| Unknown or missing preset ID | `graphite` in the resolved mode | Preserve the ID or absence even on mode edits. |
 | Unknown or unavailable preset mode | Dark with notice | Keep the raw mode until explicitly changed. |
-| Custom with unknown source ID | Start from `dark_plum` in the referenced variant and apply valid overrides | Keep the unknown string even when another role changes. |
-| Missing source or unavailable variant | Use Dark Studio for a missing source, otherwise the source's dark variant, with notice | Preserve the raw reference. Retry it when supported. |
+| Custom with unknown source ID | Start from `graphite` in the referenced variant and apply valid overrides | Keep the unknown string even when another role changes. |
+| Missing source or unavailable variant | Use Graphite for a missing source, otherwise the source's dark variant, with notice | Preserve the raw reference. Retry it when supported. |
 | Unknown role or malformed value | Ignore that entry, inherit its fill where applicable and identify the key. Other valid changes still apply. | Preserve the raw entry until explicitly replaced or removed. |
 | Empty overrides | Show the source unchanged, still custom | Keep the empty map and ignore mode edits. |
 | Valid old `custom` with `base` and `accent` | Use the exact legacy two-color renderer | Keep both strings untouched. On explicit custom edit preview the conversion below and save only on confirmation. |
-| Missing or damaged legacy color | Dark Studio with notice | Keep the damaged record for recovery. |
+| Missing or damaged legacy color | Graphite with notice | Keep the damaged record for recovery. |
 
 The legacy `base` is an RGB seed. It never identifies a preset. On the
-first explicit conversion, start from DarkPlum/Dark, compare the old
+first explicit conversion, start from Lilac/Dark, compare the old
 rendered palette's five editable fills to that source and keep only
 differences. Apply the edit, run the contrast checks and show any changes
 to inherited scales, derived ink or rejected fills before confirmation.
@@ -225,7 +227,7 @@ let theme = match saved {
         Some(pair) => SegalTheme::legacy_colors(pair),
         None => {
             notice("Incomplete or invalid colors");
-            SegalTheme::dark_studio()
+            SegalTheme::default()
         }
     },
 };
@@ -290,7 +292,7 @@ one release and after both consumers have moved.
 
 | Deprecate | Replacement |
 | --- | --- |
-| `ThemePreset`, `PRESETS`, `DEFAULT_PRESET` | Iterate `PresetId::ALL`, use parse/as_str and DarkPlum. |
+| `ThemePreset`, `PRESETS`, `DEFAULT_PRESET` | Iterate `PresetId::ALL`, use parse/as_str and Graphite. |
 | `CUSTOM_PRESET`, `ThemeColors::for_setting`, `SegalTheme::for_setting` | Decode legacy records in the host as above. New custom writes use source plus overrides. |
 | `SegalPalette::from_colors`, `SegalTheme::from_colors` | Use the compatibility renderer `SegalTheme::legacy_colors(pair)` for old seeds and read its palette. For new choices resolve a ThemeDelta as above. |
 | `SegalPalette::speaker_a` through `speaker_d` | Use category as above. |

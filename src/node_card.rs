@@ -907,7 +907,7 @@ mod tests {
 
     #[test]
     fn card_switch_uses_the_same_track_and_thumb_as_the_list() {
-        let mut theme = SegalTheme::dark_studio();
+        let mut theme = SegalTheme::lilac();
         // A custom palette catches hard-coded copies of the default colors.
         theme.palette.primary = Color::hex(0x623198);
         theme.palette.on_primary = Color::hex(0xfafafe);
