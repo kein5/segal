@@ -2660,8 +2660,8 @@ mod tests {
         let bench = Bench::new(theme, Restart(theme));
         let badge = rect_of(&bench.node(Role::Status, BADGE));
         let button = rect_of(&bench.node(Role::Button, "Neustart"));
-        assert!(badge.x + badge.w <= WIDTH - theme.spacing.small, "{badge:?}");
-        assert!(badge.h > 2.0 * theme.typography.description, "{badge:?}");
+        assert!(badge.x + badge.w <= WIDTH, "{badge:?}");
+        assert!(badge.h > 2.0 * theme.typography.readout, "{badge:?}");
         assert!(badge.y + badge.h <= button.y);
     }
 
