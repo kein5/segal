@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Floating tool strip styling in `tool_panel` and `command_with_value`.** `workspace::tool_panel` now renders as an elevated strip (`surface_elevated`) with tight square cells (`36 px` at 100% UI scaling, `32..=56 px`), adds `tool_panel_cell` and `tool_panel_divider`, and `IconTools::command_with_value` keeps a fixed square matching neighboring icon buttons while fitting its value text inside.
 - **Title bar default style.** `TitleBarConfig` adds an optional decorative `icon`, `window_frame` omits the divider hairline beneath the bar so it blends into a sidebar below, and window buttons paint as circular discs within their rectangular hit targets.
 - **Boxless status readout and restart offer.** `status_readout` and `restart_offer` now draw status text directly on the surrounding surface without a card or pill border, placing a warning triangle before `Warning` and `Failed` messages.
 - **Switch size and settings rows.** `scaled_switch` now draws at 80% of CPUI's track size at 100% UI scaling (growing to 100% at 125%) while keeping a full hit target, and `SwitchOptions` adds `skip_tab`. `setting_toggle_row` and `setting_toggle_row_with_lead` now return `RowInteraction` for full-row switch clicks; `setting_row_trailing`, `setting_row_trailing_with_lead`, `setting_group_with_hint`, `setting_content_max_width`, `trailing_row_label_width`, `loading_readout`, `text_link` and `text_link_if` are added. `status_readout` now preserves keyboard focus and typing in fields below it when shown or hidden.

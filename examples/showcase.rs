@@ -575,7 +575,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             if tools.command(ui, IconName::Minus, "Zoom out", smallest).clicked() {
                 zoom = (zoom - 25).max(25);
             }
-            separator(ui, theme);
+            tool_panel_divider(ui, theme, ToolAxis::Vertical);
             tools.command(ui, IconName::Expand, "Fit the graph", None);
         });
         ui.local_mut("zoom", || 100, |value| *value = zoom);

@@ -706,7 +706,7 @@ impl Screen {
                 if tools.command(ui, IconName::Minus, "Zoom out", smallest).clicked() {
                     self.flow().view = self.flow().view.zoomed(1. / GRAPH_ZOOM_STEP, middle);
                 }
-                separator(ui, theme);
+                tool_panel_divider(ui, theme, ToolAxis::Vertical);
                 if tools.command(ui, IconName::Expand, "Fit the graph", None).clicked() {
                     self.flow().view = GraphView::fit(bounds, size);
                 }
