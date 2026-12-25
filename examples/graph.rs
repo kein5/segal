@@ -31,6 +31,15 @@ enum Setting {
 }
 use Setting::{Choice, Number};
 
+impl Setting {
+    fn field(&self) -> CardField {
+        match self {
+            Number { .. } => CardField::Number,
+            Choice { .. } => CardField::Words,
+        }
+    }
+}
+
 type Ports = &'static [(&'static str, Data)];
 
 struct Kind {
@@ -148,9 +157,12 @@ impl Node {
             PortDirection::Out => self.kind().outputs,
         }
     }
+    fn fields(&self) -> Vec<CardField> {
+        self.settings.iter().map(Setting::field).collect()
+    }
     fn rect(&self) -> Rect {
         let ports = card_height(self.kind().inputs.len(), self.kind().outputs.len());
-        let body = if self.open { card_body_height(self.settings.len()) } else { 0. };
+        let body = if self.open { CardSettingsLayout::default().height(&self.fields()) } else { 0. };
         Rect::new(self.at.0, self.at.1, self.width, ports + body)
     }
     fn port(&self, dir: PortDirection, index: usize) -> (f32, f32) {
@@ -417,9 +429,13 @@ impl Screen {
             [Key::Space, Key::Enter, Key::Delete, Key::Backspace, Key::Left, Key::Right, Key::Up, Key::Down];
         let (on, settings) = (format!("Use {}", node.name), format!("{} settings", node.name));
         let mut next = node.clone();
-        let card = NodeCard::new(&spec, &on).keys(&KEYS).settings(&settings, kind.settings.len(), &mut next.open);
-        let shown = card.show(ui, &theme, icon, |ui| settings_rows(ui, &theme, kind, &mut next.settings));
+        let fields = next.fields();
+        let card = NodeCard::new(&spec, &on).keys(&KEYS).settings(&settings, &fields, &mut next.open);
+        let shown = card.show(ui, &theme, icon, |ui, theme, layout| {
+            card_settings_rows(ui, theme, layout, kind, &node.name, node.width, &mut next.settings)
+        });
         next.on = shown.switched.unwrap_or(node.on);
+        let open_details = shown.settings == Some(true);
         self.edit(at, next);
 
         let card = shown.card;
@@ -429,7 +445,7 @@ impl Screen {
         if let Some(cursor) = shown.zone.and_then(CardHitZone::cursor) {
             ui.set_cursor(cursor);
         }
-        if card.double_clicked() || ui.key_pressed_on(&card, Key::Enter) {
+        if open_details || card.double_clicked() || ui.key_pressed_on(&card, Key::Enter) {
             asks.push(Ask::Details(id));
         }
         if ui.key_pressed_on(&card, Key::Space) {
@@ -913,7 +929,40 @@ fn color(theme: &SegalTheme, data: Data) -> cpui::Color {
     }
 }
 
-/// The same rows in the card and in the detail panel.
+/// The rows inside an opened card, laid out with [`CardSettingsLayout`].
+fn card_settings_rows(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    layout: CardSettingsLayout,
+    kind: &Kind,
+    title: &str,
+    width: f32,
+    settings: &mut [Setting],
+) -> bool {
+    for (&(name, _), setting) in kind.settings.iter().zip(settings) {
+        card_setting_row(ui, theme, layout, width, name, setting.field(), |ui| match setting {
+            Number { value, range, step, decimals } => {
+                card_stepper(ui, |ui| {
+                    ui.number_input(value, range.0..=range.1)
+                        .step(*step)
+                        .decimals(*decimals)
+                        .steppers_around()
+                        .small()
+                        .w_fill()
+                        .aria_label(name)
+                        .response()
+                });
+            }
+            Choice { value, options } => {
+                let options: Vec<_> = options.iter().copied().enumerate().collect();
+                ui.select(value, &options).small().w_fill().aria_label(name);
+            }
+        });
+    }
+    card_settings_foot(ui, layout, width, "All settings", &format!("{title}: All settings"), true).clicked()
+}
+
+/// The rows in the detail panel.
 fn settings_rows(ui: &mut Ui<'_>, theme: &SegalTheme, kind: &Kind, settings: &mut [Setting]) {
     for (&(name, _), setting) in kind.settings.iter().zip(settings) {
         property_row(ui, theme, name, |ui| match setting {

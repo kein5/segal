@@ -1,8 +1,10 @@
 //! Rows of a property panel: a short name beside a compact field.
 //!
-//! A row fits where a settings page does not, such as a [`NodeCard`](crate::node_card::NodeCard)
-//! or a [`DetailPanel`](crate::DetailPanel). On a page with room for descriptions, use
-//! [`setting_row`](crate::setting_row).
+//! A row fits where a settings page does not, such as a [`DetailPanel`](crate::DetailPanel).
+//! Inside a [`NodeCard`](crate::node_card::NodeCard), use
+//! [`card_setting_row`](crate::node_card::card_setting_row) with
+//! [`CardSettingsLayout`](crate::node_card::CardSettingsLayout). On a page with room for
+//! descriptions, use [`setting_row`](crate::setting_row).
 
 use std::fmt::Display;
 use std::ops::RangeInclusive;

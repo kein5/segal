@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Unified `NodeCard` settings API on `CardSettingsLayout`.** `NodeCard::settings` now accepts `&[CardField]` and `NodeCard::show` passes `(&SegalTheme, CardSettingsLayout)` into a `CardSettingsLayout` container with `CardSettingsLayout::field_theme` applied (replacing the removed `card_body_height`, `CARD_ROW_HEIGHT`, `CARD_ROW_GAP` and `CARD_BODY_PAD`). `CardSettingsLayout` also implements `Default` for 100% graph-px measurement.
 - **Tool strips and tool islands.** Add the `tool_strip` module (`ToolStrip::lower_left` with automatic column-to-row fallback in short viewports, `tool_island`, `island_command`, `island_cell` and `island_height`).
 - **Node card redesign.** `node_card` (`NodeCard` and `paint_card_frame`) adopts the 40 px darker header band, 32 px foot with `ItemMark` and lower-right drawer handle (`card_drawer_handle`), vertical double-ring capsules for multi-input ports (`CardPortSpec::multi`), and drawer layout helpers (`CardSettingsLayout`, `CardField`, `CardFeedback`, `card_setting_row`, `card_stepper`, `card_value_row`, `card_settings_foot`, `card_status_way`, `paint_ghost_card`).
 - **Floating tool strip styling in `tool_panel` and `command_with_value`.** `workspace::tool_panel` now renders as an elevated strip (`surface_elevated`) with tight square cells (`36 px` at 100% UI scaling, `32..=56 px`), adds `tool_panel_cell` and `tool_panel_divider`, and `IconTools::command_with_value` keeps a fixed square matching neighboring icon buttons while fitting its value text inside.
