@@ -1,6 +1,6 @@
 [package]
 name = "segal-cpui"
-version = "0.1.0"
+version = "0.3.0"
 description = "A design system for CPUI with dark themes, responsive settings layouts and widgets"
 edition = "2024"
 license = "MIT"

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+Segal 0.3.0 targets CPUI 0.4.2 and supports dark mode only. Graphite is now the default theme.
 
 - **Unified `NodeCard` settings API on `CardSettingsLayout`.** `NodeCard::settings` now accepts `&[CardField]` and `NodeCard::show` passes `(&SegalTheme, CardSettingsLayout)` into a `CardSettingsLayout` container with `CardSettingsLayout::field_theme` applied (replacing the removed `card_body_height`, `CARD_ROW_HEIGHT`, `CARD_ROW_GAP` and `CARD_BODY_PAD`). `CardSettingsLayout` also implements `Default` for 100% graph-px measurement.
 - **Tool strips and tool islands.** Add the `tool_strip` module (`ToolStrip::lower_left` with automatic column-to-row fallback in short viewports, `tool_island`, `island_command`, `island_cell` and `island_height`).
@@ -17,7 +19,7 @@
 - Show a preset's name with `ThemePreset::name`.
 - Build a node graph screen from Segal's parts. The [guide](https://github.com/kein5/segal/blob/main/docs/node-graph/README.md) and the `graph` example show one.
 - Pan and zoom over cards and wires with `GraphCanvas`. `GraphView` converts between graph and window coordinates.
-- Show a node with a working switch and settings that fold with `NodeCard`. `paint_card_frame` draws the same pixels as before.
+- Show a node with a working switch and settings that fold with `NodeCard`.
 - Name compact fields with `property_row` and step numbers with `NumberField`.
 - Float tools over a canvas with `tool_panel`, and frame it with `bottom_bar` and `DetailPanel`.
 - Search grouped actions with `CommandList`, which explains why an action is not available.
