@@ -22,8 +22,9 @@
 //! names, state rings and progress on one line, and [`waterfall`] shows when each task ran.
 //! [`item_list`] shows rows with a switch and a [`point_menu`] above a pinned status card.
 //! [`node_card`] shows and measures a graph node, and [`graph_canvas`] pans and zooms over cards
-//! and wires. [`workspace`] puts tools, a status bar and a details panel around it, [`property`]
-//! fills cards and panels with compact fields, and [`command_list`] searches grouped actions.
+//! and wires. [`workspace`] and [`tool_strip`] put floating tools, islands, a status bar and a
+//! details panel around it, [`property`] fills cards and panels with compact fields, and
+//! [`command_list`] searches grouped actions.
 //! [`theme_preview`] draws a palette as a miniature interface. [`title_bar`] draws window frames
 //! and controls for undecorated windows.
 //! [`motion`] samples animation curves as the application advances each frame.
@@ -51,6 +52,7 @@ pub mod theme_preview;
 pub mod themes;
 pub mod title_bar;
 pub mod tokens;
+pub mod tool_strip;
 pub mod waterfall;
 pub mod widgets;
 pub mod working_field;
@@ -94,6 +96,7 @@ pub use tokens::{
     SegalMotion, SegalPalette, SegalRadii, SegalScale, SegalSpacing, SegalTheme, SegalTypography, Step, UI_SCALING_MAX,
     UI_SCALING_MIN, contrast_ratio, tint_over,
 };
+pub use tool_strip::{ToolStrip, island_cell, island_command, island_height, tool_island};
 pub use waterfall::{SpanKind, Waterfall, WaterfallLane, WaterfallSpan, shared_axis, waterfall_strip};
 pub use widgets::{
     AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,
