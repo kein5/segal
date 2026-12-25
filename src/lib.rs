@@ -16,10 +16,11 @@
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
-//! [`widgets`] for themed controls and [`conversation`] for message views.
-//! [`compact_controls`], [`compact_text`] and [`mod@step_meter`] fit tools, long names and progress
-//! on one line, and [`waterfall`] shows when each task ran. [`item_list`] shows rows with a switch
-//! and a menu above a pinned status card.
+//! [`widgets`] for themed controls, [`named_choice`] for searchable options with hidden aliases,
+//! [`working_field`] for in-field loading states and [`conversation`] for message views.
+//! [`compact_controls`], [`compact_text`], [`state_mark`] and [`mod@step_meter`] fit tools, long
+//! names, state rings and progress on one line, and [`waterfall`] shows when each task ran.
+//! [`item_list`] shows rows with a switch and a [`point_menu`] above a pinned status card.
 //! [`node_card`] shows and measures a graph node, and [`graph_canvas`] pans and zooms over cards
 //! and wires. [`workspace`] puts tools, a status bar and a details panel around it, [`property`]
 //! fills cards and panels with compact fields, and [`command_list`] searches grouped actions.
@@ -37,11 +38,14 @@ pub mod fonts;
 pub mod graph_canvas;
 pub mod item_list;
 pub mod motion;
+pub mod named_choice;
 pub mod node_card;
+pub mod point_menu;
 pub mod property;
 #[cfg(test)]
 mod rules;
 pub mod setting_surface;
+pub mod state_mark;
 pub mod step_meter;
 pub mod theme_preview;
 pub mod themes;
@@ -49,15 +53,19 @@ pub mod title_bar;
 pub mod tokens;
 pub mod waterfall;
 pub mod widgets;
+pub mod working_field;
 pub mod workspace;
 
 pub use command_list::{CommandItem, CommandLabels, CommandList};
 pub use compact_controls::{IconTools, notification_button, percent_slider};
 pub use compact_text::{centered_line_top, identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
-    NARROW_BREAKPOINT, ReadoutTone, RowDescription, lead_description, restart_offer, section_header, setting_group,
-    setting_row, setting_row_label_width, setting_row_with_focus, setting_row_with_lead, setting_toggle_row,
-    setting_toggle_row_with_lead, status_alert, status_badge, status_readout,
+    NARROW_BREAKPOINT, ReadoutTone, RowDescription, RowInteraction, SETTING_CONTENT_MAX_WIDTH_BASE, TrailingControl,
+    lead_description, loading_readout, restart_offer, section_header, setting_content_max_width, setting_group,
+    setting_group_with_hint, setting_row, setting_row_label_width, setting_row_trailing,
+    setting_row_trailing_with_lead, setting_row_with_focus, setting_row_with_lead, setting_toggle_row,
+    setting_toggle_row_with_lead, status_alert, status_badge, status_readout, text_link, text_link_if,
+    trailing_row_label_width,
 };
 pub use conversation::{
     action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,
@@ -68,10 +76,14 @@ pub use fonts::{
 };
 pub use graph_canvas::{GraphCanvas, GraphCanvasResponse, GraphView, Wire, WireShape, WireState};
 pub use item_list::{
-    ItemCommand, ItemEvent, ItemLabels, ItemList, ItemRow, StatusCard, StatusLine, item_sidebar_width,
+    ItemCommand, ItemEvent, ItemFace, ItemLabels, ItemLine, ItemList, ItemRow, StatusCard, StatusLine, item_name_room,
+    item_sidebar_width,
 };
 pub use motion::{MotionCurve, MotionPreset, MotionSpec, MotionValues, Playback};
+pub use named_choice::{NamedOption, named_choice};
+pub use point_menu::{PointMenu, PointMenuItem, PointMenuResult};
 pub use property::{NumberField, property_row};
+pub use state_mark::{ItemMark, mark_turn, paint_item_mark, paint_mark_in};
 pub use step_meter::step_meter;
 pub use themes::{CUSTOM_PRESET, DEFAULT_PRESET, PRESETS, ThemeColors, ThemePreset};
 pub use title_bar::{
@@ -87,11 +99,12 @@ pub use widgets::{
     AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,
     SidebarEntry, SkeletonShape, SpinnerSize, SwitchOptions, ToastPlacement, ToastTone, avatar, checkbox, combobox,
     confirm_dialog, danger_button, danger_theme, dialog, fading_tab_panel, focus_when_shown, fold, group,
-    history_skeleton, idle_danger_theme, input, kbd, place_toasts, progress, radio_group, scaled_switch, separator,
-    settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule,
-    sidebar_group_with_action, sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel, table, tabs,
-    textarea, toast, tooltip,
+    history_skeleton, idle_danger_theme, input, kbd, on_raised, place_toasts, progress, radio_group, scaled_switch,
+    separator, settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group,
+    sidebar_group_rule, sidebar_group_with_action, sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel,
+    table, tabs, textarea, toast, tooltip,
 };
+pub use working_field::{FieldWork, working_field};
 pub use workspace::{
     DETAIL_PANEL_WIDTH_BASE, DetailPanel, DetailPanelResponse, ToolAxis, bottom_bar, detail_panel_width, tool_panel,
 };

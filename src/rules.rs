@@ -6,6 +6,8 @@ use cpui::{Color, Theme};
 
 use crate::color::{Oklch, Rgb, hue_apart, to_oklch};
 use crate::components::ReadoutTone;
+use crate::item_list::selected_ground;
+use crate::state_mark::ItemMark;
 use crate::themes::{PRESETS, ThemeColors, sample_themes};
 use crate::tokens::{
     FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, SegalTheme, Step, contrast_ratio, tint_over,
@@ -553,6 +555,13 @@ fn every_theme_is_dark_and_its_layers_rise_toward_the_light() {
                 format!("{}: {} under {}", case.name, pair[1].0, pair[0].0)
             });
         }
+        // A tooltip has no edge of its own: it is lighter than every pane and the gaps between them.
+        found.expect(luminance(t.tooltip) > luminance(p.surface), || {
+            format!("{}: the tooltip is lost on a pane", case.name)
+        });
+        found.expect(luminance(p.secondary_hover) > luminance(t.tooltip), || {
+            format!("{}: the tooltip is lost on a raised panel", case.name)
+        });
         found.expect(luminance(p.dialog) >= luminance(p.surface), || {
             format!("{}: the dialog under the surface", case.name)
         });
@@ -600,6 +609,7 @@ fn text_reaches_4_5_on_every_ground_it_stands_on() {
             found.reaches(name, &format!("the raised fill's text at {what}"), (t.secondary_foreground, fill), 4.5);
         }
         found.reaches(name, "a tooltip", (t.tooltip_foreground, t.tooltip), 4.5);
+        found.reaches(name, "a tooltip on a raised panel", (t.tooltip_foreground, p.secondary_hover), 4.5);
         for (what, fill) in [("rest", t.accent), ("hover", t.accent_hover), ("pressed", t.accent_active)] {
             found.reaches(name, &format!("text on the primary fill at {what}"), (t.accent_foreground, fill), 4.5);
         }
@@ -665,6 +675,29 @@ fn edges_marks_and_the_focus_reach_3_on_what_is_beside_them() {
             3.0,
         );
         found.reaches(name, "a check on the primary fill", (t.accent_foreground, t.accent), 3.0);
+        // What the selected row of a list in the sidebar holds.
+        let row = tint_over(selected_ground(&p), p.rail);
+        for (what, color, least) in [
+            ("the name", p.text, 4.5),
+            ("the groove of an off switch", t.border_strong, 3.0),
+            ("the groove of an on switch", t.accent, 3.0),
+            ("the ring", p.focus, 3.0),
+        ] {
+            found.reaches(name, &format!("{what} on the selected row"), (color, row), least);
+        }
+        // The mark of a row that is off is pale, and the extreme colors of a custom theme leave it a little short.
+        let pale = case.preset.then_some(ItemMark::Off);
+        for mark in [ItemMark::Stopped, ItemMark::Attention, ItemMark::Starting, ItemMark::Running, ItemMark::Failed]
+            .into_iter()
+            .chain(pale)
+        {
+            found.reaches(
+                name,
+                &format!("the mark {mark:?} on the selected row"),
+                (tint_over(mark.color(&case.theme), row), row),
+                3.0,
+            );
+        }
         for tone in [ReadoutTone::Info, ReadoutTone::Active, ReadoutTone::Warning, ReadoutTone::Failed] {
             found.reaches(
                 name,

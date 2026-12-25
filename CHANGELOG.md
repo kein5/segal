@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Switch size and settings rows.** `scaled_switch` now draws at 80% of CPUI's track size at 100% UI scaling (growing to 100% at 125%) while keeping a full hit target, and `SwitchOptions` adds `skip_tab`. `setting_toggle_row` and `setting_toggle_row_with_lead` now return `RowInteraction` for full-row switch clicks; `setting_row_trailing`, `setting_row_trailing_with_lead`, `setting_group_with_hint`, `setting_content_max_width`, `trailing_row_label_width`, `loading_readout`, `text_link` and `text_link_if` are added. `status_readout` now preserves keyboard focus and typing in fields below it when shown or hidden.
+- **Tooltips and dialogs.** `SegalTheme::to_cpui_theme` lifts tooltips to `surface_elevated`, and `on_raised` (used by `dialog`) lifts them one step further to `secondary_hover`.
+- **New modules.** Add `state_mark` (`ItemMark`, `mark_turn`, `paint_item_mark`, `paint_mark_in`), `point_menu` (`PointMenu`), `named_choice` (`named_choice`, `NamedOption`) and `working_field` (`working_field`, `FieldWork`).
+- **Item list and compact controls.** `ItemList` adds `show_with_faces` (`ItemFace`, `ItemLine`), `align_marks`, `folded`, `lock_switches`, `has_keyboard`, `item_name_room`, animated selection and reorder slides, and keyboard-only focus rings. `IconTools` adds `told_command`, `repeat_command` and `drawn_toggle`. `step_meter` caps its height at 40 px, and indeterminate `progress` pauses when unfocused and redraws at 25 Hz.
 - **Graphite is the default theme.** `SegalTheme::default()`, `ThemeColors::DEFAULT` and `DEFAULT_PRESET` now name it, and it comes first in `PRESETS`. An unknown preset or an invalid custom color in a saved setting shows it too.
 - Dark Studio is now called Lilac. Its colors and its saved ID, `dark_plum`, stay the same, so a saved setting keeps its look. Use `SegalTheme::lilac()` to keep it as your application's theme. `dark_studio()`, `DARK_STUDIO_BRAND` and `DARK_STUDIO_NEUTRAL` still work and are deprecated.
 - Show a preset's name with `ThemePreset::name`.

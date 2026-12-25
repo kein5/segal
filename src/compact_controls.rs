@@ -1,6 +1,37 @@
 //! Controls for a single line of tools or status information.
 use crate::SegalTheme;
-use cpui::{IconName, Response, Ui};
+use cpui::{Color, IconName, Painter, Rect, Response, Side, Theme, Ui};
+use std::time::Duration;
+
+/// How often a held command acts again.
+const REPEAT_EVERY: Duration = Duration::from_millis(100);
+
+/// A press on a repeating command.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Hold {
+    None,
+    /// Acts again at this elapsed time.
+    Until(Duration),
+    /// The pointer left the command. It takes a new press to go on.
+    Left,
+}
+
+impl Hold {
+    /// Whether the command acts this frame, and what is left of the press.
+    fn step(self, pressed: bool, over: bool, clicked: bool, now: Duration) -> (bool, Self) {
+        match self {
+            // The click that ends a press the command acted on is that press.
+            _ if !pressed => (clicked && self == Self::None, Self::None),
+            Self::None => (true, Self::Until(now + REPEAT_EVERY)),
+            Self::Left => (false, Self::Left),
+            Self::Until(_) if !over => (false, Self::Left),
+            Self::Until(at) if now < at => (false, self),
+            // On the beat, or from now on after a slow frame: no burst to catch up.
+            Self::Until(at) if now < at + REPEAT_EVERY => (true, Self::Until(at + REPEAT_EVERY)),
+            Self::Until(_) => (true, Self::Until(now + REPEAT_EVERY)),
+        }
+    }
+}
 
 /// Collect adjacent commands before opening a single tooltip. A mouse resting
 /// on a command takes precedence over the previous keyboard focus.
@@ -26,22 +57,59 @@ impl IconTools {
 
     /// Give a reason to disable a command while keeping it reachable by Tab.
     pub fn command(&mut self, ui: &mut Ui<'_>, icon: IconName, label: &str, unavailable: Option<&str>) -> Response {
+        self.told_command(ui, icon, label, unavailable.unwrap_or_default(), unavailable.is_none())
+    }
+
+    /// The same for a command whose `words` say more under its name: what a press does, or why it
+    /// does nothing while it is not `available`.
+    pub fn told_command(
+        &mut self,
+        ui: &mut Ui<'_>,
+        icon: IconName,
+        label: &str,
+        words: &str,
+        available: bool,
+    ) -> Response {
         // Set the square size explicitly. CPUI's icon_only attaches an independent
         // tooltip to each button, which overlaps the focused neighbour's hint.
         let mut style = ui.theme();
         style.spacing = 0.;
+        let words = (!words.is_empty()).then_some(words);
         // Disabled widgets cannot receive hover events. Their parent can.
         let (response, anchor) = ui.row().children_with_response(|ui| {
             ui.with_theme(style, |ui| {
                 let button = ui.button("").w(style.control_height_sm).icon(icon).small().ghost().aria_label(label);
-                if let Some(reason) = unavailable {
-                    button.disabled(true).focusable_when_disabled(true).aria_description(reason).response()
-                } else {
-                    button.response()
-                }
+                let button = if let Some(words) = words { button.aria_description(words) } else { button };
+                // The keyboard keeps its place when a press leaves the command with nothing to do.
+                button.disabled(!available).focusable_when_disabled(true).response()
             })
         });
-        self.record(anchor, response, label, unavailable)
+        self.record(anchor, response, label, words)
+    }
+
+    /// A command for small steps, such as a zoom. It acts as the press starts and again every
+    /// 100 ms until the press ends or leaves it. The keyboard and a touch act once.
+    /// Returns whether to take a step this frame.
+    pub fn repeat_command(&mut self, ui: &mut Ui<'_>, icon: IconName, label: &str, unavailable: Option<&str>) -> bool {
+        let response = self.command(ui, icon, label, unavailable);
+        if ui.input().touch {
+            // A finger acts as it lifts.
+            return response.clicked();
+        }
+        let now = ui.elapsed();
+        let (acts, hold) = ui.local_mut(
+            ("repeat", label),
+            || Hold::None,
+            |hold| {
+                let (acts, next) = hold.step(response.pressed(), response.hovered(), response.clicked(), now);
+                *hold = next;
+                (acts, next)
+            },
+        );
+        if let Hold::Until(at) = hold {
+            ui.request_repaint_after(at.saturating_sub(now));
+        }
+        acts
     }
 
     /// Keep a persistent choice visible when keyboard focus moves away.
@@ -53,15 +121,38 @@ impl IconTools {
         label: &str,
         on: &mut bool,
     ) -> Response {
-        let mut colors = ui.theme();
-        colors.secondary = theme.palette.selected;
-        colors.muted = theme.palette.secondary_hover;
-        colors.muted_foreground = theme.palette.text;
-        colors.spacing = 0.;
+        let colors = toggle_colors(ui, theme);
         // Stretch to the same square as a command. Keep one shared tooltip:
         // icon_only would show a second hint while another command is hovered.
         let (response, anchor) = ui.column().w(colors.control_height_sm).children_with_response(|ui| {
             ui.with_theme(colors, |ui| ui.toggle(on, "").self_stretch().icon(icon).small().aria_label(label).response())
+        });
+        self.record(anchor, response, label, None)
+    }
+
+    /// [`Self::toggle`] with an icon that is not in CPUI's set. `icon` paints it in the square and
+    /// the color it is given, which are those of the icon of any other toggle.
+    pub fn drawn_toggle(
+        &mut self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        icon: impl FnOnce(&mut Painter<'_>, Rect, Color),
+        label: &str,
+        on: &mut bool,
+    ) -> Response {
+        let colors = toggle_colors(ui, theme);
+        let (side, size) = (colors.control_height_sm, colors.font_size_sm + 2.);
+        let at = (side - size) / 2.;
+        let (response, anchor) = ui.stack().w(side).h(side).children_with_response(|ui| {
+            let response = ui.with_theme(colors, |ui| {
+                ui.column()
+                    .w_fill()
+                    .children(|ui| ui.toggle(on, "").self_stretch().small().aria_label(label).response())
+            });
+            ui.canvas(side, side)
+                .pointer_events_none()
+                .paint(|p| icon(p, Rect::new(at, at, size, size), theme.palette.text));
+            response
         });
         self.record(anchor, response, label, None)
     }
@@ -87,18 +178,27 @@ impl IconTools {
 
     /// Call once after rendering all commands in this group.
     pub fn finish(self, ui: &mut Ui<'_>) {
-        if let Some((response, text)) = self.hovered.or(self.focused) {
-            ui.tooltip(&response, text);
-        }
+        self.finish_beside(ui, Side::Bottom);
     }
 
     /// [`IconTools::finish`] with the hint on `side` of its command. In a column of commands a
     /// hint above or below covers the next one. A hint without room on `side` opens on the
     /// opposite one.
-    pub fn finish_beside(self, ui: &mut Ui<'_>, side: cpui::Side) {
+    pub fn finish_beside(self, ui: &mut Ui<'_>, side: Side) {
         if let Some((response, text)) = self.hovered.or(self.focused) {
             ui.tooltip_with(&response, text).side(side);
         }
+    }
+}
+
+/// The colors of a toggle among commands: its icon has one color, and its ground says what it is.
+fn toggle_colors(ui: &Ui<'_>, theme: &SegalTheme) -> Theme {
+    Theme {
+        secondary: theme.palette.selected,
+        muted: theme.palette.secondary_hover,
+        muted_foreground: theme.palette.text,
+        spacing: 0.,
+        ..ui.theme()
     }
 }
 
@@ -170,6 +270,88 @@ mod tests {
     use super::*;
     use cpui::{App, Context, Key, Offscreen, accesskit::Role};
     struct Demo(SegalTheme, i32, bool, bool);
+
+    /// Counts the steps of a repeating command that ends at `limit`.
+    struct Steps {
+        taken: u32,
+        limit: u32,
+    }
+    impl App for Steps {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.row().p(20.).children(|ui| {
+                let mut tools = IconTools::default();
+                let end = (self.taken >= self.limit).then_some("At the most");
+                self.taken += u32::from(tools.repeat_command(ui, IconName::Plus, "More", end));
+                tools.finish(ui);
+            });
+        }
+    }
+
+    #[test]
+    fn a_held_command_repeats_until_the_press_ends_or_leaves_it() {
+        let theme = SegalTheme::lilac().with_reduced_motion(true);
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut target = Offscreen::new(200., 120., 1.).unwrap();
+        let mut app = Steps { taken: 0, limit: 100 };
+        let start = std::time::Instant::now();
+        // The milliseconds, where the pointer is, whether its button is down, and the steps so far.
+        let mut frame = |ctx: &mut Context, app: &mut Steps, ms: u64, over: bool, down: bool, steps: u32| {
+            ctx.input.time = Some(start + Duration::from_millis(ms));
+            ctx.input.pointer = Some(if over { (32., 32.) } else { (150., 90.) });
+            ctx.input.pressed = down && !ctx.input.down;
+            ctx.input.released = !down && ctx.input.down;
+            ctx.input.down = down;
+            let wake = ctx.frame(&mut target, app).wake;
+            assert_eq!(app.taken, steps, "at {ms} ms");
+            wake.map(|at| at.saturating_duration_since(start).as_millis())
+        };
+        frame(&mut ctx, &mut app, 0, true, false, 0);
+        // The press itself steps. The click that ends it does not step again.
+        assert_eq!(frame(&mut ctx, &mut app, 1000, true, true, 1), Some(1100));
+        frame(&mut ctx, &mut app, 1099, true, true, 1);
+        frame(&mut ctx, &mut app, 1100, true, true, 2);
+        frame(&mut ctx, &mut app, 1230, true, true, 3);
+        // The beat stays even. After a stall it starts again, without a burst.
+        assert_eq!(frame(&mut ctx, &mut app, 1300, true, true, 4), Some(1400));
+        assert_eq!(frame(&mut ctx, &mut app, 1900, true, true, 5), Some(2000));
+        frame(&mut ctx, &mut app, 1990, true, false, 5);
+        frame(&mut ctx, &mut app, 3000, true, false, 5);
+        // Two quick presses are two steps.
+        for (ms, steps) in [(3010, 6), (3030, 7)] {
+            frame(&mut ctx, &mut app, ms, true, true, steps);
+            frame(&mut ctx, &mut app, ms + 10, true, false, steps);
+        }
+        // A press that leaves the command is over, also when it comes back.
+        frame(&mut ctx, &mut app, 4000, true, true, 8);
+        frame(&mut ctx, &mut app, 4050, false, true, 8);
+        assert_eq!(frame(&mut ctx, &mut app, 4500, false, true, 8), None);
+        frame(&mut ctx, &mut app, 4600, true, true, 8);
+        frame(&mut ctx, &mut app, 4900, true, true, 8);
+        frame(&mut ctx, &mut app, 4910, true, false, 8);
+        // It stops at the end of its range, where it gives the reason.
+        app.limit = 10;
+        for (ms, steps) in [(6000, 9), (6100, 10), (6200, 10), (6300, 10)] {
+            frame(&mut ctx, &mut app, ms, true, true, steps);
+        }
+        frame(&mut ctx, &mut app, 6400, true, false, 10);
+
+        // The keyboard and a finger step once a press. A finger steps as it lifts.
+        app.limit = 100;
+        for _ in 0..2 {
+            ctx.input.keys.push(Key::Tab);
+            frame(&mut ctx, &mut app, 7000, false, false, 10);
+        }
+        ctx.input.keys.push(Key::Enter);
+        frame(&mut ctx, &mut app, 7100, false, false, 11);
+        frame(&mut ctx, &mut app, 7500, false, false, 11);
+        ctx.input.touch = true;
+        frame(&mut ctx, &mut app, 8000, true, true, 11);
+        frame(&mut ctx, &mut app, 8300, true, true, 11);
+        frame(&mut ctx, &mut app, 8310, true, false, 12);
+        frame(&mut ctx, &mut app, 8700, true, false, 12);
+    }
+
     struct Tools(SegalTheme, bool, usize);
     impl App for Tools {
         fn ui(&mut self, ui: &mut Ui<'_>) {

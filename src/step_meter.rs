@@ -12,8 +12,12 @@ pub fn step_meter(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, completed: u
     let colors = theme.palette;
     let font = Font::ui(13. * scale);
     let fonts = ui.font_system().clone();
-    let meter =
-        ui.canvas(Sizing::FILL, 24. * scale).aria_role(Role::ProgressIndicator).aria_label(label).aria_value(&count);
+    // Never higher than the buttons it stands beside, which stop at 40 px.
+    let meter = ui
+        .canvas(Sizing::FILL, (24. * scale).min(40.))
+        .aria_role(Role::ProgressIndicator)
+        .aria_label(label)
+        .aria_value(&count);
     let meter = if total == 0 { meter } else { meter.aria_range(completed as f64, 0., total as f64) };
     meter.paint(|p| {
         let (width, height) = p.size();
@@ -59,6 +63,7 @@ mod tests {
                 assert_eq!(node.label(), Some("Preparation"));
                 assert_eq!(node.value(), Some(format!("{}/{}", done.min(total), total).as_str()));
                 assert_eq!(node.numeric_value(), (total > 0).then_some(done.min(total) as f64));
+                assert!(node.bounds().unwrap().height() <= 40.0, "{scale}%");
             }
         }
     }
