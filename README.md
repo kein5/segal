@@ -144,7 +144,7 @@ SEGAL uses CPUI's built-in buttons, input fields and switches. `SegalTheme::to_c
 | [Node card](https://github.com/kein5/segal/blob/main/src/node_card.rs) | A graph node with its header, status, ports and the strip that resizes it, painted alone or with a working switch and settings that fold. The application owns the graph and the drag. |
 | [Graph canvas](https://github.com/kein5/segal/blob/main/src/graph_canvas.rs) | The ground under node cards: grid, wires, pan and zoom. See the [guide](https://github.com/kein5/segal/blob/main/docs/node-graph/README.md). |
 | [Property rows](https://github.com/kein5/segal/blob/main/src/property.rs) | A short name beside a compact field, and a number field with a button on either side. |
-| [Workspace](https://github.com/kein5/segal/blob/main/src/workspace.rs) | What surrounds a canvas: floating tool panels, the bar along the bottom and the details panel. |
+| [Workspace](https://github.com/kein5/segal/blob/main/src/workspace.rs) and [tool strips](https://github.com/kein5/segal/blob/main/src/tool_strip.rs) | What surrounds a canvas: floating tool panels, corner tool strips with column-to-row fallback, tool islands, the bar along the bottom and the details panel. |
 | [Theme preview](https://github.com/kein5/segal/blob/main/src/theme_preview.rs) | A card that draws a miniature interface from any palette, for choosing a theme. |
 | [Window frame](https://github.com/kein5/segal/blob/main/src/title_bar.rs) | The title bar, borders and controls to minimize, maximize or close the window. |
 | [Motion](https://github.com/kein5/segal/blob/main/src/motion.rs) | Eight [motion presets](#motion-presets) and the curves they sample. |
