@@ -907,8 +907,7 @@ fn row_label(
     }
 }
 
-/// What a setting shows under its control while its change waits for the app to start again
-/// (`DESIGN.md`: the setting changed carries the warning badge with a plain button under it).
+/// What a setting shows under its control while its change waits for the app to start again.
 ///
 /// `badge` says that a restart is needed and `button` offers it. Nothing restarts by itself:
 /// the caller acts on the returned button's response. Place it in the row's control, under
@@ -921,12 +920,12 @@ pub fn restart_offer(
     button: &str,
     description: Option<&str>,
 ) -> Response {
-    // Measure against the parent before the content-sized column can grow with its label.
-    let width = badge_label_width(ui, theme, badge);
-    ui.column().items_start().gap(theme.spacing.xsmall).children(|ui| {
-        draw_badge(ui, theme, ReadoutTone::Warning, badge, width);
-        ui.button(button).small().row_description(description).response()
-    })
+    let mut response = None;
+    ui.column().w_fill().items_start().gap(theme.spacing.xsmall).children(|ui| {
+        status_readout(ui, theme, ReadoutTone::Warning, badge);
+        response = Some(ui.button(button).small().row_description(description).response());
+    });
+    response.expect("the column's children run once")
 }
 
 fn status_icon(tone: ReadoutTone) -> IconName {
@@ -1030,10 +1029,9 @@ pub fn loading_readout(ui: &mut Ui<'_>, theme: &SegalTheme, text: &str, reserve_
 /// How high a line of a readout is for its text.
 const READOUT_LINE: f32 = 1.35;
 
-/// Status card modeled after `DESIGN.md`'s `env-readout`.
-///
-/// The left strip spans 3 logical pixels. The border covers 1 of them, leaving
-/// 2 logical pixels of accent color along the straight edge.
+/// A state in a line of its own under what it is about: words on the ground they stand on, without
+/// a box. A warning and a failure have a triangle before them, so that the color is not alone in
+/// telling them from a remark.
 ///
 /// One that comes or goes leaves the keyboard and the typing in the control under it. CPUI knows a
 /// container by its place among the containers beside it, and counts widgets apart from them.
@@ -1050,36 +1048,30 @@ struct Readout<'a> {
 impl Widget for Readout<'_> {
     fn show(self, ui: &mut Ui<'_>) -> Response {
         let Self { theme, tone, text } = self;
-        let colors = tone.colors(&theme.palette);
-        const RULE: f32 = 3.0;
-        const PADDING: f32 = 12.0;
+        let p = theme.palette;
+        let (color, alert) = match tone {
+            ReadoutTone::Info => (p.secondary_text, false),
+            ReadoutTone::Active => (p.state_active, false),
+            ReadoutTone::Warning => (p.state_warning, true),
+            ReadoutTone::Failed => (p.state_failed, true),
+        };
+        let size = theme.typography.readout;
+        let gap = theme.spacing.xsmall + 2.0;
         // An unbroken identifier can otherwise widen the row beyond its container.
-        let font = Font::ui(theme.typography.readout).weight(FontWeight::MEDIUM);
-        let width = label_wrap_width(ui, None, RULE + 2.0 * PADDING, font, text);
+        let reserved = if alert { size + 1.0 + gap } else { 0.0 };
+        let width = label_wrap_width(ui, None, reserved, Font::ui(size), text);
         let mut words = None;
-        ui.row()
-            .w_fill()
-            .bg(colors.background)
-            .border(1.0, theme.palette.border)
-            .rounded(theme.radii.control)
-            .overflow_hidden()
-            .items_stretch()
-            .children(|ui| {
-                ui.column().w(RULE).bg(colors.rule);
-                ui.row().w_fill().px(PADDING).py(8.0).items_center().children(|ui| {
-                    let label = ui.text(text);
-                    let label = if let Some(width) = width { label.w(width) } else { label };
-                    words = Some(
-                        label
-                            .aria_role(Role::Status)
-                            .aria_label(text)
-                            .text_size(theme.typography.readout)
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(colors.text)
-                            .response(),
-                    );
+        ui.row().w_fill().py(2.0).gap(gap).items_start().children(|ui| {
+            if alert {
+                // As high as a line, so that it stands beside the first one of words that wrap.
+                ui.row().h((size * READOUT_LINE).round()).items_center().children(|ui| {
+                    ui.icon(IconName::Warning).size(size + 1.0).text_color(color);
                 });
-            });
+            }
+            let label = ui.text(text);
+            let label = if let Some(width) = width { label.w(width) } else { label.w_fill() };
+            words = Some(label.aria_role(Role::Status).aria_label(text).text_size(size).text_color(color).response());
+        });
         words.expect("the row's children run once")
     }
 }
@@ -1166,36 +1158,50 @@ mod tests {
     }
 
     #[test]
-    fn status_accent_stays_inside_both_rounded_corners() {
-        struct Card(SegalTheme);
-        impl App for Card {
+    fn status_readout_draws_boxless_with_a_triangle_for_warnings_and_failures() {
+        struct Line(SegalTheme, ReadoutTone);
+        impl App for Line {
             fn ui(&mut self, ui: &mut Ui<'_>) {
-                status_readout(ui, &self.0, ReadoutTone::Warning, "Waiting");
+                status_readout(ui, &self.0, self.1, "Waiting");
             }
         }
         const WARNING: u32 = 0x12ab34;
         let mut theme = SegalTheme::default();
         theme.palette.state_warning = Color::hex(WARNING);
-        let mut ctx = Context::new(theme.to_cpui_theme());
-        let mut target = Offscreen::new(300., 144., 2.).unwrap();
-        let mut card = Card(theme);
-        for _ in 0..3 {
-            ctx.frame(&mut target, &mut card);
-        }
-        let shot = target.snapshot();
-        let rows = shot.pixels.chunks_exact(shot.width as usize);
-        let canvas = shot.pixels.last().copied().unwrap();
-        let card: Vec<_> = rows.filter(|row| row[row.len() / 2] != canvas).collect();
-        assert_eq!(card.first().unwrap()[2], canvas);
-        assert_eq!(card.last().unwrap()[2], canvas);
-        let middle = card[card.len() / 2];
-        assert_ne!(middle[1] & 0xffffff, WARNING);
-        assert!(middle[2..6].iter().all(|pixel| pixel & 0xffffff == WARNING));
-        assert_ne!(middle[6] & 0xffffff, WARNING);
+
+        let render = |tone| {
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut target = Offscreen::new(300., 60., 1.).unwrap();
+            let mut app = Line(theme, tone);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            let bounds = tree
+                .nodes
+                .iter()
+                .find(|(_, n)| n.role() == Role::Status)
+                .and_then(|(_, n)| n.bounds())
+                .expect("status bounds");
+            let shot = target.snapshot();
+            (shot.pixels.to_vec(), shot.width, bounds)
+        };
+
+        let (warn_pixels, width, warn_bounds) = render(ReadoutTone::Warning);
+        let (_, _, info_bounds) = render(ReadoutTone::Info);
+        // Boxless: the open right side of the row stays pure canvas (no filled card or border).
+        let canvas = warn_pixels.last().copied().unwrap();
+        assert_eq!(warn_pixels[(10 * width + 250) as usize], canvas);
+        assert_eq!(warn_pixels[0], canvas);
+        // Warning and failed tones reserve a leading warning triangle before the text.
+        assert!(warn_bounds.x0 > info_bounds.x0 + 10.0, "warn={warn_bounds:?} info={info_bounds:?}");
+        let icon_x = (warn_bounds.x0 as u32).min(width);
+        let has_warning_icon = (0..30).any(|y| (0..icon_x).any(|x| warn_pixels[(y * width + x) as usize] != canvas));
+        assert!(has_warning_icon, "warning readout should draw a leading icon before the text");
     }
 
     #[test]
-    fn an_unbroken_status_message_wraps_inside_the_card() {
+    fn an_unbroken_status_message_wraps_within_its_column() {
         const MESSAGE: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         struct Status(SegalTheme);
         impl App for Status {
@@ -1217,8 +1223,8 @@ mod tests {
             let (_, node) = tree.nodes.iter().find(|(_, n)| n.role() == Role::Status).unwrap();
             assert_eq!(node.label(), Some(MESSAGE));
             let bounds = node.bounds().unwrap();
-            assert!(bounds.x0 >= 3.0 + 12.0, "{scale}%: {bounds:?}");
-            assert!(bounds.x1 <= 240.0 - 12.0, "{scale}%: {bounds:?}");
+            assert!(bounds.x0 >= f64::from(theme.typography.readout), "{scale}%: {bounds:?}");
+            assert!(bounds.x1 <= 240.0, "{scale}%: {bounds:?}");
             assert!(bounds.height() > 2.0 * f64::from(theme.typography.readout), "{scale}%: {bounds:?}");
         }
     }

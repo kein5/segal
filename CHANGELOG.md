@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Boxless status readout and restart offer.** `status_readout` and `restart_offer` now draw status text directly on the surrounding surface without a card or pill border, placing a warning triangle before `Warning` and `Failed` messages.
 - **Switch size and settings rows.** `scaled_switch` now draws at 80% of CPUI's track size at 100% UI scaling (growing to 100% at 125%) while keeping a full hit target, and `SwitchOptions` adds `skip_tab`. `setting_toggle_row` and `setting_toggle_row_with_lead` now return `RowInteraction` for full-row switch clicks; `setting_row_trailing`, `setting_row_trailing_with_lead`, `setting_group_with_hint`, `setting_content_max_width`, `trailing_row_label_width`, `loading_readout`, `text_link` and `text_link_if` are added. `status_readout` now preserves keyboard focus and typing in fields below it when shown or hidden.
 - **Tooltips and dialogs.** `SegalTheme::to_cpui_theme` lifts tooltips to `surface_elevated`, and `on_raised` (used by `dialog`) lifts them one step further to `secondary_hover`.
 - **New modules.** Add `state_mark` (`ItemMark`, `mark_turn`, `paint_item_mark`, `paint_mark_in`), `point_menu` (`PointMenu`), `named_choice` (`named_choice`, `NamedOption`) and `working_field` (`working_field`, `FieldWork`).
