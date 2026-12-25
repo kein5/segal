@@ -73,8 +73,8 @@ fn directory(preset: ThemePreset) -> &'static str {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn render(out: &Path, preset: ThemePreset, id: &str, draw: Draw) {
-    let theme =
-        SegalTheme::from_colors(preset.colors).with_reduced_motion(matches!(id, "spinner" | "skeleton" | "bottom-bar"));
+    let theme = SegalTheme::from_colors(preset.colors)
+        .with_reduced_motion(matches!(id, "spinner" | "skeleton" | "bottom-bar" | "state-mark" | "working-field"));
     let mut app = Sample(draw, theme, column(id));
     let mut ctx = Context::new(theme.to_cpui_theme());
     // One thread and explicit hinting, so neither the number of cores nor the platform's
@@ -606,6 +606,60 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
         ui.local_mut("zoom", || 100, |value| *value = zoom);
     });
+    sample!("tool-island", "Tool island", "Group related actions beside a primary command.", |ui, theme| {
+        let mut steps = ui.local("island", || (1usize, 0usize));
+        ui.row().gap(theme.spacing.small).items_center().children(|ui| {
+            if island_command(ui, theme, IconName::Plus, "Add", true, None).clicked() {
+                steps = (steps.0 + 1, 0);
+            }
+            tool_island(ui, theme, |ui, tools| {
+                let no_undo = (steps.0 == 0).then_some("Nothing to undo");
+                if tools.command(ui, IconName::Undo, "Undo", no_undo).clicked() {
+                    steps = (steps.0 - 1, steps.1 + 1);
+                }
+                let no_redo = (steps.1 == 0).then_some("Nothing to redo");
+                if tools.command(ui, IconName::Redo, "Redo", no_redo).clicked() {
+                    steps = (steps.0 + 1, steps.1 - 1);
+                }
+                tools.command(ui, IconName::Search, "Find", None);
+            });
+        });
+        ui.local_mut("island", || (1, 0), |value| *value = steps);
+    });
+    sample!(
+        "tool-strip",
+        "Tool strip",
+        "Anchor zoom controls in a corner and flip to a row when short.",
+        |ui, theme| {
+            let mut zoom = ui.local("strip-zoom", || 100);
+            let frame = ui
+                .column()
+                .w_fill()
+                .h(112.)
+                .rounded(theme.radii.control)
+                .bg(theme.palette.rail)
+                .border(1., theme.palette.border)
+                .children_with_response(|_| {})
+                .1;
+            if let Some(strip) = ToolStrip::lower_left(theme, frame.rect(), 12., &[3, 1]) {
+                strip.show(ui, theme, |ui, tools| {
+                    if tools.command(ui, IconName::Plus, "Zoom in", None).clicked() {
+                        zoom = (zoom + 25).min(400);
+                    }
+                    if tools.command_with_value(ui, &format!("{zoom}%"), "400%", "Reset zoom").clicked() {
+                        zoom = 100;
+                    }
+                    let smallest = (zoom == 25).then_some("This is the smallest zoom");
+                    if tools.command(ui, IconName::Minus, "Zoom out", smallest).clicked() {
+                        zoom = (zoom - 25).max(25);
+                    }
+                    strip.divider(ui, theme);
+                    tools.command(ui, IconName::Expand, "Fit", None);
+                });
+            }
+            ui.local_mut("strip-zoom", || 100, |value| *value = zoom);
+        }
+    );
     sample!("bottom-bar", "Bottom bar", "Show what is running and what to do about it.", |ui, theme| {
         let mut running = ui.local("running", || true);
         let status = |ui: &mut Ui<'_>| {
@@ -742,6 +796,22 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             step_meter(ui, theme, "Setup", 4, 4);
         });
     });
+    sample!("state-mark", "State mark", "Distinguish item states by shape and color in one ring.", |ui, theme| {
+        let states = [
+            ItemMark::Off,
+            ItemMark::Stopped,
+            ItemMark::Starting,
+            ItemMark::Running,
+            ItemMark::Attention,
+            ItemMark::Failed,
+        ];
+        ui.row().gap(16.).items_center().children(|ui| {
+            for mark in states {
+                let turn = mark_turn(ui, theme, mark);
+                ui.canvas(20., 20.).paint(move |p| paint_item_mark(p, theme, mark, (0., 0.), 20., turn));
+            }
+        });
+    });
     sample!("waterfall", "Waterfall", "See what ran when, what waited and what was slow.", |ui, theme| {
         let palette = theme.palette;
         let span = |kind, start, end, color, label| WaterfallSpan { kind, start, end, color, label };
@@ -774,6 +844,45 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         combobox(ui, theme, "Language", "Select language", &mut language, &options);
         ui.local_mut("language", || 0, |value| *value = language);
     });
+    sample!(
+        "named-choice",
+        "Named choice",
+        "Filter options by hidden aliases as well as visible labels.",
+        |ui, _theme| {
+            let mut lang = ui.local("named-lang", || 0);
+            let option = |value, label: &str, also: &[&str]| NamedOption {
+                value,
+                label: label.into(),
+                also: also.iter().map(|&s| s.into()).collect(),
+            };
+            let options = [
+                option(0, "日本語", &["Japanese", "ja"]),
+                option(1, "English", &["英語", "en"]),
+                option(2, "Deutsch", &["ドイツ語", "German", "de"]),
+            ];
+            named_choice(ui, "Language", Some("Search by English or Japanese name"), &mut lang, &options, false);
+            ui.local_mut("named-lang", || 0, |value| *value = lang);
+        }
+    );
+    sample!(
+        "working-field",
+        "Working field",
+        "Show in-field loading progress without shifting layout.",
+        |ui, theme| {
+            let mut voice = ui.local("working-voice", || "Aoi");
+            let work = FieldWork {
+                words: "Loading voices…".into(),
+                fraction: Some(0.45),
+                with_amount: Some("Loading voices… (45%)".into()),
+                own: true,
+            };
+            let options = [("Aoi", "Aoi"), ("Sora", "Sora")];
+            working_field(ui, theme, Some(&work), |ui| {
+                ui.select(&mut voice, &options).w_fill().disabled(true).aria_label("Voice");
+            });
+            ui.local_mut("working-voice", || "Aoi", |value| *value = voice);
+        }
+    );
     sample!("command", "Settings command", "Find a settings page and jump to it.", |ui, theme| {
         let pages = [(0, "Audio"), (1, "Display")];
         let request = settings_command(ui, theme, "Find a setting", &pages);
