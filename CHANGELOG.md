@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0
+## 0.3.0 - 2026-12-26
 
 Segal 0.3.0 targets CPUI 0.4.2 and supports dark mode only. Graphite is now the default theme.
 
