@@ -295,14 +295,14 @@ fn card(theme: SegalTheme, width: f32, selected: bool, resize_active: bool) -> S
                     id: label,
                     label,
                     color,
-                    connected: true,
                     state: PortVisualState::Normal,
+                    multi: false,
                 };
                 let spec = CardFrameSpec {
                     width,
                     title: "TILE",
                     icon_color: tile,
-                    needs_confirm_badge: false,
+                    confirmed: None,
                     toggle_on: true,
                     inactive_dimmed: false,
                     selected,
@@ -311,13 +311,15 @@ fn card(theme: SegalTheme, width: f32, selected: bool, resize_active: bool) -> S
                     focused: false,
                     resize_active,
                     show_detail: true,
-                    status_tone: CardStatusTone::Active,
+                    mark: ItemMark::Running,
+                    turn: 0.0,
                     status_text: "LIFT",
                     level_meter: Some(1.),
                     in_ports: &[port("LEFT", PORT_AUDIO_COLOR)],
                     out_ports: &[port("EXIT", PORT_TEXT_COLOR)],
+                    settings: None,
                 };
-                paint_card_frame(p, &fonts, &theme, &spec, |p, (x, y), color| {
+                paint_card_frame(p, &fonts, &theme, &spec, CardFeedback::immediate(&spec), |p, (x, y), color| {
                     p.rect(Rect::new(x - 9., y - 9., 18., 18.), color);
                 });
             });
@@ -337,23 +339,14 @@ fn node_card_text_is_centered_on_the_shape_beside_it() {
         let at = |what: &str| format!("{what} at {scaling}%");
         let toggle_x = width - 12. - TOGGLE_W;
 
-        // Header: the icon, the title and the switch share one line.
-        let tile = center(shot.solid(area(0., 0., TITLE_X, CARD_HEADER_HEIGHT), Color::hex(0x00ffff)));
-        let title = center(shot.mark(area(TITLE_X, 8., toggle_x - 8., CARD_HEADER_HEIGHT - 6.)));
-        let switch = area(toggle_x - 2., 6., toggle_x + TOGGLE_W + 2., CARD_HEADER_HEIGHT - 4.);
+        // Header: the icon, the title and the switch share one line in the 40 px band.
+        let icon = center(shot.solid(area(0., 0., TITLE_X, CARD_HEADER_HEIGHT), Color::hex(0x00ffff)));
+        let title = center(shot.mark(area(TITLE_X, 4., toggle_x - 8., CARD_HEADER_HEIGHT - 4.)));
+        let switch = area(toggle_x - 2., 4., toggle_x + TOGGLE_W + 2., CARD_HEADER_HEIGHT - 4.);
         let track = shot.solid(switch, theme.palette.primary);
-        assert_close(&at("icon y"), tile.1, top + HEADER_CENTER_Y);
+        assert_close(&at("icon y"), icon.1, top + HEADER_CENTER_Y);
         assert_close(&at("title y"), title.1, top + HEADER_CENTER_Y);
         assert_close(&at("switch y"), center(track).1, top + HEADER_CENTER_Y);
-
-        // Status: the symbol, the text and the meter share one line.
-        let (y0, y1) = (CARD_HEADER_HEIGHT + 2., CARD_PORTS_DIVIDER_Y - 2.);
-        let symbol = center(shot.solid(area(8., y0, 24., y1), STATUS_ACTIVE_GREEN));
-        let status = center(shot.mark(area(26., y0, width - 46., y1)));
-        let meter = center(shot.solid(area(width - 40., y0, width - 10., y1), STATUS_ACTIVE_GREEN));
-        assert_close(&at("status symbol y"), symbol.1, top + STATUS_CENTER_Y);
-        assert_close(&at("status text y"), status.1, top + STATUS_CENTER_Y);
-        assert_close(&at("level meter y"), meter.1, top + STATUS_CENTER_Y);
 
         // Ports: each label sits on the line through its circle.
         let (_, port_y) = port_center_at(width, PortDirection::In, 0);
@@ -369,6 +362,17 @@ fn node_card_text_is_centered_on_the_shape_beside_it() {
         }
         assert_close(&at("input label y"), left_label.1, top + port_y);
         assert_close(&at("output label y"), right_label.1, top + port_y);
+
+        // Foot (32 px): the state mark, the status text and the level meter share one line.
+        let foot_top = card_height(1, 1) - CARD_FOOT_HEIGHT;
+        let foot_center = foot_top + CARD_FOOT_HEIGHT * 0.5;
+        let (y0, y1) = (foot_top + 2., card_height(1, 1) - 2.);
+        let symbol = center(shot.solid(area(8., y0, 30., y1), STATUS_ACTIVE_GREEN));
+        let status = center(shot.mark(area(STATUS_TEXT_X, y0, width - 46., y1)));
+        let meter = center(shot.solid(area(width - 42., y0, width - 10., y1), STATUS_ACTIVE_GREEN));
+        assert_close(&at("status symbol y"), symbol.1, top + foot_center);
+        assert_close(&at("status text y"), status.1, top + foot_center);
+        assert_close(&at("level meter y"), meter.1, top + foot_center);
     }
 }
 
@@ -383,9 +387,9 @@ fn the_resize_grip_is_drawn_where_a_press_starts_the_drag() {
             let strip = Rect::new(left + width - RESIZE_REACH, top, 2. * RESIZE_REACH, RESIZE_BOTTOM);
             let grip = shot.solid(strip, color);
             let (x, y) = center(grip);
-            assert_close("grip x", x, left + width);
+            assert_close("grip x", x, left + width - 3.5);
             assert_close("grip y", y, top + RESIZE_BOTTOM / 2.);
-            // Every pixel of the grip takes the drag, and so does the same reach on both sides.
+            // Every pixel of the grip takes the drag.
             for (px, py) in [(grip.x, grip.y), (grip.x + grip.w, grip.y + grip.h), (x, y)] {
                 assert_eq!(hit_test_at(width, px - left, py - top, 1, 1), CardHitZone::Resize);
             }
