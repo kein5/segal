@@ -1,103 +1,104 @@
-//! Generic 3-tier variable-height node card frame and port geometry.
+//! The frame of a node card, its ports, and its foldable settings drawer.
 //!
-//! Layout specification (screen rules):
-//! - Default card body width: `CARD_WIDTH = 284.0` px (plus `PORT_OVERHANG = 8.0` px on left/right
-//!   inside the widget canvas so 15 px port circles sit centered on the card edges without clipping).
-//! - Tier 1 (Header, `0..54` px): 38×38 rounded-11 icon tile (16% tint + kind-color line glyph,
-//!   with optional confirmation-required badge), 14.5 px semibold single-line truncated title,
-//!   42×24 on/off toggle pill.
-//! - Tier 2 (Status, `56..80` px): status symbol and optional single-line text (+ optional
-//!   5-bar live level meter on the right edge when real audio level data is provided).
-//! - Tier 3 (Ports, `84..` px): `max(in_ports.len(), out_ports.len()).max(1)` rows × 26 px + 8 px
-//!   bottom padding. Input ports sit on the left edge, output ports on the right edge (15 px circles:
-//!   filled when connected, colored ring when unconnected; 11.5 px labels inside the card).
-//! - Resize strip: `RESIZE_REACH` px either side of the right edge, above `RESIZE_BOTTOM`.
-//!   The grip is drawn in the middle of that strip. [`hit_test_at`] reports the same strip as
-//!   [`CardHitZone::Resize`], so what the user sees and what takes the drag cannot drift apart.
+//! From the top, in the card's own graph px:
+//! - Header ([`CARD_HEADER_HEIGHT`], 40 px): a darker band (`palette.rail`) from edge to edge with
+//!   the icon of the kind of node, its name, and its switch. The right edge holds a resize strip
+//!   ([`RESIZE_REACH`]) with a vertical grip.
+//! - Ports ([`CARD_PORTS_TOP`], rows of [`PORT_ROW_HEIGHT`]): a circle (or vertical double-ring
+//!   capsule for multi-input ports) in the color of its type on the edge of the card, inputs on
+//!   the left and outputs on the right, and its name beside it.
+//! - Settings (only while they are open): either rendered through [`NodeCard::settings`] or laid
+//!   out directly with [`CardSettingsLayout`] and [`card_setting_row`].
+//! - Foot ([`CARD_FOOT_HEIGHT`], 32 px): the state mark ([`ItemMark`]), words when there is
+//!   something to say, an optional 5-bar level meter, and in the lower right corner the handle
+//!   that opens and closes the settings ([`card_drawer_handle`]). It moves down with the settings
+//!   and stays in the corner.
 //!
-//! Every line of text is centered on the shape beside it with [`crate::centered_line_top`]:
-//! the title on the icon tile and the switch, the status on its symbol and the level meter,
-//! each port label on its circle. The caller passes the fonts the window draws with.
-//!
-//! [`NodeCard`] declares the same card with a working switch and, below the ports, settings the
-//! user can fold away.
+//! Every line of text is centered on the shape beside it with [`crate::centered_line_top`].
+//! The height of a closed card depends on its ports alone, never on what the node does.
 
+use crate::state_mark::{ItemMark, paint_mark_in};
 use crate::{SegalTheme, centered_line_top};
 use cpui::accesskit::Role;
 use cpui::{
-    Color, CursorIcon, Font, FontSystem, FontWeight, IconName, Key, LineCap, Path, Rect, Response, StrokeStyle, Theme,
-    Ui,
+    Color, Corners, CursorIcon, Font, FontSystem, FontWeight, IconName, Key, LineCap, LineJoin, Path, Rect, Response,
+    Sizing, StrokeStyle, Theme, Ui,
 };
 
 /// Default logical width of the visual node card body (graph px).
 pub const CARD_WIDTH: f32 = 284.0;
-/// Extra horizontal padding on each side of the node widget canvas so 15 px port circles
+/// Extra horizontal padding on each side of the node widget canvas so port circles
 /// centered on `x = 0` and `x = CARD_WIDTH` never clip against the widget bounds.
 pub const PORT_OVERHANG: f32 = 8.0;
 /// Total logical width of the node widget canvas (`CARD_WIDTH + 2 * PORT_OVERHANG`).
 pub const CARD_WIDGET_WIDTH: f32 = CARD_WIDTH + PORT_OVERHANG * 2.0;
 
-/// Tier 1 header height.
-pub const CARD_HEADER_HEIGHT: f32 = 54.0;
-/// Y start of the 1 px divider above Tier 3 ports.
-pub const CARD_PORTS_DIVIDER_Y: f32 = 82.0;
-/// Y start of Tier 3 port rows.
-pub const CARD_PORTS_TOP: f32 = 84.0;
-/// Height of each port row in Tier 3.
+/// The darker band at the top with the icon, the name and the switch.
+pub const CARD_HEADER_HEIGHT: f32 = 40.0;
+/// The line the header's icon, title and switch share.
+pub const HEADER_CENTER_Y: f32 = CARD_HEADER_HEIGHT * 0.5;
+/// Where the rows of the ports start.
+pub const CARD_PORTS_TOP: f32 = 48.0;
+/// Height of a row of ports.
 pub const PORT_ROW_HEIGHT: f32 = 26.0;
-/// Bottom padding below the last port row.
-pub const CARD_BOTTOM_PAD: f32 = 8.0;
+/// The band at the foot, with the state mark, words, optional level meter and drawer handle.
+pub const CARD_FOOT_HEIGHT: f32 = 32.0;
+/// The middle of the mark of the state, and its size.
+const STATUS_MARK_X: f32 = 20.5;
+const STATUS_MARK_SIZE: f32 = 13.0;
+/// Where the words of the state start.
+pub const STATUS_TEXT_X: f32 = 34.0;
+/// The room of the arrow after words that lead somewhere.
+const STATUS_ARROW_WIDTH: f32 = 12.0;
 
-/// Port circle diameter and radius (15 px diameter).
-pub const PORT_DIAMETER: f32 = 15.0;
+/// Port circle diameter and radius.
+pub const PORT_DIAMETER: f32 = 13.0;
 pub const PORT_RADIUS: f32 = PORT_DIAMETER * 0.5;
+/// The space between the edge of the card and the name of a port.
+const PORT_LABEL_INSET: f32 = 14.0;
 /// Enlarged radius for compatible target ports while dragging a wire.
 pub const PORT_RADIUS_COMPATIBLE: f32 = 9.0;
 
-/// Header icon tile geometry (38×38 px, corner radius 11 px).
-pub const ICON_TILE_X: f32 = 12.0;
-pub const ICON_TILE_Y: f32 = 10.0;
-pub const ICON_TILE_SIZE: f32 = 38.0;
-pub const ICON_TILE_RADIUS: f32 = 11.0;
+/// The middle of the icon of the kind of node.
+pub const KIND_ICON_AT: (f32, f32) = (24.0, CARD_HEADER_HEIGHT * 0.5);
 
-/// Header toggle switch geometry (42×24 px).
+/// The room of the header's switch (42×24 px). With 4 px around it, it takes the press. The switch
+/// itself is drawn smaller in it ([`toggle_track`]).
 pub const TOGGLE_W: f32 = 42.0;
 pub const TOGGLE_H: f32 = 24.0;
 pub const TOGGLE_X: f32 = CARD_WIDTH - 12.0 - TOGGLE_W;
-pub const TOGGLE_Y: f32 = 17.0;
+pub const TOGGLE_Y: f32 = (CARD_HEADER_HEIGHT - TOGGLE_H) * 0.5;
 
-/// Header title hit region in card-body coordinates.
-pub const TITLE_X: f32 = 58.0;
-pub const TITLE_Y: f32 = 12.0;
+/// The place of the name in the header, in card-body coordinates.
+pub const TITLE_X: f32 = 44.0;
+pub const TITLE_Y: f32 = 4.0;
 pub const TITLE_W: f32 = TOGGLE_X - TITLE_X - 8.0;
-pub const TITLE_H: f32 = 32.0;
+pub const TITLE_H: f32 = CARD_HEADER_HEIGHT - 2.0 * TITLE_Y;
+
+/// How far the resize strip reaches either side of the right edge of the header.
+pub const RESIZE_REACH: f32 = PORT_OVERHANG;
+/// The resize strip spans the header band, staying above the first output port's hit circle.
+pub const RESIZE_BOTTOM: f32 = CARD_HEADER_HEIGHT;
+/// Size of the resize grip at rest, drawn inside the right edge of the header.
+pub const RESIZE_GRIP_W: f32 = 3.0;
+pub const RESIZE_GRIP_H: f32 = 26.0;
+
+/// The room that takes a press on the handle of the settings, in the lower right corner. It is
+/// larger than the mark, for a graph drawn small, and leaves the edge of the card, which resizes it.
+pub const DRAWER_HANDLE_WIDTH: f32 = 56.0;
+const DRAWER_HANDLE_END: f32 = 4.0;
+/// How long the settings of a card take to open and to close, in seconds.
+pub const DRAWER_SECONDS: f32 = 0.2;
+
+/// Height of one row of settings in a [`NodeCard`] at 100% UI scaling.
+pub const CARD_ROW_HEIGHT: f32 = 32.0;
+/// Space between two rows of settings in a [`NodeCard`] at 100% UI scaling.
+pub const CARD_ROW_GAP: f32 = 4.0;
+/// Space above the first row of settings and below the last one in a [`NodeCard`].
+pub const CARD_BODY_PAD: f32 = 8.0;
 
 /// Card outer corner radius.
 pub const CARD_RADIUS: f32 = 12.0;
-
-/// The line the header's icon tile, title and switch share.
-pub const HEADER_CENTER_Y: f32 = ICON_TILE_Y + ICON_TILE_SIZE * 0.5;
-/// The line the status symbol, status text and level meter share. Center a line the caller
-/// draws in this tier with [`crate::centered_line_top`].
-pub const STATUS_CENTER_Y: f32 = 67.5;
-
-/// How far the resize strip reaches either side of the right edge. It equals the overhang,
-/// so the strip stays inside the widget canvas and the edge is its middle.
-pub const RESIZE_REACH: f32 = PORT_OVERHANG;
-/// The resize strip ends here, one pixel above the hit circle of the first output port.
-pub const RESIZE_BOTTOM: f32 = 78.0;
-/// Size of the grip at rest, drawn across the right edge in the middle of the strip.
-pub const RESIZE_GRIP_W: f32 = 4.0;
-pub const RESIZE_GRIP_H: f32 = 28.0;
-
-/// Side of the square button that shows and hides the settings of a [`NodeCard`].
-pub const DISCLOSURE_SIZE: f32 = 24.0;
-/// Height of one row of settings in a card at 100% UI scaling, as tall as a compact control.
-pub const CARD_ROW_HEIGHT: f32 = 32.0;
-/// Space between two rows of settings at 100% UI scaling.
-pub const CARD_ROW_GAP: f32 = 4.0;
-/// Space above the first row of settings and below the last one.
-pub const CARD_BODY_PAD: f32 = 8.0;
 
 /// Content opacity when a node is stopped or turned off (52%).
 pub const INACTIVE_OPACITY: f32 = 0.52;
@@ -121,32 +122,26 @@ pub enum PortVisualState {
     KeyboardTarget,
 }
 
-/// Semantic status tone for Tier 2's status symbol and text.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CardStatusTone {
-    Active,
-    Warning,
-    Inactive,
-}
-
 /// Presentation descriptor for a single port row item.
 #[derive(Clone, Debug)]
 pub struct CardPortSpec<'a> {
     pub id: &'a str,
     pub label: &'a str,
     pub color: Color,
-    pub connected: bool,
     pub state: PortVisualState,
+    /// True for multi-input ports so they render with a distinct non-color shape (vertical double-ring capsule).
+    pub multi: bool,
 }
 
-/// Complete domain-agnostic specification for painting one 3-tier node card.
+/// What one node card shows.
 #[derive(Clone, Debug)]
 pub struct CardFrameSpec<'a> {
     pub width: f32,
     pub title: &'a str,
     pub icon_color: Color,
-    /// Small confirmation-required shield badge on the icon tile (without altering card height).
-    pub needs_confirm_badge: bool,
+    /// For a kind of node that asks before it is switched on: whether the user has confirmed it. A
+    /// shield over the corner of the icon says so.
+    pub confirmed: Option<bool>,
     pub toggle_on: bool,
     /// Renders card contents at 52% opacity when the node is stopped or off.
     pub inactive_dimmed: bool,
@@ -154,17 +149,125 @@ pub struct CardFrameSpec<'a> {
     pub multi_selected: bool,
     pub hovered: bool,
     pub focused: bool,
-    /// The pointer is on the resize strip, or a resize drag is under way. Set it from
-    /// [`CardHitZone::Resize`] so the grip lights up exactly where a press starts the drag.
+    /// The pointer is on the resize strip, or a resize drag is under way.
     pub resize_active: bool,
     pub show_detail: bool,
-    pub status_tone: CardStatusTone,
+    pub mark: ItemMark,
+    /// How far the arc of [`ItemMark::Starting`] has turned ([`crate::mark_turn`]).
+    pub turn: f32,
     /// Empty for a quiet state. The caller keeps the full status in its accessible name and tooltip.
     pub status_text: &'a str,
     /// Real live audio level `0.0..=1.0`, if available; `None` hides the 5-bar meter.
     pub level_meter: Option<f32>,
     pub in_ports: &'a [CardPortSpec<'a>],
     pub out_ports: &'a [CardPortSpec<'a>],
+    /// The height the settings have now, 0 while they are closed. `None` for a card without any,
+    /// which has no handle.
+    pub settings: Option<f32>,
+}
+
+/// What a setting of an opened card is entered with, which decides the space it takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardField {
+    /// A switch: beside its label at every text size.
+    Switch,
+    /// A number between its two steps.
+    Number,
+    /// A list or a line of text: takes what the label leaves.
+    Words,
+    /// A value that is only shown here. It has no ground, and a press on it is one on the card.
+    Value,
+}
+
+/// The rows of settings of an opened card. The rows are drawn by the caller with
+/// [`card_setting_row`], so that each field is a control of its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CardSettingsLayout {
+    pub field_height: f32,
+    /// The row under the settings, which leads to all of them.
+    pub foot_height: f32,
+    label_height: f32,
+    value_height: f32,
+    /// The label sits above its field: large text leaves a field beside it too narrow.
+    pub stacked: bool,
+}
+
+impl CardSettingsLayout {
+    /// Space between the card's edge and a row's label or field.
+    pub const INSET: f32 = 14.0;
+    /// Space between the last port and the first row.
+    pub const TOP_PAD: f32 = 4.0;
+    const FIELD: f32 = 28.0;
+    const GAP: f32 = 6.0;
+    /// A row that only shows a value is as high as one of the ports.
+    const VALUE: f32 = 26.0;
+    const LABEL_GAP: f32 = 8.0;
+    /// The space of a switch: its track, and room around it to press.
+    const SWITCH: f32 = 56.0;
+
+    pub fn new(theme: &SegalTheme) -> Self {
+        let scale = theme.ui_scaling_percent as f32 / 100.0;
+        // Even heights keep centered text off half pixels, as in the theme's own controls.
+        let even = |v: f32| (v * 0.5).round() * 2.0;
+        let field_height = even((Self::FIELD * scale).max(24.0));
+        let stacked = scale >= 1.25;
+        let line = (theme.typography.description * 1.5).round();
+        let label_height = if stacked { line } else { 0.0 };
+        Self {
+            field_height,
+            foot_height: field_height + Self::GAP,
+            label_height,
+            value_height: line.max(Self::VALUE),
+            stacked,
+        }
+    }
+
+    pub fn row_height(&self, field: CardField) -> f32 {
+        let label = if self.above(field) { self.label_height } else { 0.0 };
+        label + if field == CardField::Value { self.value_height } else { self.field_height + Self::GAP }
+    }
+
+    /// The height the settings `fields` add to a card.
+    pub fn height(&self, fields: &[CardField]) -> f32 {
+        let rows = fields.iter().map(|field| self.row_height(*field)).sum::<f32>();
+        if fields.is_empty() { 0.0 } else { Self::TOP_PAD + rows + self.foot_height }
+    }
+
+    /// Whether the label sits above `field`.
+    fn above(&self, field: CardField) -> bool {
+        self.stacked && field != CardField::Switch
+    }
+
+    pub fn row_width(&self, card_width: f32) -> f32 {
+        card_width - 2.0 * Self::INSET
+    }
+
+    /// The least width of `field`: one of words takes more beside a short label.
+    fn field_width(&self, card_width: f32, field: CardField) -> f32 {
+        let row = self.row_width(card_width);
+        if field == CardField::Switch {
+            Self::SWITCH
+        } else if self.stacked {
+            row
+        } else {
+            (row * 0.58).round()
+        }
+    }
+
+    /// The theme for the fields of a card: compact controls that fit [`Self::field_height`], told by
+    /// their ground and not by an edge. The list of a field is as wide as the field, so its words are
+    /// of the field's size too.
+    pub fn field_theme(&self, base: cpui::Theme) -> cpui::Theme {
+        cpui::Theme {
+            control_height_sm: self.field_height,
+            spacing: base.spacing.min(8.0),
+            font_size: base.font_size_sm,
+            surface: base.secondary,
+            border: base.secondary,
+            border_strong: base.muted,
+            ..base
+        }
+    }
 }
 
 /// Interactive hit zone within a card in card-body coordinates (`0..CARD_WIDTH`, `0..card_height`).
@@ -174,8 +277,7 @@ pub enum CardHitZone {
         dir: PortDirection,
         index: usize,
     },
-    /// The strip around the right edge that changes the card's width. A caller that cannot
-    /// resize treats it as [`CardHitZone::Body`].
+    /// The strip around the right edge of the header that changes the card's width.
     Resize,
     Toggle,
     Title,
@@ -190,18 +292,20 @@ impl CardHitZone {
     }
 }
 
-/// Computes the exact logical height of a card from its input and output port counts.
+/// Computes the exact logical height of a closed card from its input and output port counts.
 ///
 /// Card height depends solely on port row count (`max(in, out).max(1)`), never on runtime state.
 pub fn card_height(in_count: usize, out_count: usize) -> f32 {
     let rows = in_count.max(out_count).max(1) as f32;
-    CARD_PORTS_TOP + rows * PORT_ROW_HEIGHT + CARD_BOTTOM_PAD
+    CARD_PORTS_TOP + rows * PORT_ROW_HEIGHT + CARD_FOOT_HEIGHT
 }
 
-/// Height the settings add to a card while they are shown, for `rows` rows of settings.
-///
-/// It depends on nothing else, so a graph knows how tall a card is before it is drawn. A field
-/// that needs more room, such as a text area, counts as several rows.
+/// Where the settings of a card with these ports start: under the last row of ports.
+pub fn card_settings_top(in_count: usize, out_count: usize) -> f32 {
+    card_height(in_count, out_count) - CARD_FOOT_HEIGHT
+}
+
+/// Height the settings add to a [`NodeCard`] while they are shown, for `rows` rows of settings.
 pub fn card_body_height(rows: usize) -> f32 {
     if rows == 0 {
         return 0.0;
@@ -258,12 +362,12 @@ pub fn hit_test_at(width: f32, card_x: f32, card_y: f32, in_count: usize, out_co
         return CardHitZone::Port { dir, index };
     }
 
-    // 2. Resize strip. It shares one column with the switch's comfort padding and wins there.
-    if (card_x - width).abs() <= RESIZE_REACH && (0.0..RESIZE_BOTTOM).contains(&card_y) {
+    // 2. The header's right-edge resize strip, leaving the toggle's 4 px comfort margin intact.
+    if card_x > width - RESIZE_REACH && card_x <= width + RESIZE_REACH && (0.0..RESIZE_BOTTOM).contains(&card_y) {
         return CardHitZone::Resize;
     }
 
-    // 3. Header toggle pill (with 4 px vertical comfort padding).
+    // 3. The room of the header's switch, with 4 px of comfort around it.
     if card_x >= toggle_x - 4.0
         && card_x <= toggle_x + TOGGLE_W + 4.0
         && (TOGGLE_Y - 4.0..=TOGGLE_Y + TOGGLE_H + 4.0).contains(&card_y)
@@ -286,29 +390,48 @@ pub const PORT_TEXT_COLOR: Color = Color::hex(0xa78bfa);
 /// Active green status dot color.
 pub const STATUS_ACTIVE_GREEN: Color = Color::hex(0x34d399);
 
-/// Paints a full 3-tier node card inside its `CARD_WIDGET_WIDTH × card_height` canvas.
-///
-/// `fonts` are the fonts the window draws with. Clone [`cpui::Ui::font_system`] before the
-/// canvas borrows the `Ui`; the handle is shared, so the clone is cheap.
+/// Paint-only feedback. The enclosing UI must be keyed by node ID.
+#[derive(Clone, Copy, Debug)]
+pub struct CardFeedback {
+    hover: f32,
+    selection: f32,
+    toggle: f32,
+}
+
+impl CardFeedback {
+    /// Static feedback matching the spec flags without frame-to-frame animation state.
+    pub fn immediate(spec: &CardFrameSpec<'_>) -> Self {
+        Self { hover: f32::from(spec.hovered), selection: f32::from(spec.selected), toggle: f32::from(spec.toggle_on) }
+    }
+
+    pub fn sample(ui: &mut cpui::Ui<'_>, selected: bool, on: bool) -> Self {
+        // Canvas reports hover inside paint, where only Painter is available.
+        let hovered = ui.local("card-hover", || false);
+        Self {
+            hover: ui.animate("hover", f32::from(hovered)),
+            selection: ui.animate("selection", f32::from(selected)),
+            toggle: ui.animate("toggle", f32::from(on)),
+        }
+    }
+
+    pub fn observe_hover(ui: &mut cpui::Ui<'_>, hovered: bool) {
+        let previous = ui.local_mut("card-hover", || false, |old| std::mem::replace(old, hovered));
+        if previous != hovered && ui.theme().motion_enabled(cpui::MotionEffect::Feedback) {
+            ui.request_repaint();
+        }
+    }
+}
+
+/// Paints a card on a canvas that is [`PORT_OVERHANG`] wider than it on both sides.
 pub fn paint_card_frame(
     p: &mut cpui::Painter<'_>,
     fonts: &FontSystem,
     theme: &SegalTheme,
     spec: &CardFrameSpec<'_>,
+    feedback: CardFeedback,
     draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
 ) {
-    paint_frame(p, fonts, theme, spec, Extras::default(), draw_icon);
-}
-
-/// What a [`NodeCard`] changes about the painted card.
-#[derive(Clone, Copy, Default)]
-struct Extras {
-    /// Room for the settings below the ports.
-    body: f32,
-    /// Width the title leaves for the button beside the switch.
-    title_reserve: f32,
-    /// A switch the user can press stands where the painted one would.
-    own_switch: bool,
+    paint_frame(p, fonts, theme, spec, feedback, false, draw_icon);
 }
 
 fn paint_frame(
@@ -316,190 +439,665 @@ fn paint_frame(
     fonts: &FontSystem,
     theme: &SegalTheme,
     spec: &CardFrameSpec<'_>,
-    extras: Extras,
+    feedback: CardFeedback,
+    own_switch: bool,
     draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
 ) {
     let width = spec.width;
     let toggle_x = width - 12. - TOGGLE_W;
     let palette = theme.palette;
-    let h = card_height(spec.in_ports.len(), spec.out_ports.len()) + extras.body;
+    let h = card_height(spec.in_ports.len(), spec.out_ports.len()) + spec.settings.unwrap_or(0.0);
+    let open = spec.settings.is_some_and(|rows| rows > 0.0);
     let ox = PORT_OVERHANG;
     let card_rect = Rect::new(ox, 0.0, width, h);
     let content_alpha = if spec.inactive_dimmed { INACTIVE_OPACITY } else { 1.0 };
 
-    // Outer 2 px selection halo ring when selected or multi-selected.
-    if spec.selected || spec.multi_selected {
-        let ring_color = palette.primary.alpha(if spec.selected { 0.34 } else { 0.24 });
+    // Focus, the resize grip and the switch colors always reflect the current state.
+    let hover =
+        if p.theme().motion_enabled(cpui::MotionEffect::Feedback) { feedback.hover } else { f32::from(spec.hovered) };
+    let selection = feedback.selection;
+    let halo = (0.34 * selection).max(if spec.multi_selected { 0.24 } else { 0. });
+    if halo > 0. {
         let ring = Rect::new(ox - 2.0, 0.0, width + 4.0, h);
-        p.rounded(ring, CARD_RADIUS + 1.5, ring_color);
+        p.rounded(ring, CARD_RADIUS + 1.5, palette.primary.alpha(halo));
     }
 
-    // Card border + inner fill.
-    let border_color = if spec.focused {
-        palette.focus
-    } else if spec.selected || spec.multi_selected {
-        palette.primary
-    } else if spec.hovered {
-        palette.field_border
+    let outline = if spec.multi_selected { 1. } else { selection };
+    let (border_color, border_w) = if spec.focused {
+        (palette.focus, 2.)
     } else {
-        palette.border
+        // Drawn small, a line of one pixel would come and go.
+        let edge: f32 = if spec.show_detail { 1. } else { 2. };
+        // What has to be put right shows on the edge too, which a graph drawn small still tells.
+        let quiet = match spec.mark {
+            ItemMark::Failed => palette.state_failed,
+            ItemMark::Attention => palette.state_warning.alpha(0.8),
+            // An opened card can reach over the card below it: its edge is as clear as under the pointer.
+            _ => palette.border.mix(palette.field_border, if open { 1. } else { hover }),
+        };
+        (quiet.mix(palette.primary, outline), edge.max(2. * outline))
     };
-    let border_w = if spec.selected || spec.focused || spec.multi_selected {
-        2.0
-    } else if spec.hovered {
-        1.0
-    } else {
-        0.0
-    };
-    let fill = if spec.selected || spec.hovered { palette.surface_elevated } else { palette.surface };
-    if border_w > 0.0 {
-        p.rounded(card_rect, CARD_RADIUS, border_color);
-    }
+    let (fill, band) = (palette.surface, palette.rail);
+    p.rounded(card_rect, CARD_RADIUS, border_color);
     let inner = Rect::new(ox + border_w, border_w, (width - border_w * 2.0).max(0.0), (h - border_w * 2.0).max(0.0));
-    p.rounded(inner, (CARD_RADIUS - border_w).max(0.0), fill);
+    let corner = (CARD_RADIUS - border_w).max(0.0);
+    p.rounded(inner, corner, fill);
+    p.rounded(
+        Rect { h: CARD_HEADER_HEIGHT - border_w, ..inner },
+        Corners { top_left: corner, top_right: corner, bottom_right: 0.0, bottom_left: 0.0 },
+        band,
+    );
+    // The icon has the color of the kind of node on every card, paler on a stopped one.
+    let icon = (ox + KIND_ICON_AT.0, KIND_ICON_AT.1);
+    draw_icon(p, icon, spec.icon_color.alpha(content_alpha.max(0.7)));
 
-    // A quiet card still has a type glyph. Reserve saturated type marks for activity or warnings.
-    let icon = if spec.status_tone == CardStatusTone::Inactive && spec.status_text.is_empty() {
-        palette.secondary_text
-    } else {
-        spec.icon_color
-    };
-    if !spec.show_detail {
-        p.rounded(Rect::new(ox + ICON_TILE_X + 11., ICON_TILE_Y + 11., 16., 16.), 5., icon.alpha(content_alpha));
-    }
-    if spec.show_detail {
-        draw_icon(
-            p,
-            (ox + ICON_TILE_X + ICON_TILE_SIZE * 0.5, ICON_TILE_Y + ICON_TILE_SIZE * 0.5),
-            icon.alpha(content_alpha),
-        );
-    }
-
-    // Confirmation-required indicator badge on bottom-right corner of the icon tile (0 px height impact).
-    if spec.needs_confirm_badge {
-        let bx = ox + ICON_TILE_X + ICON_TILE_SIZE - 5.0;
-        let by = ICON_TILE_Y + ICON_TILE_SIZE - 5.0;
-        let badge_r = 6.5;
-        p.rounded(
-            Rect::new(bx - badge_r - 1.0, by - badge_r - 1.0, (badge_r + 1.0) * 2.0, (badge_r + 1.0) * 2.0),
-            badge_r + 1.0,
-            fill,
-        );
-        p.rounded(
-            Rect::new(bx - badge_r, by - badge_r, badge_r * 2.0, badge_r * 2.0),
-            badge_r,
-            palette.state_warning.alpha(if spec.inactive_dimmed { 0.85 } else { 1.0 }),
-        );
+    // Over the lower right corner of the icon, on a round patch of the band's ground.
+    if let Some(confirmed) = spec.confirmed {
+        let (x, y) = (icon.0 + 9.0, icon.1 + 8.0);
+        // The lines of the shield are too thin on a graph drawn small, which has a disc for it.
+        let patch = if spec.show_detail { 8.0 } else { 8.5 };
+        if spec.show_detail || !confirmed {
+            p.rounded(Rect::new(x - patch, y - patch, 2.0 * patch, 2.0 * patch), patch, band);
+        }
         if spec.show_detail {
-            // Crisp exclamation mark inside the confirmation badge.
-            let mark_color = palette.canvas;
-            p.rect(Rect::new(bx - 0.9, by - 3.8, 1.8, 4.4), mark_color);
-            p.rect(Rect::new(bx - 0.9, by + 1.8, 1.8, 1.8), mark_color);
+            let (icon, color) = if confirmed {
+                (IconName::ShieldCheck, palette.secondary_text)
+            } else {
+                (IconName::Shield, palette.state_warning)
+            };
+            p.icon(icon, Rect::new(x - 6.5, y - 6.5, 13.0, 13.0), color);
+        } else if !confirmed {
+            p.rounded(Rect::new(x - 7.0, y - 7.0, 14.0, 14.0), 7.0, palette.state_warning);
         }
     }
 
-    // Title (theme subheading, 1-line truncated, follows UI scaling).
-    let title_font = Font::ui(theme.typography.subheading);
-    let fitted_title = fit_identifier(p, title_font, spec.title, toggle_x - TITLE_X - 8. - extras.title_reserve);
-    let title_y = centered_line_top(fonts, title_font, HEADER_CENTER_Y);
-    p.text(title_font, (ox + TITLE_X, title_y), &fitted_title, palette.text.alpha(content_alpha));
+    // Title (theme subheading, 1-line truncated, follows UI scaling). It stays easy to read on a
+    // stopped card.
+    let title_font = Font::ui(theme.typography.subheading).weight(FontWeight::SEMIBOLD);
+    let fitted_title = fit_identifier(p, title_font, spec.title, toggle_x - TITLE_X - 8.);
+    p.text(
+        title_font,
+        (ox + TITLE_X, centered_line_top(fonts, title_font, HEADER_CENTER_Y)),
+        &fitted_title,
+        palette.text.alpha(content_alpha.max(0.76)),
+    );
 
     // The switch describes the saved setting even when the workflow is stopped.
-    if !extras.own_switch {
-        paint_card_toggle(p, ox + toggle_x, theme, spec.toggle_on, spec.show_detail);
+    if !own_switch {
+        paint_card_toggle(p, ox + toggle_x, theme, spec.toggle_on, spec.show_detail, feedback.toggle);
     }
 
-    // Tier 2: 7 px status dot + 11.5 px status 1-line (+ optional 5-bar level meter).
-    let dot_color = match spec.status_tone {
-        CardStatusTone::Active => STATUS_ACTIVE_GREEN,
-        CardStatusTone::Warning => palette.state_warning,
-        CardStatusTone::Inactive => palette.secondary_text.alpha(content_alpha),
-    };
-    let dot_cx = ox + 15.5;
-    let dot_cy = STATUS_CENTER_Y;
-    // A 7 px ring collapses to three pixels at Fit. Use more of the same 24 px tier.
-    let r = if spec.show_detail { 3.5 } else { 6. };
-    // Shape distinguishes running, idle and warning even without hue.
-    match spec.status_tone {
-        CardStatusTone::Active => p.rect(Rect::new(dot_cx - r, dot_cy - r, 2. * r, 2. * r), dot_color),
-        CardStatusTone::Inactive => {
-            p.rounded(Rect::new(dot_cx - r, dot_cy - r, 2. * r, 2. * r), r, dot_color);
-            p.rounded(Rect::new(dot_cx - r * 0.55, dot_cy - r * 0.55, r * 1.1, r * 1.1), r * 0.55, fill);
-        }
-        CardStatusTone::Warning => {
-            p.rect(Rect::new(dot_cx - 1.5, dot_cy - 5., 3., 6.), dot_color);
-            p.rect(Rect::new(dot_cx - 1.5, dot_cy + 2., 3., 3.), dot_color);
-        }
+    // The foot: the mark of the state, its words and a level meter.
+    let foot_y = h - CARD_FOOT_HEIGHT * 0.5;
+    let mark_color = spec.mark.color(theme);
+    // A graph drawn small takes more of the same band for the mark.
+    let size = if spec.show_detail { STATUS_MARK_SIZE } else { STATUS_MARK_SIZE + 5. };
+    paint_mark_in(p, spec.mark, mark_color, (ox + STATUS_MARK_X - size / 2., foot_y - size / 2.), size, spec.turn);
+    let handle = if spec.settings.is_some() { DRAWER_HANDLE_WIDTH + DRAWER_HANDLE_END - 12.0 } else { 0.0 };
+    let status_font = status_font(theme, spec.show_detail);
+    let meter = if spec.show_detail && spec.level_meter.is_some() { 34.0 } else { 0.0 };
+    let room = (status_room(width, spec.settings.is_some()) - meter).max(40.0);
+    let words = fit_text_width(p, status_font, spec.status_text, room);
+    p.text(
+        status_font,
+        (ox + STATUS_TEXT_X, centered_line_top(fonts, status_font, foot_y)),
+        &words,
+        status_color(theme, spec.mark),
+    );
+    if let Some(level) = spec.level_meter.filter(|_| spec.show_detail) {
+        paint_level_meter(
+            p,
+            ox + width - 12.0 - handle - 26.0,
+            foot_y,
+            level.clamp(0.0, 1.0),
+            STATUS_ACTIVE_GREEN,
+            palette.border,
+        );
     }
 
-    if spec.show_detail {
-        let meter_reserve = if spec.level_meter.is_some() { 34.0 } else { 0.0 };
-        let status_font = Font::ui(theme.typography.description);
-        let status_max_w = (width - 26.0 - 12.0 - meter_reserve).max(40.0);
-        let fitted_status = fit_text_width(p, status_font, spec.status_text, status_max_w);
-        let status_color = match spec.status_tone {
-            CardStatusTone::Warning => palette.state_warning,
-            CardStatusTone::Active => palette.secondary_text,
-            CardStatusTone::Inactive => palette.secondary_text.alpha(content_alpha),
-        };
-        let status_y = centered_line_top(fonts, status_font, dot_cy);
-        p.text(status_font, (ox + 26.0, status_y), &fitted_status, status_color);
-
-        if let Some(level) = spec.level_meter {
-            paint_level_meter(
-                p,
-                ox + width - 12.0 - 26.0,
-                dot_cy,
-                level.clamp(0.0, 1.0),
-                STATUS_ACTIVE_GREEN,
-                palette.border,
-            );
-        }
-    }
-
-    // The grip straddles the edge a drag moves. It widens and brightens where a press grabs it.
-    if spec.resize_active || spec.hovered || spec.focused || spec.selected {
-        let (w, h, color) = if spec.resize_active {
-            (RESIZE_GRIP_W + 2., RESIZE_GRIP_H + 8., palette.focus)
+    if spec.hovered || spec.focused || spec.selected || spec.resize_active {
+        let (grip_w, grip_color) = if spec.resize_active {
+            (RESIZE_GRIP_W + 2.0, palette.focus)
+        } else if spec.selected || spec.focused {
+            (RESIZE_GRIP_W, palette.focus)
         } else {
-            (RESIZE_GRIP_W, RESIZE_GRIP_H, palette.secondary_text)
+            (RESIZE_GRIP_W, palette.secondary_text)
         };
-        let grip = Rect::new(ox + width - w / 2., (RESIZE_BOTTOM - h) / 2., w, h);
-        p.rounded(grip, w / 2., color);
+        let grip_x = ox + width - 3.5 - grip_w * 0.5;
+        let grip_y = (CARD_HEADER_HEIGHT - RESIZE_GRIP_H) * 0.5;
+        p.rounded(Rect::new(grip_x, grip_y, grip_w, RESIZE_GRIP_H), grip_w * 0.5, grip_color);
     }
 
-    // Tier 3: Port rows (26 px each; input on left edge, output on right edge; 15 px circles).
+    // The ports: inputs on the left edge, outputs on the right one.
     let port_font = Font::ui(theme.typography.description);
     for (idx, port) in spec.in_ports.iter().enumerate() {
         let (cx, cy) = port_center_widget(PortDirection::In, idx);
-        paint_port_circle(p, (cx, cy), port, fill, content_alpha, palette.focus);
+        paint_port_circle(p, (cx, cy), port, content_alpha, palette.focus, palette.surface);
         if spec.show_detail {
             let label_alpha = match port.state {
                 PortVisualState::Incompatible => INCOMPATIBLE_PORT_OPACITY,
                 PortVisualState::Compatible | PortVisualState::KeyboardTarget => 1.0,
                 PortVisualState::Normal => content_alpha,
             };
-            let max_w = width * 0.44;
+            let max_w = port_label_room(width, idx < spec.out_ports.len());
             let fitted = fit_identifier(p, port_font, port.label, max_w);
-            let top = centered_line_top(fonts, port_font, cy);
-            p.text(port_font, (ox + 14.0, top), &fitted, palette.secondary_text.alpha(label_alpha));
+            p.text(
+                port_font,
+                (ox + PORT_LABEL_INSET, centered_line_top(fonts, port_font, cy)),
+                &fitted,
+                palette.secondary_text.alpha(label_alpha),
+            );
         }
     }
     for (idx, port) in spec.out_ports.iter().enumerate() {
         let (_, cy) = port_center_at(width, PortDirection::Out, idx);
         let cx = ox + width;
-        paint_port_circle(p, (cx, cy), port, fill, content_alpha, palette.focus);
+        paint_port_circle(p, (cx, cy), port, content_alpha, palette.focus, palette.surface);
         if spec.show_detail {
             let label_alpha = match port.state {
                 PortVisualState::Incompatible => INCOMPATIBLE_PORT_OPACITY,
                 PortVisualState::Compatible | PortVisualState::KeyboardTarget => 1.0,
                 PortVisualState::Normal => content_alpha,
             };
-            let max_w = width * 0.44;
+            let max_w = port_label_room(width, idx < spec.in_ports.len());
             let fitted = fit_identifier(p, port_font, port.label, max_w);
             let tw = p.measure(port_font, &fitted);
-            let top = centered_line_top(fonts, port_font, cy);
-            p.text(port_font, (ox + width - 14.0 - tw, top), &fitted, palette.secondary_text.alpha(label_alpha));
+            p.text(
+                port_font,
+                (ox + width - PORT_LABEL_INSET - tw, centered_line_top(fonts, port_font, cy)),
+                &fitted,
+                palette.secondary_text.alpha(label_alpha),
+            );
+        }
+    }
+}
+
+/// The words can take a second size on a graph drawn small, where the names of the ports do not fit.
+fn status_font(theme: &SegalTheme, detail: bool) -> Font {
+    Font::ui(if detail { theme.typography.description } else { theme.typography.description.min(20.0) })
+}
+
+fn status_color(theme: &SegalTheme, mark: ItemMark) -> Color {
+    match mark {
+        ItemMark::Attention | ItemMark::Failed => mark.color(theme),
+        ItemMark::Off | ItemMark::Stopped | ItemMark::Starting | ItemMark::Running => theme.palette.secondary_text,
+    }
+}
+
+/// The room for the name of a port on a card that is `width` wide. A port on the other side of the
+/// row, `opposite`, has its own name there.
+pub fn port_label_room(width: f32, opposite: bool) -> f32 {
+    if opposite { width * 0.44 } else { width - 2. * PORT_LABEL_INSET }
+}
+
+/// The handle in the lower right corner of a card that opens and closes its settings: a chevron that
+/// points where they go. Declare it at the foot of the card, [`CARD_FOOT_HEIGHT`] above its lower
+/// edge, in a row of the card's width. `grown` is how far the settings are open, from 0 to 1. Without
+/// `detail` the graph is drawn small. `name` says what a press does, and to which card. `keyboard`
+/// makes it a stop of Tab. Answers its response and whether it was pressed, with the pointer, the
+/// keyboard or assistive technology.
+pub fn card_drawer_handle(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    card_width: f32,
+    grown: f32,
+    name: &str,
+    detail: bool,
+    keyboard: bool,
+) -> (Response, bool) {
+    let palette = theme.palette;
+    let mut response = None;
+    ui.row().w(card_width - DRAWER_HANDLE_END).h(CARD_FOOT_HEIGHT).justify_end().children(|ui| {
+        let mut canvas = ui
+            .canvas(DRAWER_HANDLE_WIDTH, CARD_FOOT_HEIGHT)
+            .aria_role(Role::Button)
+            .aria_label(name)
+            .rounded(theme.radii.small);
+        if keyboard {
+            canvas = canvas.keys(&[Key::Enter, Key::Space]);
+        }
+        response = Some(canvas.paint(|p| {
+            let lit = p.response().hovered() || p.response().focused();
+            // The chevron ends where the switch above it does.
+            let middle = (DRAWER_HANDLE_WIDTH + DRAWER_HANDLE_END - 12.0 - 6.5, CARD_FOOT_HEIGHT * 0.5);
+            if lit && detail {
+                p.rounded(
+                    Rect::new(middle.0 - 13.0, middle.1 - 11.0, 26.0, 22.0),
+                    theme.radii.small,
+                    palette.surface_elevated,
+                );
+            }
+            // Few pixels are left of it at a small zoom: a larger and heavier mark stays a chevron.
+            let (reach, half, stroke) = if detail { (2.4, 4.8, 1.7) } else { (4.0, 7.5, 3.4) };
+            // It turns over as the settings open.
+            let depth = reach * (1.0 - 2.0 * grown);
+            let mut mark = Path::new();
+            mark.move_to(middle.0 - half, middle.1 - depth)
+                .line_to(middle.0, middle.1 + depth)
+                .line_to(middle.0 + half, middle.1 - depth);
+            p.stroke_path(
+                &mark,
+                StrokeStyle::new(stroke).cap(LineCap::Round).join(LineJoin::Round),
+                if lit { palette.text } else { palette.description_text },
+            );
+        }));
+    });
+    let response = response.expect("the handle is drawn");
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    let keyed = keyboard && (ui.key_pressed_on(&response, Key::Enter) || ui.key_pressed_on(&response, Key::Space));
+    let pressed = response.clicked() || keyed;
+    (response, pressed)
+}
+
+/// The words of the state at the foot of a card, as a button that leads to where what they say is
+/// changed. It takes the place of [`CardFrameSpec::status_text`]; declare it as
+/// [`card_drawer_handle`], whose room it leaves free with `settings`. `name` says what a press does.
+/// Answers its response and whether it was pressed.
+#[allow(clippy::too_many_arguments)]
+pub fn card_status_way(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    card_width: f32,
+    settings: bool,
+    mark: ItemMark,
+    words: &str,
+    name: &str,
+    detail: bool,
+    keyboard: bool,
+) -> (Response, bool) {
+    let mut response = None;
+    let fonts = ui.font_system().clone();
+    // From the left of the mark, which belongs to the words.
+    let start = STATUS_MARK_X - STATUS_MARK_SIZE;
+    let room = status_room(card_width, settings);
+    let words = words.to_owned();
+    ui.row().h(CARD_FOOT_HEIGHT).pl(start).children(|ui| {
+        let mut canvas = ui
+            .canvas(STATUS_TEXT_X - start + room, CARD_FOOT_HEIGHT)
+            .aria_role(Role::Button)
+            .aria_label(name)
+            .rounded(theme.radii.small);
+        if keyboard {
+            canvas = canvas.keys(&[Key::Enter, Key::Space]);
+        }
+        let (font, color, lit_color) = (status_font(theme, detail), status_color(theme, mark), theme.palette.text);
+        response = Some(canvas.paint(|p| {
+            let (left, middle) = (STATUS_TEXT_X - start, CARD_FOOT_HEIGHT * 0.5);
+            let color = if p.response().hovered() || p.response().focused() { lit_color } else { color };
+            let words = fit_text_width(p, font, &words, room - STATUS_ARROW_WIDTH);
+            p.text(font, (left, centered_line_top(&fonts, font, middle)), &words, color);
+            let end = left + p.measure(font, &words) + 6.0;
+            let mut arrow = Path::new();
+            arrow.move_to(end, middle - 3.6).line_to(end + 3.6, middle).line_to(end, middle + 3.6);
+            p.stroke_path(&arrow, StrokeStyle::new(1.5).cap(LineCap::Round).join(LineJoin::Round), color);
+        }));
+    });
+    let response = response.expect("the button is drawn");
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    let keyed = keyboard && (ui.key_pressed_on(&response, Key::Enter) || ui.key_pressed_on(&response, Key::Space));
+    let pressed = response.clicked() || keyed;
+    (response, pressed)
+}
+
+/// The room for the words of the state on a card that is `width` wide, beside the handle of its
+/// `settings`.
+fn status_room(width: f32, settings: bool) -> f32 {
+    let handle = if settings { DRAWER_HANDLE_WIDTH + DRAWER_HANDLE_END - 12.0 } else { 0.0 };
+    (width - STATUS_TEXT_X - 12.0 - handle).max(40.0)
+}
+
+/// The row under the settings of an opened card: `words` at its end lead to all of the node's
+/// settings. `name` says which node's. Answers the response of the button.
+pub fn card_settings_foot(
+    ui: &mut Ui<'_>,
+    layout: CardSettingsLayout,
+    card_width: f32,
+    words: &str,
+    name: &str,
+    keyboard: bool,
+) -> Response {
+    let mut response = None;
+    // The button has its own room around the words, which end where the fields above them do.
+    ui.row()
+        .w(layout.row_width(card_width) + CardSettingsLayout::INSET - DRAWER_HANDLE_END)
+        .h(layout.foot_height)
+        .justify_end()
+        .items_center()
+        .children(|ui| {
+            response = Some(
+                ui.button(words)
+                    .small()
+                    .ghost()
+                    .icon_end(IconName::ChevronRight)
+                    .tab_stop(keyboard)
+                    .aria_label(name)
+                    .response(),
+            );
+        });
+    response.expect("the button is drawn")
+}
+
+/// One setting of an opened card: its label, and the field that `field` draws in the space that
+/// its `kind` takes. That space takes the pointer even while the field is disabled, so that a
+/// press meant for the field neither moves the card nor opens anything. Answers the response of
+/// that space.
+#[allow(clippy::too_many_arguments)]
+pub fn card_setting_row(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    layout: CardSettingsLayout,
+    card_width: f32,
+    label: &str,
+    kind: CardField,
+    field: impl FnOnce(&mut Ui<'_>),
+) -> Response {
+    let (row, space) = (layout.row_width(card_width), layout.field_width(card_width, kind));
+    let (above, wide) = (layout.above(kind), kind == CardField::Words);
+    let gap = if above { 0.0 } else { CardSettingsLayout::LABEL_GAP };
+    let beside = if above { row } else { row - space - gap };
+    let mut ground = None;
+    let body = |ui: &mut Ui<'_>| {
+        let words = if wide { ui.row().max_w(beside) } else { ui.row().w(beside) };
+        words.children(|ui| {
+            ui.text(label).truncate().text_size(theme.typography.description).text_color(theme.palette.secondary_text);
+        });
+        let area = if wide { ui.stack().w_fill() } else { ui.stack().w(space) };
+        // The space reaches the row above and the one below: no press falls between two fields.
+        let tall = layout.field_height + CardSettingsLayout::GAP;
+        area.h(tall).children(|ui| {
+            ground = Some(ui.canvas(Sizing::FILL, tall).paint(|_| {}));
+            ui.column().w_fill().h(tall).justify_center().children(|ui| {
+                ui.column().w_fill().h(layout.field_height).children(field);
+            });
+        });
+    };
+    let container = if above { ui.column().justify_center() } else { ui.row().items_center() };
+    container.w(row).h(layout.row_height(kind)).gap(gap).children(body);
+    ground.expect("the field's space is drawn")
+}
+
+/// The field of a number on a card, drawn by `show`: its two steps and the number on one ground.
+pub fn card_stepper(ui: &mut Ui<'_>, show: impl FnOnce(&mut Ui<'_>) -> Response) -> Response {
+    let theme = ui.theme();
+    let clear = theme.surface.alpha(0.0);
+    let inside =
+        cpui::Theme { surface: clear, border: clear, border_strong: clear, secondary: clear, spacing: 0.0, ..theme };
+    let mut response = None;
+    ui.row().w_fill().h_fill().rounded(theme.radius).bg(theme.surface).children(|ui| {
+        ui.with_theme(inside, |ui| response = Some(show(ui)));
+    });
+    response.expect("the field is drawn")
+}
+
+/// One value of an opened card that is only shown there: its label, and `value` at the end of the row.
+pub fn card_value_row(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    layout: CardSettingsLayout,
+    card_width: f32,
+    label: &str,
+    value: &str,
+) {
+    let row = layout.row_width(card_width);
+    let above = layout.above(CardField::Value);
+    let words = |ui: &mut Ui<'_>| {
+        ui.text(label).text_size(theme.typography.description).text_color(theme.palette.secondary_text).truncate();
+        let value = |ui: &mut Ui<'_>| {
+            ui.text(value).text_size(theme.typography.description).text_color(theme.palette.text).truncate();
+        };
+        if above {
+            value(ui)
+        } else {
+            ui.row().w_fill().justify_end().children(value);
+        }
+    };
+    let container =
+        if above { ui.column().justify_center() } else { ui.row().items_center().gap(CardSettingsLayout::LABEL_GAP) };
+    container.w(row).h(layout.row_height(CardField::Value)).children(words);
+}
+
+/// What [`NodeCard::show`] reports back.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub struct NodeCardResponse<R> {
+    /// The card's canvas, which carries keyboard focus and pointer state.
+    pub card: Response,
+    /// The part under the pointer while the pointer is on the card and not on one of its controls.
+    pub zone: Option<CardHitZone>,
+    /// The new state of the switch, on the frame the user flipped it.
+    pub switched: Option<bool>,
+    /// What the settings closure returned while the settings were open.
+    pub settings: Option<R>,
+}
+
+/// Settings a [`NodeCard`] shows between its ports and its 32 px foot.
+struct CardSettings<'a> {
+    label: &'a str,
+    rows: usize,
+    open: &'a mut bool,
+}
+
+/// A node card with controls the user can press: the header switch, the lower-right drawer handle
+/// that shows or hides the settings, and the settings themselves.
+///
+/// The card draws the 40 px dark header band, edge ports (including vertical double-ring capsules
+/// for multi-input ports), optional open settings drawer, and 32 px foot with [`ItemMark`] and
+/// drawer handle. Opening the drawer moves the foot down without moving any port, so wires stay
+/// where they are.
+///
+/// ```
+/// use segal_cpui::{ItemMark, SegalTheme, node_card::*};
+/// let theme = SegalTheme::default();
+/// let (mut on, mut open, mut width) = (true, true, 800);
+/// cpui::doctest::show(move |ui| {
+///     let spec = CardFrameSpec {
+///         width: CARD_WIDTH,
+///         title: "Resize",
+///         icon_color: theme.palette.primary,
+///         confirmed: None,
+///         toggle_on: on,
+///         inactive_dimmed: false,
+///         selected: false,
+///         multi_selected: false,
+///         hovered: false,
+///         focused: false,
+///         resize_active: false,
+///         show_detail: true,
+///         mark: ItemMark::Stopped,
+///         turn: 0.0,
+///         status_text: "Ready",
+///         level_meter: None,
+///         in_ports: &[],
+///         out_ports: &[],
+///         settings: None,
+///     };
+///     let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 1, &mut open);
+///     let shown = card.show(ui, &theme, |_, _, _| {}, |ui| {
+///         segal_cpui::property_row(ui, &theme, "Width", |ui| {
+///             let field = segal_cpui::NumberField { label: "Width", range: 1..=8192, step: 1, decimals: 0 };
+///             field.show(ui, &theme, &mut width);
+///         });
+///     });
+///     if let Some(next) = shown.switched {
+///         on = next;
+///     }
+/// });
+/// ```
+#[must_use = "a card is declared by `show`"]
+pub struct NodeCard<'a> {
+    spec: &'a CardFrameSpec<'a>,
+    switch: &'a str,
+    keys: &'a [Key],
+    settings: Option<CardSettings<'a>>,
+}
+
+impl<'a> NodeCard<'a> {
+    /// `switch` names the switch in the header for assistive technology.
+    pub fn new(spec: &'a CardFrameSpec<'a>, switch: &'a str) -> Self {
+        Self { spec, switch, keys: &[], settings: None }
+    }
+
+    /// Keys the card handles while it has the keyboard. Read them with
+    /// [`Ui::key_pressed_on`] on [`NodeCardResponse::card`].
+    pub fn keys(mut self, keys: &'a [Key]) -> Self {
+        self.keys = keys;
+        self
+    }
+
+    /// Adds a lower-right drawer handle in the 32 px foot that shows and hides `rows` rows of
+    /// settings between the ports and the foot. `label` names the handle for assistive technology.
+    /// [`card_body_height`] tells how much taller the card is while they are shown.
+    pub fn settings(mut self, label: &'a str, rows: usize, open: &'a mut bool) -> Self {
+        self.settings = Some(CardSettings { label, rows, open });
+        self
+    }
+
+    /// Declares the card. Its canvas reaches [`PORT_OVERHANG`] past the card on both sides, so
+    /// place it that much to the left of the card's position.
+    ///
+    /// While [`CardFrameSpec::show_detail`] is off, the card declares no controls: they would be
+    /// too small to hit. It keeps its height, and bars stand for the settings.
+    pub fn show<R>(
+        self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
+        settings: impl FnOnce(&mut Ui<'_>) -> R,
+    ) -> NodeCardResponse<R> {
+        let Self { spec, switch, keys, settings: fold } = self;
+        let (inputs, outputs) = (spec.in_ports.len(), spec.out_ports.len());
+        let (width, closed_h) = (spec.width, card_height(inputs, outputs));
+        let settings_top = card_settings_top(inputs, outputs);
+        let rows = fold.as_ref().map_or(0, |fold| fold.rows);
+        let full = card_body_height(rows);
+        let flat = theme.with_ui_scaling(100);
+        let shown = ui.animate("node-card-settings", f32::from(fold.as_ref().is_some_and(|fold| *fold.open)));
+        let body = full * shown;
+        let total_h = closed_h + body;
+        let hovered = ui.local("node-card-hover", || false);
+        let feedback = CardFeedback::sample(ui, spec.selected, spec.toggle_on);
+        let fonts = ui.font_system().clone();
+        let detail = spec.show_detail;
+        let has_settings = fold.is_some();
+        let (mut switched, mut result) = (None, None);
+        let stack = ui.stack().w(width + 2.0 * PORT_OVERHANG).h(total_h);
+        let (card, whole) = stack.children_with_response(|ui| {
+            // The card shows the focus with its own edge. CPUI's ring would go around the
+            // canvas, which is wider than the card.
+            let outer = ui.theme();
+            let quiet = Theme { ring: outer.ring.alpha(0.0), ..outer };
+            let card = ui.with_theme(quiet, |ui| {
+                ui.canvas(width + 2.0 * PORT_OVERHANG, total_h)
+                    .focusable()
+                    .keys(keys)
+                    .track_pointer()
+                    .aria_role(Role::Group)
+                    .aria_label(spec.title)
+                    .aria_description(spec.status_text)
+                    .paint(|p| {
+                        let spec = CardFrameSpec {
+                            hovered: spec.hovered || hovered,
+                            focused: spec.focused || p.response().focus_ring() > 0.0,
+                            settings: has_settings.then_some(body),
+                            ..spec.clone()
+                        };
+                        paint_frame(p, &fonts, &flat, &spec, feedback, detail, draw_icon);
+                        if !detail && body > 0.0 {
+                            paint_settings_bars(p, &flat, (width, settings_top), rows, body);
+                        }
+                    })
+            });
+            if detail {
+                switched = card_switch(ui, spec, switch);
+            }
+            if let Some(fold) = fold
+                && detail
+            {
+                let mut toggled = false;
+                ui.row().absolute().left(PORT_OVERHANG).top(total_h - CARD_FOOT_HEIGHT).children(|ui| {
+                    let (_, pressed) = card_drawer_handle(ui, &flat, width, shown, fold.label, detail, true);
+                    toggled = pressed;
+                });
+                if toggled {
+                    *fold.open = !*fold.open;
+                    ui.request_repaint();
+                }
+                if body > 0.0 {
+                    let area = ui.stack().absolute().left(PORT_OVERHANG).top(settings_top).w(width).h(body);
+                    let up = crate::widgets::scale(theme);
+                    area.overflow_hidden().scale(1.0 / up).children(|ui| {
+                        // The theme keeps controls from getting too low at a small scaling.
+                        // The card's own size decides that here.
+                        let rows = Theme { control_height_sm: CARD_ROW_HEIGHT * up, ..ui.theme() };
+                        let column = ui.column().absolute().left(0).top(0).w(width * up).h(full * up);
+                        let column = column.px(12.0 * up).py(CARD_BODY_PAD * up).gap(CARD_ROW_GAP * up);
+                        result = Some(column.children(|ui| ui.with_theme(rows, settings)));
+                    });
+                }
+            }
+            card
+        });
+        if whole.hovered() != hovered {
+            ui.local_mut("node-card-hover", || false, |kept| *kept = whole.hovered());
+            CardFeedback::observe_hover(ui, whole.hovered());
+            ui.request_repaint();
+        }
+        let (at, scale) = (card.rect(), ui.subtree_scale());
+        let zone = ui.pointer().filter(|_| card.hovered()).map(|(x, y)| {
+            let at = ((x - at.x) / scale - PORT_OVERHANG, (y - at.y) / scale);
+            match hit_test_at(width, at.0, at.1, inputs, outputs) {
+                // Without its own switch the card shows a mark that is too small to press.
+                CardHitZone::Toggle => CardHitZone::Body,
+                zone => zone,
+            }
+        });
+        NodeCardResponse { card, zone, switched, settings: result }
+    }
+}
+
+/// CPUI's switch placed in the 40 px header's switch slot, leaving the right-edge resize strip clear.
+fn card_switch(ui: &mut Ui<'_>, spec: &CardFrameSpec<'_>, name: &str) -> Option<bool> {
+    const TRACK: (f32, f32) = (36.0, 20.0);
+    // Keep the clickable target right-aligned to the 12 px inset and clear of the resize strip.
+    const TARGET: f32 = 44.0;
+    let (base, enlarged) = (ui.theme(), 19.2 / TRACK.1);
+    let scoped = Theme { font_size: TRACK.1 / 2.0, ..base };
+    let right_x = PORT_OVERHANG + spec.width - 12.0;
+    let x = right_x - TRACK.0 * enlarged - (TARGET - TRACK.0) * 0.5 * enlarged;
+    let y = HEADER_CENTER_Y - TOGGLE_H * 0.5;
+    let place = ui.row().absolute().left(x).top(y).w(TARGET * enlarged).h(TOGGLE_H).items_center();
+    place.scale(enlarged).children(|ui| {
+        ui.with_theme(scoped, |ui| {
+            let mut on = spec.toggle_on;
+            ui.switch(&mut on, "")
+                .min_w(TARGET)
+                .min_h(TOGGLE_H / enlarged)
+                .aria_label(name)
+                .response()
+                .changed()
+                .then_some(on)
+        })
+    })
+}
+
+/// Bars where the settings are, for a card too small to read.
+fn paint_settings_bars(
+    p: &mut cpui::Painter<'_>,
+    theme: &SegalTheme,
+    (width, top): (f32, f32),
+    rows: usize,
+    body: f32,
+) {
+    let (row, pitch) = (CARD_ROW_HEIGHT, CARD_ROW_HEIGHT + CARD_ROW_GAP);
+    for i in 0..rows {
+        let y = CARD_BODY_PAD + i as f32 * pitch + row / 4.0;
+        if y + row / 2.0 <= body {
+            let bar = Rect::new(PORT_OVERHANG + 12.0, top + y, width - 24.0, row / 2.0);
+            p.rounded(bar, theme.radii.small, theme.palette.border);
         }
     }
 }
@@ -544,286 +1142,20 @@ pub fn paint_ghost_card(
         palette.primary.alpha(0.85),
     );
 
-    if zoom >= 0.45 {
-        let tile = Rect::new(
-            at.0 + ICON_TILE_X * zoom,
-            at.1 + ICON_TILE_Y * zoom,
-            ICON_TILE_SIZE * zoom,
-            ICON_TILE_SIZE * zoom,
-        );
-        p.rounded(tile, ICON_TILE_RADIUS * zoom, icon_color.alpha(0.22));
-        if zoom >= 0.70 {
-            draw_icon(p, (tile.x + tile.w * 0.5, tile.y + tile.h * 0.5), icon_color.alpha(0.85));
-        }
-        let font = Font::ui((theme.typography.body * zoom).clamp(9.0, 28.0)).weight(FontWeight::SEMIBOLD);
-        let fitted = fit_identifier(p, font, title, (TITLE_W * zoom).max(40.0));
-        let top = centered_line_top(fonts, font, at.1 + HEADER_CENTER_Y * zoom);
-        p.text(font, (at.0 + TITLE_X * zoom, top), &fitted, palette.text.alpha(0.85));
-    }
+    // As large as on the card that will stand there.
+    draw_icon(p, (at.0 + KIND_ICON_AT.0 * zoom, at.1 + KIND_ICON_AT.1 * zoom), icon_color.alpha(0.85));
+    let font = ghost_font(theme, zoom);
+    let fitted = fit_identifier(p, font, title, TITLE_W * zoom);
+    p.text(
+        font,
+        (at.0 + TITLE_X * zoom, centered_line_top(fonts, font, at.1 + HEADER_CENTER_Y * zoom)),
+        &fitted,
+        palette.text.alpha(0.85),
+    );
 }
 
-/// What the user did on a [`NodeCard`] this frame.
-#[derive(Clone, Debug)]
-#[non_exhaustive]
-pub struct NodeCardResponse<R> {
-    /// The card outside its controls. A press here selects or drags it, and it takes the
-    /// keyboard as one stop before its controls.
-    pub card: Response,
-    /// The part of the card under the pointer. `None` over the switch, the settings button and
-    /// the settings' controls, which answer for themselves.
-    pub zone: Option<CardHitZone>,
-    /// The state the user asked the switch for. The application decides whether it takes effect.
-    pub switched: Option<bool>,
-    /// What the closure that declares the settings returned, while they are shown.
-    pub settings: Option<R>,
-}
-
-/// Settings a [`NodeCard`] shows below its ports.
-struct CardSettings<'a> {
-    label: &'a str,
-    rows: usize,
-    open: &'a mut bool,
-}
-
-/// A node card with controls the user can press: the switch, a button that shows or hides the
-/// settings, and the settings themselves.
-///
-/// The card looks as [`paint_card_frame`] draws it, on the same geometry, so
-/// [`port_center_at`] and [`hit_test_at`] hold for both. The settings go below the ports.
-/// Showing them never moves a port, and a wire stays where it is.
-///
-/// A card is measured in graph px, so it does not follow the theme's UI scaling. Multiply the
-/// canvas's zoom by the user's scaling instead, and pass the theme the rest of the screen uses:
-/// a menu or a tooltip opened from the card then has the size it has everywhere else.
-///
-/// ```
-/// use segal_cpui::{SegalTheme, node_card::*};
-/// let theme = SegalTheme::default();
-/// let (mut on, mut open, mut width) = (true, true, 800);
-/// cpui::doctest::show(move |ui| {
-///     let spec = CardFrameSpec {
-///         width: CARD_WIDTH,
-///         title: "Resize",
-///         icon_color: theme.palette.primary,
-///         needs_confirm_badge: false,
-///         toggle_on: on,
-///         inactive_dimmed: false,
-///         selected: false,
-///         multi_selected: false,
-///         hovered: false,
-///         focused: false,
-///         resize_active: false,
-///         show_detail: true,
-///         status_tone: CardStatusTone::Inactive,
-///         status_text: "Ready",
-///         level_meter: None,
-///         in_ports: &[],
-///         out_ports: &[],
-///     };
-///     let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 1, &mut open);
-///     let shown = card.show(ui, &theme, |_, _, _| {}, |ui| {
-///         segal_cpui::property_row(ui, &theme, "Width", |ui| {
-///             let field = segal_cpui::NumberField { label: "Width", range: 1..=8192, step: 1, decimals: 0 };
-///             field.show(ui, &theme, &mut width);
-///         });
-///     });
-///     if let Some(next) = shown.switched {
-///         on = next;
-///     }
-/// });
-/// ```
-#[must_use = "a card is declared by `show`"]
-pub struct NodeCard<'a> {
-    spec: &'a CardFrameSpec<'a>,
-    switch: &'a str,
-    keys: &'a [Key],
-    settings: Option<CardSettings<'a>>,
-}
-
-impl<'a> NodeCard<'a> {
-    /// `switch` names the switch in the header for assistive technology.
-    pub fn new(spec: &'a CardFrameSpec<'a>, switch: &'a str) -> Self {
-        Self { spec, switch, keys: &[], settings: None }
-    }
-
-    /// Keys the card handles while it has the keyboard. Read them with
-    /// [`Ui::key_pressed_on`] on [`NodeCardResponse::card`].
-    pub fn keys(mut self, keys: &'a [Key]) -> Self {
-        self.keys = keys;
-        self
-    }
-
-    /// Adds a button beside the switch that shows and hides `rows` rows of settings. `label`
-    /// names the button and is its tooltip. [`card_body_height`] tells how much taller the card
-    /// is while they are shown.
-    pub fn settings(mut self, label: &'a str, rows: usize, open: &'a mut bool) -> Self {
-        self.settings = Some(CardSettings { label, rows, open });
-        self
-    }
-
-    /// Declares the card. Its canvas reaches [`PORT_OVERHANG`] past the card on both sides, so
-    /// place it that much to the left of the card's position.
-    ///
-    /// While [`CardFrameSpec::show_detail`] is off, the card declares no controls: they would be
-    /// too small to hit. It keeps its height, and bars stand for the settings.
-    pub fn show<R>(
-        self,
-        ui: &mut Ui<'_>,
-        theme: &SegalTheme,
-        draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
-        settings: impl FnOnce(&mut Ui<'_>) -> R,
-    ) -> NodeCardResponse<R> {
-        let Self { spec, switch, keys, settings: fold } = self;
-        let (inputs, outputs) = (spec.in_ports.len(), spec.out_ports.len());
-        let (width, ports) = (spec.width, card_height(inputs, outputs));
-        let rows = fold.as_ref().map_or(0, |fold| fold.rows);
-        let full = card_body_height(rows);
-        let flat = theme.with_ui_scaling(100);
-        let shown = ui.animate("node-card-settings", f32::from(fold.as_ref().is_some_and(|fold| *fold.open)));
-        let body = full * shown;
-        let hovered = ui.local("node-card-hover", || false);
-        let fonts = ui.font_system().clone();
-        let detail = spec.show_detail;
-        let (mut switched, mut result) = (None, None);
-        let stack = ui.stack().w(width + 2.0 * PORT_OVERHANG).h(ports + body);
-        let (card, whole) = stack.children_with_response(|ui| {
-            // The card shows the focus with its own edge. CPUI's ring would go around the
-            // canvas, which is wider than the card.
-            let outer = ui.theme();
-            let quiet = Theme { ring: outer.ring.alpha(0.0), ..outer };
-            let card = ui.with_theme(quiet, |ui| {
-                ui.canvas(width + 2.0 * PORT_OVERHANG, ports + body)
-                    .focusable()
-                    .keys(keys)
-                    .track_pointer()
-                    .aria_role(Role::Group)
-                    .aria_label(spec.title)
-                    .aria_description(spec.status_text)
-                    .paint(|p| {
-                        let spec = CardFrameSpec {
-                            hovered: spec.hovered || hovered,
-                            focused: spec.focused || p.response().focus_ring() > 0.0,
-                            ..spec.clone()
-                        };
-                        let title_reserve = if fold.is_some() { DISCLOSURE_SIZE } else { 0.0 };
-                        let extras = Extras { body, title_reserve, own_switch: detail };
-                        paint_frame(p, &fonts, &flat, &spec, extras, draw_icon);
-                        if body > 0.0 {
-                            let line = Rect::new(PORT_OVERHANG + 12.0, ports, width - 24.0, 1.0);
-                            p.rect(line, theme.palette.border);
-                        }
-                        if !detail {
-                            paint_settings_bars(p, &flat, (width, ports), rows, body);
-                        }
-                    })
-            });
-            if detail {
-                switched = card_switch(ui, spec, switch);
-            }
-            if let Some(fold) = fold
-                && detail
-            {
-                disclosure(ui, theme, width, fold.label, fold.open);
-                if body > 0.0 {
-                    let area = ui.stack().absolute().left(PORT_OVERHANG).top(ports).w(width).h(body);
-                    let up = crate::widgets::scale(theme);
-                    area.overflow_hidden().scale(1.0 / up).children(|ui| {
-                        // The theme keeps controls from getting too low at a small scaling.
-                        // The card's own size decides that here.
-                        let rows = Theme { control_height_sm: CARD_ROW_HEIGHT * up, ..ui.theme() };
-                        let column = ui.column().absolute().left(0).top(0).w(width * up).h(full * up);
-                        let column = column.px(12.0 * up).py(CARD_BODY_PAD * up).gap(CARD_ROW_GAP * up);
-                        result = Some(column.children(|ui| ui.with_theme(rows, settings)));
-                    });
-                }
-            }
-            card
-        });
-        if whole.hovered() != hovered {
-            ui.local_mut("node-card-hover", || false, |kept| *kept = whole.hovered());
-            ui.request_repaint();
-        }
-        let (at, scale) = (card.rect(), ui.subtree_scale());
-        let zone = ui.pointer().filter(|_| card.hovered()).map(|(x, y)| {
-            let at = ((x - at.x) / scale - PORT_OVERHANG, (y - at.y) / scale);
-            match hit_test_at(width, at.0, at.1, inputs, outputs) {
-                // Without its own switch the card shows a mark that is too small to press.
-                CardHitZone::Toggle => CardHitZone::Body,
-                zone => zone,
-            }
-        });
-        NodeCardResponse { card, zone, switched, settings: result }
-    }
-}
-
-// The controls of a card are laid out at the theme's UI scaling and then drawn at the size they
-// have at 100%. What they open is not scaled back, so it matches the rest of the screen.
-
-/// CPUI's switch, enlarged to the size [`paint_card_frame`] paints it.
-fn card_switch(ui: &mut Ui<'_>, spec: &CardFrameSpec<'_>, name: &str) -> Option<bool> {
-    const TRACK: (f32, f32) = (36.0, 20.0);
-    // CPUI centers the track in a target wider than the track and the gap of its empty label.
-    // The target then ends before the resize strip on the card's edge.
-    const TARGET: f32 = 45.0;
-    let (base, enlarged) = (ui.theme(), TOGGLE_H / TRACK.1);
-    // CPUI's track has one size, but the row around it is as tall as a line of its empty label.
-    let scoped = Theme { font_size: TRACK.1 / 2.0, ..base };
-    let x = PORT_OVERHANG + spec.width - 12.0 - TOGGLE_W - (TARGET - TRACK.0) / 2.0 * enlarged;
-    let place = ui.row().absolute().left(x).top(TOGGLE_Y).w(TARGET * enlarged).h(TOGGLE_H);
-    place.scale(enlarged).children(|ui| {
-        ui.with_theme(scoped, |ui| {
-            let mut on = spec.toggle_on;
-            ui.switch(&mut on, "").min_w(TARGET).aria_label(name).response().changed().then_some(on)
-        })
-    })
-}
-
-/// The button that shows and hides the settings. It carries the arrow of [`crate::fold`].
-fn disclosure(ui: &mut Ui<'_>, theme: &SegalTheme, width: f32, label: &str, open: &mut bool) {
-    let hovered = ui.local("node-card-disclosure", || false);
-    let (base, up) = (ui.theme(), crate::widgets::scale(theme));
-    let clear = theme.palette.secondary_hover.alpha(0.0);
-    let scoped = Theme {
-        control_height_sm: DISCLOSURE_SIZE * up,
-        muted: theme.palette.secondary_hover,
-        muted_foreground: theme.palette.secondary_text,
-        // The arrow tells that the settings are open. A pressed fill would tell it twice.
-        secondary: if hovered { theme.palette.secondary_hover } else { clear },
-        ..base
-    };
-    let x = PORT_OVERHANG + width - 12.0 - TOGGLE_W - 8.0 - DISCLOSURE_SIZE;
-    let y = HEADER_CENTER_Y - DISCLOSURE_SIZE / 2.0;
-    let place = ui.stack().absolute().left(x).top(y).w(DISCLOSURE_SIZE).h(DISCLOSURE_SIZE);
-    let button = place.scale(1.0 / up).children(|ui| {
-        ui.row().absolute().left(0).top(0).children(|ui| {
-            ui.with_theme(scoped, |ui| {
-                let icon = if *open { IconName::ChevronUp } else { IconName::ChevronDown };
-                ui.toggle(open, "").icon(icon).icon_only().small().aria_label(label).tooltip(label).response()
-            })
-        })
-    });
-    if button.hovered() != hovered {
-        ui.local_mut("node-card-disclosure", || false, |kept| *kept = button.hovered());
-        ui.request_repaint();
-    }
-}
-
-/// Bars where the settings are, for a card too small to read.
-fn paint_settings_bars(
-    p: &mut cpui::Painter<'_>,
-    theme: &SegalTheme,
-    (width, top): (f32, f32),
-    rows: usize,
-    body: f32,
-) {
-    let (row, pitch) = (CARD_ROW_HEIGHT, CARD_ROW_HEIGHT + CARD_ROW_GAP);
-    for i in 0..rows {
-        let y = CARD_BODY_PAD + i as f32 * pitch + row / 4.0;
-        if y + row / 2.0 <= body {
-            let bar = Rect::new(PORT_OVERHANG + 12.0, top + y, width - 24.0, row / 2.0);
-            p.rounded(bar, theme.radii.small, theme.palette.border);
-        }
-    }
+fn ghost_font(theme: &SegalTheme, zoom: f32) -> Font {
+    Font::ui(theme.typography.subheading * zoom).weight(FontWeight::SEMIBOLD)
 }
 
 fn toggle_colors(theme: &SegalTheme, on: bool) -> (Color, Color) {
@@ -831,15 +1163,28 @@ fn toggle_colors(theme: &SegalTheme, on: bool) -> (Color, Color) {
     if on { (palette.primary, palette.on_primary) } else { (palette.field_border, crate::tokens::SWITCH_THUMB_OFF) }
 }
 
-fn paint_card_toggle(p: &mut cpui::Painter<'_>, x: f32, theme: &SegalTheme, on: bool, detail: bool) {
+/// Where the header's switch is drawn, in a room that starts at `x`: as much smaller than the room as
+/// every other switch is drawn smaller than CPUI's, at the room's end, and centered vertically.
+fn toggle_track(x: f32, theme: &SegalTheme) -> Rect {
+    let share = crate::widgets::switch_scale(theme);
+    let (w, h) = (TOGGLE_W * share, TOGGLE_H * share);
+    Rect::new(x + TOGGLE_W - w, TOGGLE_Y + (TOGGLE_H - h) * 0.5, w, h)
+}
+
+fn paint_card_toggle(p: &mut cpui::Painter<'_>, x: f32, theme: &SegalTheme, on: bool, detail: bool, position: f32) {
     let (track, thumb) = toggle_colors(theme, on);
+    // At low zoom the track alone carries the state. Switch most of its color
+    // immediately, easing only the last quarter of the change.
+    let track =
+        if detail { track } else { track.mix(toggle_colors(theme, !on).0, (f32::from(on) - position).abs() * 0.25) };
     // A single fill keeps fractional zoom from rasterizing an uneven outline.
-    p.rounded(Rect::new(x, TOGGLE_Y, TOGGLE_W, TOGGLE_H), TOGGLE_H * 0.5, track);
+    let pill = toggle_track(x, theme);
+    p.rounded(pill, pill.h * 0.5, track);
     if detail {
-        let inset = 3.;
-        let diameter = TOGGLE_H - 2. * inset;
-        let left = if on { TOGGLE_W - diameter - inset } else { inset };
-        p.rounded(Rect::new(x + left, TOGGLE_Y + inset, diameter, diameter), diameter * 0.5, thumb);
+        let inset = pill.h * 0.125;
+        let diameter = pill.h - 2. * inset;
+        let left = inset + position * (pill.w - diameter - 2. * inset);
+        p.rounded(Rect::new(pill.x + left, pill.y + inset, diameter, diameter), diameter * 0.5, thumb);
     }
 }
 
@@ -847,19 +1192,33 @@ fn paint_port_circle(
     p: &mut cpui::Painter<'_>,
     center: (f32, f32),
     port: &CardPortSpec<'_>,
-    card_bg: Color,
     card_alpha: f32,
     focus_color: Color,
+    cutout_bg: Color,
 ) {
-    let (r, alpha, filled) = match port.state {
-        PortVisualState::Compatible => (PORT_RADIUS_COMPATIBLE, 1.0, true),
-        PortVisualState::KeyboardTarget => (PORT_RADIUS_COMPATIBLE + 1.0, 1.0, true),
-        PortVisualState::Incompatible => (PORT_RADIUS, INCOMPATIBLE_PORT_OPACITY, port.connected),
-        PortVisualState::Normal => {
-            (PORT_RADIUS, if port.connected { card_alpha.max(0.75) } else { card_alpha }, port.connected)
-        }
+    let (r, alpha) = match port.state {
+        PortVisualState::Compatible => (PORT_RADIUS_COMPATIBLE, 1.0),
+        PortVisualState::KeyboardTarget => (PORT_RADIUS_COMPATIBLE + 1.0, 1.0),
+        PortVisualState::Incompatible => (PORT_RADIUS, INCOMPATIBLE_PORT_OPACITY),
+        PortVisualState::Normal => (PORT_RADIUS, card_alpha.max(0.75)),
     };
     let color = port.color.alpha(alpha);
+    if port.multi {
+        // Multi-input socket: vertical double-ring capsule (taller than wide, distinct without relying on color alone).
+        let half_w = r * 0.82;
+        let half_h = r * 1.32;
+        if port.state == PortVisualState::KeyboardTarget {
+            let (hw, hh) = (half_w + 3.0, half_h + 3.0);
+            p.rounded(Rect::new(center.0 - hw, center.1 - hh, hw * 2.0, hh * 2.0), hw, focus_color.alpha(0.45));
+        }
+        p.rounded(Rect::new(center.0 - half_w, center.1 - half_h, half_w * 2.0, half_h * 2.0), half_w, color);
+        let ring = 2.0_f32;
+        let (iw, ih) = ((half_w - ring).max(1.0), (half_h - ring).max(1.0));
+        p.rounded(Rect::new(center.0 - iw, center.1 - ih, iw * 2.0, ih * 2.0), iw, cutout_bg);
+        let (cw, ch) = ((iw - 1.5).max(1.0), (ih - 1.5).max(1.0));
+        p.rounded(Rect::new(center.0 - cw, center.1 - ch, cw * 2.0, ch * 2.0), cw, color);
+        return;
+    }
     if port.state == PortVisualState::KeyboardTarget {
         let halo_r = r + 3.0;
         p.rounded(
@@ -869,20 +1228,15 @@ fn paint_port_circle(
         );
     }
     p.rounded(Rect::new(center.0 - r, center.1 - r, r * 2.0, r * 2.0), r, color);
-    if !filled {
-        let inner_r = (r - 2.4).max(2.0);
-        p.rounded(Rect::new(center.0 - inner_r, center.1 - inner_r, inner_r * 2.0, inner_r * 2.0), inner_r, card_bg);
-    }
 }
 
-/// Five bars rising to the right. The tallest is as tall as the meter, so the meter's middle
-/// is `center_y`. An odd height keeps every edge on a pixel around the half-pixel status line.
+/// Five bars rising to the right, centered vertically on `center_y`.
 fn paint_level_meter(p: &mut cpui::Painter<'_>, x: f32, center_y: f32, level: f32, active: Color, idle: Color) {
     const BARS: usize = 5;
     let bar_w = 3.0;
     let gap = 2.5;
-    let (min_h, max_h) = (5.0, 13.0);
-    let y = center_y - max_h / 2.0;
+    let (min_h, max_h) = (4.0, 12.0);
+    let y = center_y - max_h * 0.5;
     let lit = ((level * BARS as f32).ceil() as usize).min(BARS);
     for i in 0..BARS {
         let bh = min_h + (i as f32) * ((max_h - min_h) / (BARS - 1) as f32);
@@ -905,6 +1259,12 @@ pub fn fit_identifier(p: &cpui::Painter<'_>, font: Font, s: &str, max_width: f32
 mod tests {
     use super::*;
 
+    const FIELDS: [CardField; 4] = [CardField::Switch, CardField::Number, CardField::Words, CardField::Value];
+
+    fn scaled(percent: i64) -> SegalTheme {
+        SegalTheme::lilac().with_ui_scaling(percent)
+    }
+
     #[test]
     fn card_switch_uses_the_same_track_and_thumb_as_the_list() {
         let mut theme = SegalTheme::lilac();
@@ -915,26 +1275,45 @@ mod tests {
         let list = theme.to_cpui_theme();
         assert_eq!(toggle_colors(&theme, false), (list.border_strong, list.switch_thumb_off));
         assert_eq!(toggle_colors(&theme, true), (list.accent, list.accent_foreground));
-        assert_eq!((TOGGLE_W, TOGGLE_H), (42., 24.));
     }
 
     #[test]
-    fn the_resize_strip_is_centered_on_the_right_edge_and_stops_above_the_ports() {
+    fn the_cards_switch_is_as_much_smaller_as_the_others_and_takes_a_press_where_the_larger_one_did() {
+        for (percent, w, h) in
+            [(75, 33.6, 19.2), (100, 33.6, 19.2), (110, 36.96, 21.12), (125, 42., 24.), (200, 42., 24.)]
+        {
+            let track = toggle_track(TOGGLE_X, &scaled(percent));
+            assert!((track.w - w).abs() < 0.01 && (track.h - h).abs() < 0.01, "{percent}%: {track:?}");
+            // It ends 12 px from the card's edge, level with the middle of the icon and of the name.
+            assert!((track.x + track.w - (CARD_WIDTH - 12.)).abs() < 0.01, "{percent}%: {track:?}");
+            assert!((track.y + track.h * 0.5 - KIND_ICON_AT.1).abs() < 0.01, "{percent}%: {track:?}");
+        }
+        for (x, y) in [
+            (TOGGLE_X - 4., TOGGLE_Y - 4.),
+            (TOGGLE_X + 46., TOGGLE_Y - 4.),
+            (TOGGLE_X - 4., TOGGLE_Y + 28.),
+            (TOGGLE_X + 46., TOGGLE_Y + 28.),
+        ] {
+            assert_eq!(hit_test_card(x, y, 1, 1), CardHitZone::Toggle, "the target is 50 by 32 px");
+        }
+        assert_eq!(hit_test_card(TOGGLE_X - 9., TOGGLE_Y + 12., 1, 1), CardHitZone::Title);
+    }
+
+    #[test]
+    fn the_resize_strip_spans_the_header_edge_and_stops_above_the_ports() {
         for w in [220., 284., 720.] {
             for y in [0., RESIZE_BOTTOM / 2., RESIZE_BOTTOM - 0.5] {
-                for dx in [-RESIZE_REACH, 0., RESIZE_REACH] {
+                for dx in [-RESIZE_REACH + 0.5, 0., RESIZE_REACH] {
                     assert_eq!(hit_test_at(w, w + dx, y, 1, 1), CardHitZone::Resize, "{w} {dx} {y}");
                 }
-                assert_ne!(hit_test_at(w, w - RESIZE_REACH - 0.5, y, 1, 1), CardHitZone::Resize);
+                assert_ne!(hit_test_at(w, w - RESIZE_REACH, y, 1, 1), CardHitZone::Resize);
             }
-            // The strip gives way to the first output port, whose hit circle starts at 79.
+            // The strip ends at the header bottom, clear of the first output port (hit circle starts at 43).
             assert_eq!(hit_test_at(w, w, RESIZE_BOTTOM, 1, 1), CardHitZone::Body);
-            assert_eq!(hit_test_at(w, w, 79., 1, 1), CardHitZone::Port { dir: PortDirection::Out, index: 0 });
-            // The switch keeps every column the strip does not claim.
-            assert_eq!(hit_test_at(w, w - RESIZE_REACH - 0.5, HEADER_CENTER_Y, 1, 1), CardHitZone::Toggle);
+            assert_eq!(hit_test_at(w, w, 43., 1, 1), CardHitZone::Port { dir: PortDirection::Out, index: 0 });
+            // The switch keeps its full target up to the strip boundary.
+            assert_eq!(hit_test_at(w, w - RESIZE_REACH, HEADER_CENTER_Y, 1, 1), CardHitZone::Toggle);
         }
-        // The grip is drawn across the same edge, in the middle of the strip.
-        assert_eq!((RESIZE_BOTTOM - RESIZE_GRIP_H) / 2. + RESIZE_GRIP_H / 2., RESIZE_BOTTOM / 2.);
         const { assert!(RESIZE_GRIP_W / 2. <= RESIZE_REACH && RESIZE_REACH <= PORT_OVERHANG) };
     }
 
@@ -952,48 +1331,164 @@ mod tests {
     }
 
     #[test]
-    fn the_header_shares_one_center_line() {
-        assert_eq!(HEADER_CENTER_Y, TOGGLE_Y + TOGGLE_H / 2.);
-        assert_eq!(HEADER_CENTER_Y, ICON_TILE_Y + ICON_TILE_SIZE / 2.);
+    fn the_name_of_a_port_has_the_row_unless_another_port_is_in_it() {
+        assert_eq!(port_label_room(CARD_WIDTH, false), CARD_WIDTH - 28.);
+        let shared = port_label_room(CARD_WIDTH, true);
+        assert!(2. * (PORT_LABEL_INSET + shared) < CARD_WIDTH, "two names in one row stay apart: {shared}");
     }
 
     #[test]
     fn resizing_moves_ports_and_controls_but_preserves_rows() {
         for w in [220., 284., 720.] {
-            assert_eq!(port_center_at(w, PortDirection::Out, 1), (w, 123.));
-            assert_eq!(hit_test_at(w, w - 2., 123., 1, 2), CardHitZone::Port { dir: PortDirection::Out, index: 1 });
-            assert_eq!(hit_test_at(w, w - 24., 24., 1, 2), CardHitZone::Toggle);
+            assert_eq!(port_center_at(w, PortDirection::Out, 1), (w, 87.));
+            assert_eq!(hit_test_at(w, w - 2., 87., 1, 2), CardHitZone::Port { dir: PortDirection::Out, index: 1 });
+            assert_eq!(hit_test_at(w, w - 24., 20., 1, 2), CardHitZone::Toggle);
         }
     }
 
     #[test]
     fn card_height_scales_strictly_with_port_rows_only() {
-        assert_eq!(card_height(0, 1), 118.0);
-        assert_eq!(card_height(1, 1), 118.0);
-        assert_eq!(card_height(2, 0), 144.0);
-        assert_eq!(card_height(1, 2), 144.0);
-        assert_eq!(card_height(0, 0), 118.0);
+        assert_eq!(card_height(0, 1), 106.0);
+        assert_eq!(card_height(1, 1), 106.0);
+        assert_eq!(card_height(2, 0), 132.0);
+        assert_eq!(card_height(1, 2), 132.0);
+        assert_eq!(card_height(0, 0), 106.0);
     }
 
     #[test]
     fn port_centers_align_to_card_edges_and_hit_zones_prioritize_ports_then_toggle_then_title() {
-        assert_eq!(port_center_local(PortDirection::In, 0), (0.0, 97.0));
-        assert_eq!(port_center_local(PortDirection::In, 1), (0.0, 123.0));
-        assert_eq!(port_center_local(PortDirection::Out, 0), (CARD_WIDTH, 97.0));
-        assert_eq!(port_center_local(PortDirection::Out, 1), (CARD_WIDTH, 123.0));
+        assert_eq!(port_center_local(PortDirection::In, 0), (0.0, 61.0));
+        assert_eq!(port_center_local(PortDirection::In, 1), (0.0, 87.0));
+        assert_eq!(port_center_local(PortDirection::Out, 0), (CARD_WIDTH, 61.0));
+        assert_eq!(port_center_local(PortDirection::Out, 1), (CARD_WIDTH, 87.0));
 
-        assert_eq!(hit_test_card(2.0, 97.0, 1, 1), CardHitZone::Port { dir: PortDirection::In, index: 0 });
+        assert_eq!(hit_test_card(2.0, 61.0, 1, 1), CardHitZone::Port { dir: PortDirection::In, index: 0 });
         assert_eq!(
-            hit_test_card(CARD_WIDTH - 2.0, 123.0, 1, 2),
+            hit_test_card(CARD_WIDTH - 2.0, 87.0, 1, 2),
             CardHitZone::Port { dir: PortDirection::Out, index: 1 }
         );
         assert_eq!(hit_test_card(TOGGLE_X + 10.0, TOGGLE_Y + 10.0, 1, 1), CardHitZone::Toggle);
         assert_eq!(hit_test_card(TITLE_X + 20.0, TITLE_Y + 12.0, 1, 1), CardHitZone::Title);
-        assert_eq!(hit_test_card(120.0, 66.0, 1, 1), CardHitZone::Body);
+        assert_eq!(hit_test_card(120.0, 61.0, 1, 1), CardHitZone::Body);
+        assert_eq!(hit_test_card(KIND_ICON_AT.0, KIND_ICON_AT.1, 1, 1), CardHitZone::Body);
 
-        // When hit radii of two adjacent input ports (y=97 and y=123) overlap at (1, 115),
+        // When hit radii of two adjacent input ports (y=61 and y=87) overlap at (1, 79),
         // the closer port (index 1, dist 8.1) must win over index 0 (dist 18.0).
-        assert_eq!(hit_test_card(1.0, 115.0, 2, 0), CardHitZone::Port { dir: PortDirection::In, index: 1 });
+        assert_eq!(hit_test_card(1.0, 79.0, 2, 0), CardHitZone::Port { dir: PortDirection::In, index: 1 });
+        // The ports leave the header to the name and the switch.
+        assert!(port_center_local(PortDirection::In, 0).1 - 18.0 >= CARD_HEADER_HEIGHT);
+    }
+
+    #[test]
+    fn the_settings_add_the_height_of_their_rows_and_none_when_there_are_none() {
+        let layout = CardSettingsLayout::new(&scaled(100));
+        assert_eq!(layout.height(&[]), 0.0);
+        // Rows of 34 px, one that only shows a value as high as one of the ports, and under them the
+        // one that leads to all settings.
+        assert_eq!((layout.field_height, layout.foot_height), (28.0, 34.0));
+        assert_eq!(layout.height(&FIELDS), CardSettingsLayout::TOP_PAD + 3.0 * 34.0 + PORT_ROW_HEIGHT + 34.0);
+    }
+
+    #[test]
+    fn every_field_leaves_room_for_its_label_and_is_large_enough_to_press() {
+        for percent in [75, 100, 125, 150, 200] {
+            let layout = CardSettingsLayout::new(&scaled(percent));
+            for (width, kind) in
+                [220.0, CARD_WIDTH, 720.0].into_iter().flat_map(|width| FIELDS.map(|kind| (width, kind)))
+            {
+                let what = format!("{kind:?} at {percent}% in {width}");
+                let label = layout.row_width(width) - layout.field_width(width, kind);
+                assert!(
+                    if layout.above(kind) { label == 0.0 && layout.label_height >= 12.0 } else { label >= 72.0 },
+                    "{what}: {label}"
+                );
+                let least = if kind == CardField::Value {
+                    PORT_ROW_HEIGHT
+                } else {
+                    layout.field_height + CardSettingsLayout::GAP
+                };
+                assert!(layout.field_height >= 24.0 && layout.row_height(kind) >= least, "{what}");
+            }
+        }
+    }
+
+    #[test]
+    fn large_text_puts_the_label_above_a_field_but_not_above_a_switch() {
+        let (small, large) = (CardSettingsLayout::new(&scaled(100)), CardSettingsLayout::new(&scaled(125)));
+        for kind in FIELDS {
+            assert_eq!((small.above(kind), large.above(kind)), (false, kind != CardField::Switch), "{kind:?}");
+            let line = |layout: &CardSettingsLayout| {
+                if kind == CardField::Value { layout.value_height } else { layout.field_height }
+            };
+            let label = (large.row_height(kind) - line(&large)) - (small.row_height(kind) - line(&small));
+            assert_eq!(label, if large.above(kind) { large.label_height } else { 0.0 }, "{kind:?}");
+        }
+        assert_eq!(large.field_width(CARD_WIDTH, CardField::Words), large.row_width(CARD_WIDTH));
+    }
+
+    #[test]
+    fn the_foot_stands_under_the_ports_and_the_settings_between_them() {
+        for (ins, outs) in [(0, 1), (2, 1), (1, 3)] {
+            let last = port_center_local(PortDirection::In, ins.max(outs) - 1).1;
+            let top = card_settings_top(ins, outs);
+            assert!(top >= last + PORT_RADIUS_COMPATIBLE, "the circle of a port stays clear of what is under it");
+            assert_eq!(card_height(ins, outs), top + CARD_FOOT_HEIGHT);
+        }
+        // Two cards one row of the templates apart do not meet.
+        assert!(card_height(1, 1) < 150.0);
+    }
+
+    #[test]
+    fn multi_input_port_paints_taller_capsule_than_single_input_circle() {
+        use cpui::{App, Context, Offscreen};
+
+        struct PortProbe {
+            multi: bool,
+        }
+        impl App for PortProbe {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let multi = self.multi;
+                let bg = Color::hex(0x181820);
+                ui.canvas(60.0, 60.0).paint(move |p| {
+                    p.rect(Rect::new(0.0, 0.0, 60.0, 60.0), bg);
+                    let spec = CardPortSpec {
+                        id: "text",
+                        label: "Text",
+                        color: Color::hex(0xa855f7),
+                        state: PortVisualState::Normal,
+                        multi,
+                    };
+                    paint_port_circle(p, (30.0, 30.0), &spec, 1.0, Color::hex(0xffffff), bg);
+                });
+            }
+        }
+
+        let measure_span = |multi: bool| -> (u32, u32) {
+            let mut ctx = Context::new(SegalTheme::lilac().to_cpui_theme());
+            let mut target = Offscreen::new(60.0, 60.0, 1.0).unwrap();
+            let mut app = PortProbe { multi };
+            let _ = ctx.frame(&mut target, &mut app);
+            let shot = target.snapshot();
+            let bg = shot.pixels[0];
+            let (mut min_x, mut max_x, mut min_y, mut max_y) = (u32::MAX, 0, u32::MAX, 0);
+            for y in 0..shot.height {
+                for x in 0..shot.width {
+                    if shot.pixels[(y * shot.width + x) as usize] != bg {
+                        min_x = min_x.min(x);
+                        max_x = max_x.max(x);
+                        min_y = min_y.min(y);
+                        max_y = max_y.max(y);
+                    }
+                }
+            }
+            (max_x - min_x + 1, max_y - min_y + 1)
+        };
+
+        let (sw, sh) = measure_span(false);
+        let (mw, mh) = measure_span(true);
+        assert!((sw as i32 - sh as i32).abs() <= 1, "single port is a circle: {sw}x{sh}");
+        assert!(mh > mw + 3, "multi-input port is a taller vertical capsule: {mw}x{mh}");
+        assert!(mh > sh, "multi-input capsule stands taller than single circle: single={sh}, multi={mh}");
     }
 
     /// A card on a canvas that zooms, with two settings.
@@ -1014,14 +1509,14 @@ mod tests {
                 id: "image",
                 label: "Image",
                 color: theme.palette.primary,
-                connected: true,
                 state: PortVisualState::Normal,
+                multi: false,
             };
             let spec = CardFrameSpec {
                 width: CARD_WIDTH,
                 title: "Resize",
                 icon_color: theme.palette.primary,
-                needs_confirm_badge: false,
+                confirmed: None,
                 toggle_on: self.on,
                 inactive_dimmed: false,
                 selected: false,
@@ -1030,11 +1525,13 @@ mod tests {
                 focused: false,
                 resize_active: false,
                 show_detail: self.detail,
-                status_tone: CardStatusTone::Inactive,
+                mark: ItemMark::Stopped,
+                turn: 0.0,
                 status_text: "Ready",
                 level_meter: None,
                 in_ports: std::slice::from_ref(&port),
                 out_ports: std::slice::from_ref(&port),
+                settings: None,
             };
             let open = self.open;
             ui.stack().fill().scale(self.zoom).children(|ui| {
@@ -1147,16 +1644,18 @@ mod tests {
             let mut s = Stage::new(zoom, true);
             s.click((TOGGLE_X + 10., HEADER_CENTER_Y));
             assert_eq!((s.2.on, s.2.presses, s.2.zone), (false, 0, None), "the switch");
-            let arrow = TOGGLE_X - 8. - DISCLOSURE_SIZE / 2.;
-            s.click((arrow, HEADER_CENTER_Y));
-            assert_eq!((s.2.open, s.2.presses, s.2.zone), (false, 0, None), "the settings button");
+            let open_handle_y = card_height(1, 1) + card_body_height(2) - CARD_FOOT_HEIGHT * 0.5;
+            let closed_handle_y = card_height(1, 1) - CARD_FOOT_HEIGHT * 0.5;
+            let handle_x = CARD_WIDTH - 24.;
+            s.click((handle_x, open_handle_y));
+            assert_eq!((s.2.open, s.2.presses, s.2.zone), (false, 0, None), "the drawer handle");
             assert!(s.node("Width").is_none());
-            s.click((arrow, HEADER_CENTER_Y));
+            s.click((handle_x, closed_handle_y));
             assert!(s.2.open);
             s.click((TITLE_X + 10., HEADER_CENTER_Y));
             assert_eq!((s.2.presses, s.2.zone), (1, Some(CardHitZone::Title)));
-            // The space between two controls still belongs to the card, which can be dragged there.
-            s.click((6., card_height(1, 1) + 20.));
+            // The space between the card edge and settings fields still belongs to the card.
+            s.click((6., card_settings_top(1, 1) + 20.));
             assert_eq!((s.2.presses, s.2.zone), (2, Some(CardHitZone::Body)));
             // Beside the switch, the edge is still there to resize the card with.
             s.point(((20. + PORT_OVERHANG + CARD_WIDTH - 4.) * zoom, (10. + HEADER_CENTER_Y) * zoom));

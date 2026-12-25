@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Node card redesign.** `node_card` (`NodeCard` and `paint_card_frame`) adopts the 40 px darker header band, 32 px foot with `ItemMark` and lower-right drawer handle (`card_drawer_handle`), vertical double-ring capsules for multi-input ports (`CardPortSpec::multi`), and drawer layout helpers (`CardSettingsLayout`, `CardField`, `CardFeedback`, `card_setting_row`, `card_stepper`, `card_value_row`, `card_settings_foot`, `card_status_way`, `paint_ghost_card`).
 - **Floating tool strip styling in `tool_panel` and `command_with_value`.** `workspace::tool_panel` now renders as an elevated strip (`surface_elevated`) with tight square cells (`36 px` at 100% UI scaling, `32..=56 px`), adds `tool_panel_cell` and `tool_panel_divider`, and `IconTools::command_with_value` keeps a fixed square matching neighboring icon buttons while fitting its value text inside.
 - **Title bar default style.** `TitleBarConfig` adds an optional decorative `icon`, `window_frame` omits the divider hairline beneath the bar so it blends into a sidebar below, and window buttons paint as circular discs within their rectangular hit targets.
 - **Boxless status readout and restart offer.** `status_readout` and `restart_offer` now draw status text directly on the surrounding surface without a card or pill border, placing a warning triangle before `Warning` and `Failed` messages.

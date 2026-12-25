@@ -414,18 +414,25 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         let (chosen, drag, held, on_strip) = ui.local("node", || (None::<f32>, None::<(f32, f32)>, false, false));
         let width = chosen.unwrap_or(widest).min(widest);
         let card = ui.canvas(widest + 2. * PORT_OVERHANG, card_height(1, 1)).track_pointer().paint(|p| {
-            let port = CardPortSpec {
+            let input = CardPortSpec {
                 id: "sound",
                 label: "Sound",
                 color: theme.palette.primary,
-                connected: true,
                 state: PortVisualState::Normal,
+                multi: true,
+            };
+            let output = CardPortSpec {
+                id: "sound",
+                label: "Sound",
+                color: theme.palette.primary,
+                state: PortVisualState::Normal,
+                multi: false,
             };
             let spec = CardFrameSpec {
                 width,
                 title: "Studio monitor",
                 icon_color: theme.palette.primary,
-                needs_confirm_badge: false,
+                confirmed: None,
                 toggle_on: true,
                 inactive_dimmed: false,
                 selected: true,
@@ -434,13 +441,15 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 focused: false,
                 resize_active: drag.is_some() || on_strip,
                 show_detail: true,
-                status_tone: CardStatusTone::Active,
+                mark: ItemMark::Running,
+                turn: 0.0,
                 status_text: "Monitoring",
                 level_meter: Some(0.6),
-                in_ports: std::slice::from_ref(&port),
-                out_ports: std::slice::from_ref(&port),
+                in_ports: std::slice::from_ref(&input),
+                out_ports: std::slice::from_ref(&output),
+                settings: None,
             };
-            paint_card_frame(p, &fonts, theme, &spec, |p, (x, y), color| {
+            paint_card_frame(p, &fonts, theme, &spec, CardFeedback::immediate(&spec), |p, (x, y), color| {
                 p.icon(IconName::VolumeHigh, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
             });
         });
@@ -476,15 +485,15 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 id: label,
                 label,
                 color: theme.palette.primary,
-                connected: true,
                 state: PortVisualState::Normal,
+                multi: false,
             };
             let (input, output) = (port("Image"), port("Image"));
             let spec = CardFrameSpec {
                 width: ui.available_width() - 2. * PORT_OVERHANG,
                 title: "Resize",
                 icon_color: theme.palette.primary,
-                needs_confirm_badge: false,
+                confirmed: None,
                 toggle_on: on,
                 inactive_dimmed: !on,
                 selected: false,
@@ -493,11 +502,13 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
                 focused: false,
                 resize_active: false,
                 show_detail: true,
-                status_tone: CardStatusTone::Inactive,
+                mark: ItemMark::Stopped,
+                turn: 0.0,
                 status_text: "Ready",
                 level_meter: None,
                 in_ports: std::slice::from_ref(&input),
                 out_ports: std::slice::from_ref(&output),
+                settings: None,
             };
             let icon = |p: &mut cpui::Painter<'_>, (x, y): (f32, f32), color| {
                 p.icon(IconName::Expand, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
@@ -888,7 +899,7 @@ mod tests {
         }
 
         /// Where the card's right edge is, in logical px: the output port is a circle of the
-        /// primary color centered on that edge, 97 px under the card's top at y = 13.
+        /// primary color centered on that edge, 61 px under the card's top at y = 19.
         fn edge(&self) -> f32 {
             let (shot, [r, g, b]) = (self.1.snapshot(), hex_bytes(self.2.1.palette.primary));
             // The circle's last pixel is a shade off the color where its edge is smoothed.
@@ -897,7 +908,7 @@ mod tests {
                 pr.abs_diff(r) as u32 + pg.abs_diff(g) as u32 + pb.abs_diff(b) as u32 <= 6
             };
             let width = shot.width as usize;
-            let row = (13 + 97) * 2 * width;
+            let row = (19 + 61) * 2 * width;
             let last = shot.pixels[row..row + width].iter().rposition(port).unwrap();
             (last + 1) as f32 / 2. - node_card::PORT_RADIUS
         }
@@ -924,46 +935,46 @@ mod tests {
         // The card fills the 268 px column: 16 to its canvas, 8 to its body, 252 wide.
         assert_eq!(stage.edge(), 276.);
 
-        // Only the strip around the edge asks for the resize cursor.
+        // Only the header's right-edge strip asks for the resize cursor (card top = 19, header middle = 39).
         assert_eq!(stage.point((150., 60.)), CursorIcon::Default);
-        assert_eq!(stage.point((276., 52.)), CursorIcon::ResizeHorizontal);
-        assert_eq!(stage.point((283., 52.)), CursorIcon::ResizeHorizontal);
-        assert_eq!(stage.point((268., 52.)), CursorIcon::ResizeHorizontal);
-        assert_eq!(stage.point((267., 52.)), CursorIcon::Default);
+        assert_eq!(stage.point((276., 39.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((283., 39.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((269., 39.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((268., 39.)), CursorIcon::Default);
 
         // A press on the body does not resize, even when the pointer then crosses the strip.
         stage.point((150., 60.));
         stage.press();
-        stage.point((276., 52.));
-        stage.point((236., 52.));
+        stage.point((276., 39.));
+        stage.point((236., 39.));
         stage.release();
         assert_eq!(stage.edge(), 276.);
 
         // A press on the strip does: the edge follows the pointer, from where it was grabbed.
-        stage.point((278., 52.));
+        stage.point((278., 39.));
         stage.press();
-        assert_eq!(stage.point((238., 52.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((238., 39.)), CursorIcon::ResizeHorizontal);
         assert_eq!(stage.edge(), 236.);
         // Escape gives the drag up and the width back, though the button is still down.
         stage.0.input.keys.push(Key::Escape);
         stage.frame();
         assert_eq!(stage.edge(), 276.);
-        stage.point((200., 52.));
+        stage.point((200., 39.));
         assert_eq!(stage.edge(), 276.);
         stage.release();
 
         // Letting go keeps the new width, and the card never gets narrower than 200.
-        stage.point((276., 52.));
+        stage.point((276., 39.));
         stage.press();
-        stage.point((236., 52.));
+        stage.point((236., 39.));
         stage.release();
         assert_eq!(stage.edge(), 236.);
         stage.press();
-        stage.point((0., 52.));
+        stage.point((0., 39.));
         stage.release();
         assert_eq!(stage.edge(), 16. + 8. + 200.);
         // The input ports have not moved: the card still starts where it did.
-        assert_eq!(stage.point((236., 52.)), CursorIcon::Default);
-        assert_eq!(stage.point((224., 52.)), CursorIcon::ResizeHorizontal);
+        assert_eq!(stage.point((236., 39.)), CursorIcon::Default);
+        assert_eq!(stage.point((224., 39.)), CursorIcon::ResizeHorizontal);
     }
 }

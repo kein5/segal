@@ -370,31 +370,30 @@ impl Screen {
         let theme = self.theme();
         let node = self.workflows[self.current].graph.nodes[at].clone();
         let (id, kind) = (node.id, node.kind());
-        let links = self.workflows[self.current].graph.links.clone();
         let ports = |dir| {
             let port = |(index, &(label, data)): (usize, &(&'static str, Data))| CardPortSpec {
                 id: label,
                 label,
                 color: color(&theme, data),
-                connected: links.iter().any(|link| end(link, dir) == (id, index)),
                 state: self.port_state(id, dir, index),
+                multi: false,
             };
             node.ports(dir).iter().enumerate().map(port).collect::<Vec<_>>()
         };
         let (inputs, outputs) = (ports(PortDirection::In), ports(PortDirection::Out));
         let missing = self.workflows[self.current].graph.lacks_input(&node);
         let working = self.step(ui).is_some_and(|step| step == at);
-        let (tone, status) = match () {
-            () if !node.on => (CardStatusTone::Inactive, "Off"),
-            () if missing => (CardStatusTone::Warning, "Connect an image"),
-            () if working => (CardStatusTone::Active, "Working"),
-            () => (CardStatusTone::Inactive, "Ready"),
+        let (mark, status) = match () {
+            () if !node.on => (ItemMark::Off, "Off"),
+            () if missing => (ItemMark::Attention, "Connect an image"),
+            () if working => (ItemMark::Running, "Working"),
+            () => (ItemMark::Stopped, "Ready"),
         };
         let spec = CardFrameSpec {
             width: node.width,
             title: &node.name,
             icon_color: theme.palette.primary,
-            needs_confirm_badge: false,
+            confirmed: None,
             toggle_on: node.on,
             inactive_dimmed: !node.on,
             selected: self.selection == Selection::Node(id),
@@ -403,11 +402,13 @@ impl Screen {
             focused: false,
             resize_active: matches!(self.drag, Some(Drag::Width { id: held, .. }) if held == id),
             show_detail: detail,
-            status_tone: tone,
+            mark,
+            turn: mark_turn(ui, &theme, mark),
             status_text: status,
             level_meter: None,
             in_ports: &inputs,
             out_ports: &outputs,
+            settings: None,
         };
         let icon = |p: &mut cpui::Painter<'_>, (x, y): (f32, f32), color| {
             p.icon(kind.icon, Rect::new(x - 9., y - 9., 18., 18.), color);
@@ -886,11 +887,6 @@ impl Screen {
     }
 }
 
-/// The port of `link` on the `dir` side of a node.
-fn end(link: &Link, dir: PortDirection) -> (u32, usize) {
-    if dir == PortDirection::In { link.to } else { link.from }
-}
-
 /// The link between two ports, whichever end the user began at.
 fn join(a: (u32, PortDirection, usize), b: (u32, PortDirection, usize)) -> Option<Link> {
     match (a.1, b.1) {
@@ -1199,7 +1195,7 @@ mod tests {
     #[test]
     fn the_edge_of_a_card_changes_its_width_and_its_wires_follow() {
         let mut s = Stage::new(WIDE, 100);
-        let edge = s.at((392. + CARD_WIDTH, 144. + 30.));
+        let edge = s.at((392. + CARD_WIDTH, 144. + 20.));
         s.drag(&[edge, (edge.0 + 40., edge.1)]);
         assert_eq!(s.graph().node(3).unwrap().width, CARD_WIDTH + 40.);
         assert_eq!(s.port(3, PortDirection::Out, 0).0, edge.0 + 40.);
