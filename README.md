@@ -11,14 +11,14 @@ Segal supports dark mode only. Graphite is the default theme. In version 0.1.0 t
 
 ## Getting started
 
-The registry instructions below apply once Segal 0.1.0 is published. Until then, see the [local package check](https://github.com/kein5/segal/blob/main/docs/generic-design-system.md#release-and-first-use).
+The registry instructions below apply once Segal 0.3.0 is published. Until then, see the [local package check](https://github.com/kein5/segal/blob/main/docs/generic-design-system.md#release-and-first-use).
 
 Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `Cargo.toml` as shown below. Segal uses CPUI types in its public API, so the versions must match.
 
 ```toml
 [dependencies]
 cpui = "=0.4.2"
-segal-cpui = "=0.1.0"
+segal-cpui = "=0.3.0"
 ```
 
 Replace `src/main.rs` with this example and run `cargo run`. Focus the checkbox and press Space to toggle it.
@@ -51,13 +51,13 @@ The default font configuration uses system fonts and prefers Japanese glyphs. Th
 
 ## Platform coverage
 
-These checks cover Segal 0.1.0 with CPUI 0.4.2. The CI links refer to #239 at `81d0992`. These checks establish no minimum OS versions.
+These checks cover Segal 0.3.0 with CPUI 0.4.2. The CI links refer to #250 at `b0d462b`. These checks establish no minimum OS versions.
 
 | Target | What we checked | What remains unverified |
 | --- | --- | --- |
-| Linux x86-64 | [CI tests](https://github.com/kein5/segal/actions/runs/50908152399/job/157145629336). In an isolated X11 session (Xvfb, software rendering), the README checkbox appeared without a resize or keypress. | Physical desktop, KWin, native Wayland and hardware rendering |
-| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/50908152399/job/157145629000) | Window display, interaction and IME input |
-| Web | The [component catalog](https://kein5.github.io/segal/) [builds for `wasm32-unknown-unknown`](https://github.com/kein5/segal/actions/runs/50908152460/job/157145618757). | Browser compatibility and interaction |
+| Linux x86-64 | [CI tests](https://github.com/kein5/segal/actions/runs/51813796264/job/160184652608), Offscreen software-rendered showcase and guide fixtures, and a clean build of the README example against the packaged crate. An isolated X11 session (Xvfb, software rendering) was last verified on 0.1.0. | Physical desktop, KWin, live X11/Wayland window display on 0.3.0, and hardware rendering |
+| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/51813796264/job/160184652587) | Window display, interaction and IME input |
+| Web | The [component catalog](https://kein5.github.io/segal/) [builds for `wasm32-unknown-unknown`](https://github.com/kein5/segal/actions/runs/51813796237/job/160184652182). | Browser compatibility and interaction |
 | macOS, iOS and Android | No checks recorded for this version | Build, display and interaction |
 
 See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.

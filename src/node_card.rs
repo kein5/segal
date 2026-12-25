@@ -64,7 +64,7 @@ pub const PORT_RADIUS_COMPATIBLE: f32 = 9.0;
 pub const KIND_ICON_AT: (f32, f32) = (24.0, CARD_HEADER_HEIGHT * 0.5);
 
 /// The room of the header's switch (42×24 px). With 4 px around it, it takes the press. The switch
-/// itself is drawn smaller in it ([`toggle_track`]).
+/// itself is drawn smaller inside it.
 pub const TOGGLE_W: f32 = 42.0;
 pub const TOGGLE_H: f32 = 24.0;
 pub const TOGGLE_X: f32 = CARD_WIDTH - 12.0 - TOGGLE_W;

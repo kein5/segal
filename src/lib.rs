@@ -16,8 +16,8 @@
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
-//! [`widgets`] for themed controls, [`named_choice`] for searchable options with hidden aliases,
-//! [`working_field`] for in-field loading states and [`conversation`] for message views.
+//! [`widgets`] for themed controls, [`mod@named_choice`] for searchable options with hidden aliases,
+//! [`mod@working_field`] for in-field loading states and [`conversation`] for message views.
 //! [`compact_controls`], [`compact_text`], [`state_mark`] and [`mod@step_meter`] fit tools, long
 //! names, state rings and progress on one line, and [`waterfall`] shows when each task ran.
 //! [`item_list`] shows rows with a switch and a [`point_menu`] above a pinned status card.
