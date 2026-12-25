@@ -7,8 +7,9 @@
 //! - Ports ([`CARD_PORTS_TOP`], rows of [`PORT_ROW_HEIGHT`]): a circle (or vertical double-ring
 //!   capsule for multi-input ports) in the color of its type on the edge of the card, inputs on
 //!   the left and outputs on the right, and its name beside it.
-//! - Settings (only while they are open): either rendered through [`NodeCard::settings`] or laid
-//!   out directly with [`CardSettingsLayout`] and [`card_setting_row`].
+//! - Settings (only while they are open): laid out with [`CardSettingsLayout`] and
+//!   [`card_setting_row`] / [`card_value_row`] / [`card_settings_foot`], either directly or through
+//!   [`NodeCard::settings`].
 //! - Foot ([`CARD_FOOT_HEIGHT`], 32 px): the state mark ([`ItemMark`]), words when there is
 //!   something to say, an optional 5-bar level meter, and in the lower right corner the handle
 //!   that opens and closes the settings ([`card_drawer_handle`]). It moves down with the settings
@@ -89,13 +90,6 @@ pub const DRAWER_HANDLE_WIDTH: f32 = 56.0;
 const DRAWER_HANDLE_END: f32 = 4.0;
 /// How long the settings of a card take to open and to close, in seconds.
 pub const DRAWER_SECONDS: f32 = 0.2;
-
-/// Height of one row of settings in a [`NodeCard`] at 100% UI scaling.
-pub const CARD_ROW_HEIGHT: f32 = 32.0;
-/// Space between two rows of settings in a [`NodeCard`] at 100% UI scaling.
-pub const CARD_ROW_GAP: f32 = 4.0;
-/// Space above the first row of settings and below the last one in a [`NodeCard`].
-pub const CARD_BODY_PAD: f32 = 8.0;
 
 /// Card outer corner radius.
 pub const CARD_RADIUS: f32 = 12.0;
@@ -270,6 +264,12 @@ impl CardSettingsLayout {
     }
 }
 
+impl Default for CardSettingsLayout {
+    fn default() -> Self {
+        Self::new(&SegalTheme::default())
+    }
+}
+
 /// Interactive hit zone within a card in card-body coordinates (`0..CARD_WIDTH`, `0..card_height`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardHitZone {
@@ -303,14 +303,6 @@ pub fn card_height(in_count: usize, out_count: usize) -> f32 {
 /// Where the settings of a card with these ports start: under the last row of ports.
 pub fn card_settings_top(in_count: usize, out_count: usize) -> f32 {
     card_height(in_count, out_count) - CARD_FOOT_HEIGHT
-}
-
-/// Height the settings add to a [`NodeCard`] while they are shown, for `rows` rows of settings.
-pub fn card_body_height(rows: usize) -> f32 {
-    if rows == 0 {
-        return 0.0;
-    }
-    rows as f32 * (CARD_ROW_HEIGHT + CARD_ROW_GAP) - CARD_ROW_GAP + 2.0 * CARD_BODY_PAD
 }
 
 /// Returns the port center in **graph coordinates relative to `node.xy`**.
@@ -877,7 +869,7 @@ pub struct NodeCardResponse<R> {
 /// Settings a [`NodeCard`] shows between its ports and its 32 px foot.
 struct CardSettings<'a> {
     label: &'a str,
-    rows: usize,
+    fields: &'a [CardField],
     open: &'a mut bool,
 }
 
@@ -885,9 +877,9 @@ struct CardSettings<'a> {
 /// that shows or hides the settings, and the settings themselves.
 ///
 /// The card draws the 40 px dark header band, edge ports (including vertical double-ring capsules
-/// for multi-input ports), optional open settings drawer, and 32 px foot with [`ItemMark`] and
-/// drawer handle. Opening the drawer moves the foot down without moving any port, so wires stay
-/// where they are.
+/// for multi-input ports), optional open settings drawer laid out with [`CardSettingsLayout`], and
+/// 32 px foot with [`ItemMark`] and drawer handle. Opening the drawer moves the foot down without
+/// moving any port, so wires stay where they are.
 ///
 /// ```
 /// use segal_cpui::{ItemMark, SegalTheme, node_card::*};
@@ -915,12 +907,22 @@ struct CardSettings<'a> {
 ///         out_ports: &[],
 ///         settings: None,
 ///     };
-///     let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 1, &mut open);
-///     let shown = card.show(ui, &theme, |_, _, _| {}, |ui| {
-///         segal_cpui::property_row(ui, &theme, "Width", |ui| {
-///             let field = segal_cpui::NumberField { label: "Width", range: 1..=8192, step: 1, decimals: 0 };
-///             field.show(ui, &theme, &mut width);
+///     let fields = [CardField::Number];
+///     let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", &fields, &mut open);
+///     let shown = card.show(ui, &theme, |_, _, _| {}, |ui, theme, layout| {
+///         card_setting_row(ui, theme, layout, spec.width, "Width", CardField::Number, |ui| {
+///             card_stepper(ui, |ui| {
+///                 ui.number_input(&mut width, 1..=8192)
+///                     .step(1)
+///                     .decimals(0)
+///                     .steppers_around()
+///                     .small()
+///                     .w_fill()
+///                     .aria_label("Width")
+///                     .response()
+///             });
 ///         });
+///         card_settings_foot(ui, layout, spec.width, "All settings", "Resize: All settings", true);
 ///     });
 ///     if let Some(next) = shown.switched {
 ///         on = next;
@@ -948,11 +950,12 @@ impl<'a> NodeCard<'a> {
         self
     }
 
-    /// Adds a lower-right drawer handle in the 32 px foot that shows and hides `rows` rows of
-    /// settings between the ports and the foot. `label` names the handle for assistive technology.
-    /// [`card_body_height`] tells how much taller the card is while they are shown.
-    pub fn settings(mut self, label: &'a str, rows: usize, open: &'a mut bool) -> Self {
-        self.settings = Some(CardSettings { label, rows, open });
+    /// Adds a lower-right drawer handle in the 32 px foot that shows and hides `fields` between
+    /// the ports and the foot. `label` names the handle for assistive technology.
+    /// [`CardSettingsLayout::height`] (at 100% UI scaling, [`CardSettingsLayout::default`]) tells
+    /// how much taller the card is while they are shown. When `fields` is empty, no handle is shown.
+    pub fn settings(mut self, label: &'a str, fields: &'a [CardField], open: &'a mut bool) -> Self {
+        self.settings = Some(CardSettings { label, fields, open });
         self
     }
 
@@ -961,21 +964,32 @@ impl<'a> NodeCard<'a> {
     ///
     /// While [`CardFrameSpec::show_detail`] is off, the card declares no controls: they would be
     /// too small to hit. It keeps its height, and bars stand for the settings.
+    ///
+    /// The `settings` closure runs inside a [`CardSettingsLayout`] container with
+    /// [`CardSettingsLayout::field_theme`] applied, receiving the card's graph-px theme (100% UI
+    /// scaling) and the matching layout for [`card_setting_row`], [`card_value_row`] and
+    /// [`card_settings_foot`].
     pub fn show<R>(
         self,
         ui: &mut Ui<'_>,
         theme: &SegalTheme,
         draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
-        settings: impl FnOnce(&mut Ui<'_>) -> R,
+        settings: impl FnOnce(&mut Ui<'_>, &SegalTheme, CardSettingsLayout) -> R,
     ) -> NodeCardResponse<R> {
         let Self { spec, switch, keys, settings: fold } = self;
+        let fold = fold.filter(|fold| !fold.fields.is_empty());
         let (inputs, outputs) = (spec.in_ports.len(), spec.out_ports.len());
         let (width, closed_h) = (spec.width, card_height(inputs, outputs));
         let settings_top = card_settings_top(inputs, outputs);
-        let rows = fold.as_ref().map_or(0, |fold| fold.rows);
-        let full = card_body_height(rows);
         let flat = theme.with_ui_scaling(100);
-        let shown = ui.animate("node-card-settings", f32::from(fold.as_ref().is_some_and(|fold| *fold.open)));
+        let layout = CardSettingsLayout::new(&flat);
+        let fields = fold.as_ref().map_or(&[][..], |fold| fold.fields);
+        let full = layout.height(fields);
+        let shown = ui.animate_with(
+            "node-card-settings",
+            f32::from(fold.as_ref().is_some_and(|fold| *fold.open)),
+            cpui::Motion::new(DRAWER_SECONDS),
+        );
         let body = full * shown;
         let total_h = closed_h + body;
         let hovered = ui.local("node-card-hover", || false);
@@ -1007,7 +1021,7 @@ impl<'a> NodeCard<'a> {
                         };
                         paint_frame(p, &fonts, &flat, &spec, feedback, detail, draw_icon);
                         if !detail && body > 0.0 {
-                            paint_settings_bars(p, &flat, (width, settings_top), rows, body);
+                            paint_settings_bars(p, &flat, layout, (width, settings_top), fields, body);
                         }
                     })
             });
@@ -1028,14 +1042,20 @@ impl<'a> NodeCard<'a> {
                 }
                 if body > 0.0 {
                     let area = ui.stack().absolute().left(PORT_OVERHANG).top(settings_top).w(width).h(body);
-                    let up = crate::widgets::scale(theme);
-                    area.overflow_hidden().scale(1.0 / up).children(|ui| {
-                        // The theme keeps controls from getting too low at a small scaling.
-                        // The card's own size decides that here.
-                        let rows = Theme { control_height_sm: CARD_ROW_HEIGHT * up, ..ui.theme() };
-                        let column = ui.column().absolute().left(0).top(0).w(width * up).h(full * up);
-                        let column = column.px(12.0 * up).py(CARD_BODY_PAD * up).gap(CARD_ROW_GAP * up);
-                        result = Some(column.children(|ui| ui.with_theme(rows, settings)));
+                    // Settings on their way out take nothing more.
+                    area.overflow_hidden().disabled(!*fold.open).children(|ui| {
+                        let column = ui
+                            .column()
+                            .absolute()
+                            .left(0)
+                            .top(0)
+                            .w(width)
+                            .h(full)
+                            .pl(CardSettingsLayout::INSET)
+                            .pt(CardSettingsLayout::TOP_PAD);
+                        result = Some(column.children(|ui| {
+                            ui.with_theme(layout.field_theme(flat.to_cpui_theme()), |ui| settings(ui, &flat, layout))
+                        }));
                     });
                 }
             }
@@ -1088,17 +1108,21 @@ fn card_switch(ui: &mut Ui<'_>, spec: &CardFrameSpec<'_>, name: &str) -> Option<
 fn paint_settings_bars(
     p: &mut cpui::Painter<'_>,
     theme: &SegalTheme,
+    layout: CardSettingsLayout,
     (width, top): (f32, f32),
-    rows: usize,
+    fields: &[CardField],
     body: f32,
 ) {
-    let (row, pitch) = (CARD_ROW_HEIGHT, CARD_ROW_HEIGHT + CARD_ROW_GAP);
-    for i in 0..rows {
-        let y = CARD_BODY_PAD + i as f32 * pitch + row / 4.0;
-        if y + row / 2.0 <= body {
-            let bar = Rect::new(PORT_OVERHANG + 12.0, top + y, width - 24.0, row / 2.0);
+    let mut y = CardSettingsLayout::TOP_PAD;
+    for &field in fields {
+        let row_h = layout.row_height(field);
+        let bar_h = (layout.field_height * 0.5).min(row_h * 0.5);
+        let bar_y = y + (row_h - bar_h) * 0.5;
+        if bar_y + bar_h <= body {
+            let bar = Rect::new(PORT_OVERHANG + CardSettingsLayout::INSET, top + bar_y, layout.row_width(width), bar_h);
             p.rounded(bar, theme.radii.small, theme.palette.border);
         }
+        y += row_h;
     }
 }
 
@@ -1491,6 +1515,8 @@ mod tests {
         assert!(mh > sh, "multi-input capsule stands taller than single circle: single={sh}, multi={mh}");
     }
 
+    const DEMO_FIELDS: [CardField; 2] = [CardField::Number, CardField::Number];
+
     /// A card on a canvas that zooms, with two settings.
     struct Demo {
         theme: SegalTheme,
@@ -1498,6 +1524,7 @@ mod tests {
         detail: bool,
         on: bool,
         open: bool,
+        empty_settings: bool,
         fields: [u32; 2],
         zone: Option<CardHitZone>,
         presses: usize,
@@ -1534,26 +1561,38 @@ mod tests {
                 settings: None,
             };
             let open = self.open;
+            let card_fields: &[CardField] = if self.empty_settings { &[] } else { &DEMO_FIELDS };
+            let empty_settings = self.empty_settings;
             ui.stack().fill().scale(self.zoom).children(|ui| {
                 ui.row().absolute().left(20).top(10).children(|ui| {
-                    let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 2, &mut self.open);
+                    let card =
+                        NodeCard::new(&spec, "Use Resize").settings("Resize settings", card_fields, &mut self.open);
                     let shown = card.show(
                         ui,
                         &theme,
                         |_, _, _| {},
-                        |ui| {
+                        |ui, theme, layout| {
                             for (value, label) in self.fields.iter_mut().zip(["Width", "Height"]) {
-                                crate::property_row(ui, &theme, label, |ui| {
-                                    let field = crate::NumberField { label, range: 1..=8192, step: 8, decimals: 0 };
-                                    field.show(ui, &theme, value)
+                                card_setting_row(ui, theme, layout, spec.width, label, CardField::Number, |ui| {
+                                    card_stepper(ui, |ui| {
+                                        ui.number_input(value, 1..=8192)
+                                            .step(8)
+                                            .decimals(0)
+                                            .steppers_around()
+                                            .small()
+                                            .w_fill()
+                                            .aria_label(label)
+                                            .response()
+                                    });
                                 });
                             }
+                            card_settings_foot(ui, layout, spec.width, "All settings", "Resize: All settings", true);
                         },
                     );
                     self.on = shown.switched.unwrap_or(self.on);
                     self.zone = shown.zone;
                     self.presses += usize::from(shown.card.clicked());
-                    assert_eq!(shown.settings.is_some(), self.detail && open);
+                    assert_eq!(shown.settings.is_some(), self.detail && open && !empty_settings);
                 });
             });
         }
@@ -1566,7 +1605,17 @@ mod tests {
             let mut ctx = cpui::Context::new(theme.to_cpui_theme());
             ctx.set_window_focused(true);
             let fields = [1600, 900];
-            let demo = Demo { theme, zoom, detail, on: true, open: true, fields, zone: None, presses: 0 };
+            let demo = Demo {
+                theme,
+                zoom,
+                detail,
+                on: true,
+                open: true,
+                empty_settings: false,
+                fields,
+                zone: None,
+                presses: 0,
+            };
             let mut stage = Self(ctx, cpui::Offscreen::new(900., 700., 1.).unwrap(), demo);
             stage.frame();
             stage
@@ -1596,14 +1645,25 @@ mod tests {
 
     #[test]
     fn settings_change_the_height_and_move_no_port() {
-        assert_eq!([0, 1, 3].map(card_body_height), [0., 48., 120.]);
+        let layout = CardSettingsLayout::default();
+        assert_eq!(layout, CardSettingsLayout::new(&scaled(100)));
+        assert_eq!(layout.height(&[]), 0.0);
+        let body = layout.height(&DEMO_FIELDS);
+        assert_eq!(body, CardSettingsLayout::TOP_PAD + 2.0 * 34.0 + 34.0);
         for zoom in [0.5, 1., 2.] {
             let mut s = Stage::new(zoom, true);
             let height = |s: &Stage| s.node("Resize").unwrap().bounds().unwrap().height() as f32 / zoom;
-            assert_eq!(height(&s), card_height(1, 1) + card_body_height(2));
+            assert_eq!(height(&s), card_height(1, 1) + body);
             s.2.open = false;
             s.frame();
             assert_eq!(height(&s), card_height(1, 1));
+            // Empty settings omit the drawer handle and add no height even when open.
+            s.2.open = true;
+            s.2.empty_settings = true;
+            s.frame();
+            assert_eq!(height(&s), card_height(1, 1));
+            assert!(s.node("Resize settings").is_none());
+            s.2.empty_settings = false;
             // The port is where the painted card has it, at every zoom and in both states.
             for open in [false, true] {
                 s.2.open = open;
@@ -1640,11 +1700,12 @@ mod tests {
 
     #[test]
     fn each_control_of_a_card_answers_for_itself() {
+        let body = CardSettingsLayout::default().height(&DEMO_FIELDS);
         for zoom in [1., 1.5] {
             let mut s = Stage::new(zoom, true);
             s.click((TOGGLE_X + 10., HEADER_CENTER_Y));
             assert_eq!((s.2.on, s.2.presses, s.2.zone), (false, 0, None), "the switch");
-            let open_handle_y = card_height(1, 1) + card_body_height(2) - CARD_FOOT_HEIGHT * 0.5;
+            let open_handle_y = card_height(1, 1) + body - CARD_FOOT_HEIGHT * 0.5;
             let closed_handle_y = card_height(1, 1) - CARD_FOOT_HEIGHT * 0.5;
             let handle_x = CARD_WIDTH - 24.;
             s.click((handle_x, open_handle_y));
@@ -1686,10 +1747,11 @@ mod tests {
 
     #[test]
     fn a_card_too_small_to_read_declares_no_controls_and_keeps_its_height() {
+        let body = CardSettingsLayout::default().height(&DEMO_FIELDS);
         let mut s = Stage::new(0.5, false);
         assert!(s.node("Use Resize").is_none() && s.node("Resize settings").is_none() && s.node("Width").is_none());
         let height = s.node("Resize").unwrap().bounds().unwrap().height() as f32;
-        assert_eq!(height * 2., card_height(1, 1) + card_body_height(2));
+        assert_eq!(height * 2., card_height(1, 1) + body);
         s.click((TOGGLE_X + 10., HEADER_CENTER_Y));
         assert_eq!((s.2.on, s.2.zone), (true, Some(CardHitZone::Body)));
     }

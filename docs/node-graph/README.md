@@ -10,8 +10,8 @@ of these.
 | On the screen | Segal part | Module |
 | --- | --- | --- |
 | Ground, grid, wires, pan and zoom | `GraphCanvas`, `GraphView`, `Wire` | [graph_canvas](../../src/graph_canvas.rs) |
-| Card with a switch and settings that fold | `NodeCard` | [node_card](../../src/node_card.rs) |
-| A named field in a card or a panel | `property_row`, `NumberField`, or any CPUI field | [property](../../src/property.rs) |
+| Card with a switch and settings that fold | `NodeCard`, `CardSettingsLayout`, `card_setting_row`, `card_stepper`, `card_value_row`, `card_settings_foot` | [node_card](../../src/node_card.rs) |
+| A named field in a panel | `property_row`, `NumberField`, or any CPUI field | [property](../../src/property.rs) |
 | Tools floating over the canvas | `tool_panel` with `IconTools` | [workspace](../../src/workspace.rs), [compact_controls](../../src/compact_controls.rs) |
 | List of workflows | `sidebar`, `sidebar_group_with_action`, `sidebar_entry` | [widgets](../../src/widgets.rs) |
 | Long list with switches and row menus | `ItemList` ([guide](../item-list/README.md)) | [item_list](../../src/item_list.rs) |
@@ -26,8 +26,8 @@ of these.
   pans or zooms. Declare the cards in its closure, at graph coordinates.
 - Place each `NodeCard` at `x - PORT_OVERHANG`, because its canvas also holds
   the ports. `port_center_at` gives the ends of the wires.
-- `card_height` plus `card_body_height` is the height of a card before it is
-  drawn. Showing the settings moves no port.
+- `card_height` plus `CardSettingsLayout::height` is the height of a card before
+  it is drawn. Showing the settings moves no port.
 - Card geometry is in graph px and ignores the theme's UI scaling. Start the
   view at the user's scaling, so 200% is a zoom of 2, and divide by it before
   you show a percentage. Menus and tooltips then open at the usual size.

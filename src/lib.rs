@@ -23,8 +23,8 @@
 //! [`item_list`] shows rows with a switch and a [`point_menu`] above a pinned status card.
 //! [`node_card`] shows and measures a graph node, and [`graph_canvas`] pans and zooms over cards
 //! and wires. [`workspace`] and [`tool_strip`] put floating tools, islands, a status bar and a
-//! details panel around it, [`property`] fills cards and panels with compact fields, and
-//! [`command_list`] searches grouped actions.
+//! details panel around it, [`property`] fills panels with compact fields, and [`command_list`]
+//! searches grouped actions.
 //! [`theme_preview`] draws a palette as a miniature interface. [`title_bar`] draws window frames
 //! and controls for undecorated windows.
 //! [`motion`] samples animation curves as the application advances each frame.

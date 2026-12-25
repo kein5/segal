@@ -513,23 +513,38 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             let icon = |p: &mut cpui::Painter<'_>, (x, y): (f32, f32), color| {
                 p.icon(IconName::Expand, cpui::Rect::new(x - 9., y - 9., 18., 18.), color)
             };
-            let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", 3, &mut open);
-            let shown = card.show(ui, theme, icon, |ui| {
-                property_row(ui, theme, "Long edge", |ui| {
-                    NumberField { label: "Long edge", range: 16..=8192, step: 16, decimals: 0 }
-                        .show(ui, theme, &mut size);
+            let fields = [CardField::Number, CardField::Number, CardField::Words];
+            let card = NodeCard::new(&spec, "Use Resize").settings("Resize settings", &fields, &mut open);
+            let shown = card.show(ui, theme, icon, |ui, theme, layout| {
+                card_setting_row(ui, theme, layout, spec.width, "Long edge", CardField::Number, |ui| {
+                    card_stepper(ui, |ui| {
+                        ui.number_input(&mut size, 16..=8192)
+                            .step(16)
+                            .decimals(0)
+                            .steppers_around()
+                            .small()
+                            .w_fill()
+                            .aria_label("Long edge")
+                            .response()
+                    });
                 });
-                property_row(ui, theme, "Sharpen", |ui| {
-                    NumberField { label: "Sharpen", range: 0.0..=2.0, step: 0.1, decimals: 1 }.show(
-                        ui,
-                        theme,
-                        &mut sharpen,
-                    );
+                card_setting_row(ui, theme, layout, spec.width, "Sharpen", CardField::Number, |ui| {
+                    card_stepper(ui, |ui| {
+                        ui.number_input(&mut sharpen, 0.0..=2.0)
+                            .step(0.1)
+                            .decimals(1)
+                            .steppers_around()
+                            .small()
+                            .w_fill()
+                            .aria_label("Sharpen")
+                            .response()
+                    });
                 });
-                property_row(ui, theme, "Filter", |ui| {
+                card_setting_row(ui, theme, layout, spec.width, "Filter", CardField::Words, |ui| {
                     let filters = ["Nearest", "Bilinear", "Lanczos"].map(|name| (name, name));
-                    ui.select(&mut filter, &filters).w_fill().aria_label("Filter");
+                    ui.select(&mut filter, &filters).small().w_fill().aria_label("Filter");
                 });
+                card_settings_foot(ui, layout, spec.width, "All settings", "Resize: All settings", true);
             });
             on = shown.switched.unwrap_or(on);
             ui.local_mut("resize", init, |state| *state = (on, open, size, sharpen, filter));
@@ -560,7 +575,7 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
         ui.local_mut("view", GraphView::default, |kept| *kept = view);
     });
-    sample!("property-row", "Property row", "Name a compact field in a narrow panel or a card.", |ui, theme| {
+    sample!("property-row", "Property row", "Name a compact field in a narrow panel.", |ui, theme| {
         let init = || (35, String::from("web/preview"));
         let (mut quality, mut folder) = ui.local("export", init);
         ui.column().w_fill().gap(theme.spacing.xsmall).children(|ui| {
