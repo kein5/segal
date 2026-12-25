@@ -27,8 +27,9 @@ needs shared layout, semantic colors, behavior or motion.
 Preserve the [color rules](../README.md), including 4.5:1 text contrast against
 the actual fill, existing tokens, reduced motion and compatibility with callers.
 Record conflicts in the PR for a decision before adopting the conflicting treatment.
-Reserve circular actions for compact icons with an accessible name. Use a regular
-rounded button for visible text.
+Reserve circular actions for compact icons with an accessible name, including title bar window
+buttons painted as discs inside their rectangular hit targets. Use a regular rounded button for
+visible text.
 
 ### Component inventory
 
