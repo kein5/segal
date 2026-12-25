@@ -158,18 +158,20 @@ impl IconTools {
     }
 
     /// A command that shows its current value instead of an icon, such as the zoom, and
-    /// usually resets it. The button is as wide as `longest`, the longest value it can show, so
-    /// a new value never moves the tools beside it. `label` says what a press does.
+    /// usually resets it. The button stays a fixed square matching its neighbouring icon tools,
+    /// shrinking the text size in whole steps so `longest` (and `value`) always fit inside the
+    /// square without shifting adjacent tools. `label` says what a press does.
     pub fn command_with_value(&mut self, ui: &mut Ui<'_>, value: &str, longest: &str, label: &str) -> Response {
-        let theme = ui.theme();
-        let font = cpui::Font::ui(theme.font_size_sm);
-        let text = ui.font_system().measure(font, longest).max(ui.font_system().measure(font, value));
-        // Leave the same air beside the text as an icon has in its square.
-        let width = (text + theme.spacing).ceil().max(theme.control_height_sm);
+        let mut style = ui.theme();
+        style.spacing = 0.;
+        let side = style.control_height_sm;
+        style.font_size_sm = size_within(style.font_size_sm, side - 4., |size| {
+            let font = cpui::Font::ui(size);
+            ui.font_system().measure(font, longest).max(ui.font_system().measure(font, value))
+        });
         let (response, anchor) = ui.row().children_with_response(|ui| {
-            let scoped = cpui::Theme { spacing: 0., ..theme };
-            ui.with_theme(scoped, |ui| {
-                let button = ui.button(value).w(width).small().ghost();
+            ui.with_theme(style, |ui| {
+                let button = ui.button(value).w(side).small().ghost();
                 button.aria_label(format_args!("{label}, {value}")).response()
             })
         });
@@ -189,6 +191,14 @@ impl IconTools {
             ui.tooltip_with(&response, text).side(side);
         }
     }
+}
+
+/// The largest size from `size` down, in whole steps, at which the text is at most `room` wide.
+fn size_within(mut size: f32, room: f32, width: impl Fn(f32) -> f32) -> f32 {
+    while size > 1. && width(size) > room {
+        size -= 1.;
+    }
+    size
 }
 
 /// The colors of a toggle among commands: its icon has one color, and its ground says what it is.
@@ -509,6 +519,7 @@ mod tests {
                 let nodes = ctx.accessibility().nodes;
                 let b = nodes.iter().find(|(_, n)| n.label() == Some(&name)).expect(&name).1.bounds().unwrap();
                 assert!(b.width() >= 24. && b.height() >= 24.);
+                assert_eq!(b.width(), b.height(), "value command stays square: {value}% at {scale}%: {b:?}");
                 assert_eq!(*width.get_or_insert(b.width()), b.width(), "{value}% at {scale}%");
             }
             for key in [Key::Tab, Key::Tab] {

@@ -107,6 +107,7 @@ pub use widgets::{
 pub use working_field::{FieldWork, working_field};
 pub use workspace::{
     DETAIL_PANEL_WIDTH_BASE, DetailPanel, DetailPanelResponse, ToolAxis, bottom_bar, detail_panel_width, tool_panel,
+    tool_panel_cell, tool_panel_divider,
 };
 
 pub use theme_preview::{

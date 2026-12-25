@@ -4,10 +4,44 @@
 //! while they are shown. The application decides where each one goes.
 
 use cpui::accesskit::Role;
-use cpui::{BoxShadow, FontWeight, IconName, Response, Side, Style, Ui};
+use cpui::{BoxShadow, FontWeight, IconName, Rect, Response, Side, Style, Ui};
 
 use crate::widgets::{region, scale, separator};
 use crate::{IconTools, SegalTheme};
+
+/// Space between the edge of a [`tool_panel`] and its square tools. A focus ring fits in it.
+const TOOL_PANEL_PADDING: f32 = 4.0;
+/// Smallest square side of a tool in [`tool_panel`].
+const TOOL_PANEL_MIN_CELL: f32 = 32.0;
+/// Largest square side of a tool in [`tool_panel`].
+const TOOL_PANEL_MAX_CELL: f32 = 56.0;
+/// Space taken along the panel axis by [`tool_panel_divider`].
+const TOOL_PANEL_DIVIDER: f32 = 9.0;
+
+/// Square side (logical px) of each tool inside [`tool_panel`] for `theme`'s UI scaling.
+///
+/// 36 px at 100% scaling, clamped to `32..=56` px and rounded down to an even pixel so centered
+/// text stays off half pixels.
+pub fn tool_panel_cell(theme: &SegalTheme) -> f32 {
+    let full = (36.0 * scale(theme)).clamp(TOOL_PANEL_MIN_CELL, TOOL_PANEL_MAX_CELL);
+    (full / 2.0).floor() * 2.0
+}
+
+/// Inset hairline divider between groups of tools inside [`tool_panel`].
+pub fn tool_panel_divider(ui: &mut Ui<'_>, theme: &SegalTheme, axis: ToolAxis) {
+    let cell = tool_panel_cell(theme);
+    let (w, h) = match axis {
+        ToolAxis::Vertical => (cell, TOOL_PANEL_DIVIDER),
+        ToolAxis::Horizontal => (TOOL_PANEL_DIVIDER, cell),
+    };
+    ui.canvas(w, h).pointer_events_none().paint(move |p| {
+        let line = match axis {
+            ToolAxis::Vertical => Rect::new(6.0, 4.0, w - 12.0, 1.0),
+            ToolAxis::Horizontal => Rect::new(4.0, 6.0, 1.0, h - 12.0),
+        };
+        p.rect(line, theme.palette.border);
+    });
+}
 
 /// Which way the tools of a [`tool_panel`] run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -19,10 +53,11 @@ pub enum ToolAxis {
 
 /// A small panel of tools that floats over a canvas, named `label` for assistive technology.
 ///
-/// Declare the tools with the [`IconTools`] the closure receives. It shows their hints when the
-/// closure returns, so do not call `finish` there. In a vertical panel each hint opens beside its
-/// own tool and never covers the next one. Put [`separator`] or
-/// [`vertical_separator`](Ui::vertical_separator) between groups.
+/// Renders an elevated strip (`surface_elevated`) with tight square tools (`36 px` at 100% UI
+/// scaling, clamped to `32..=56 px`) and parallel inner corners. Declare the tools with the
+/// [`IconTools`] the closure receives. It shows their hints when the closure returns, so do not
+/// call `finish` there. In a vertical panel each hint opens beside its own tool and never covers
+/// the next one. Put [`tool_panel_divider`] between groups.
 ///
 /// The panel is as large as its tools. Place it with an absolutely positioned container after
 /// the canvas in the same stack:
@@ -51,26 +86,34 @@ pub fn tool_panel<R>(
     tools: impl FnOnce(&mut Ui<'_>, &mut IconTools) -> R,
 ) -> R {
     let p = theme.palette;
+    let cell = tool_panel_cell(theme);
+    let mut colors = ui.theme();
+    colors.control_height_sm = cell;
+    // Keep icons proportional with breathing room inside the square tool cell.
+    colors.font_size_sm = theme.typography.description.min(cell / 2.8).floor();
+    // Inner hover corners run parallel to the outer strip corners.
+    colors.radius = (theme.radii.control - TOOL_PANEL_PADDING).max(0.0);
     let style = match axis {
         ToolAxis::Horizontal => Style::row(),
         ToolAxis::Vertical => Style::column(),
     };
     let style = style
         .items_center()
-        .p(theme.spacing.xsmall)
-        .gap(theme.spacing.xsmall)
-        .bg(p.surface)
+        .p(TOOL_PANEL_PADDING)
+        .bg(p.surface_elevated)
         .border(1.0, p.border)
-        .rounded(theme.radii.control + theme.spacing.xsmall)
+        .rounded(theme.radii.control)
         .box_shadow(BoxShadow::new(12.0, p.shadow).offset(0.0, 4.0));
     region(ui, style, Role::Toolbar, label, |ui| {
-        let mut hints = IconTools::default();
-        let result = tools(ui, &mut hints);
-        match axis {
-            ToolAxis::Horizontal => hints.finish(ui),
-            ToolAxis::Vertical => hints.finish_beside(ui, Side::Left),
-        }
-        result
+        ui.with_theme(colors, |ui| {
+            let mut hints = IconTools::default();
+            let result = tools(ui, &mut hints);
+            match axis {
+                ToolAxis::Horizontal => hints.finish(ui),
+                ToolAxis::Vertical => hints.finish_beside(ui, Side::Left),
+            }
+            result
+        })
     })
 }
 
@@ -338,6 +381,21 @@ mod tests {
                     assert!(tip.y1 <= panel.y0 + 4. || tip.y0 >= panel.y1 - 4., "{tip:?} {panel:?}")
                 }
             }
+        }
+    }
+
+    #[test]
+    fn tool_panel_uses_tight_square_cells_across_ui_scales() {
+        for (scale, expected_cell) in [(40, 32.0), (100, 36.0), (125, 44.0), (150, 54.0), (200, 56.0)] {
+            let s = Stage::new(scale, (900., 500.), ToolAxis::Vertical);
+            let plus = s.node(Role::Button, "Zoom in").bounds().unwrap();
+            let value = s.node(Role::Button, "Reset the zoom, 100%").bounds().unwrap();
+            let minus = s.node(Role::Button, "Zoom out").bounds().unwrap();
+            for (name, b) in [("plus", plus), ("value", value), ("minus", minus)] {
+                assert_eq!((b.width(), b.height()), (expected_cell, expected_cell), "{name} at {scale}%: {b:?}");
+            }
+            assert_eq!(value.y0, plus.y1, "tight vertical packing at {scale}%");
+            assert_eq!(minus.y0, value.y1, "tight vertical packing at {scale}%");
         }
     }
 
