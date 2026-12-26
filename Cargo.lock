@@ -1934,9 +1934,14 @@ name = "segal-cpui"
 version = "0.3.1"
 dependencies = [
  "cpui",
+ "segal-cpui-macros",
  "unicode-segmentation",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "segal-cpui-macros"
+version = "0.3.1"
 
 [[package]]
 name = "semver"

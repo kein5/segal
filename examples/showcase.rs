@@ -486,9 +486,10 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         let mut view = ui.local("view", GraphView::default);
         let p = theme.palette;
         let card = |ui: &mut Ui<'_>, (x, y): (f32, f32), name: &str| {
-            let card = ui.row().absolute().left(x).top(y).w(84).h(40).center();
-            card.bg(p.surface).border(1, p.border).rounded(theme.radii.control).children(|ui| {
-                ui.text(name);
+            view!(ui, theme, {
+                <row class="absolute w-[84] h-[40] center bg-surface border rounded-control" left={x} top={y}>
+                    <text>{name}</text>
+                </row>
             });
         };
         let wires = [
@@ -496,14 +497,20 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             Wire::new((100., 44.), (168., 124.), p.secondary_text),
             Wire::new((100., 124.), (168., 124.), p.secondary_text).state(WireState::Draft),
         ];
-        ui.column().w_fill().h(168).children(|ui| {
-            let graph = GraphCanvas::new("Photo pipeline").wires(&wires).content(cpui::Rect::new(16., 24., 236., 120.));
-            graph.show(ui, theme, &mut view, |ui| {
-                card(ui, (16., 24.), "Load");
-                card(ui, (16., 104.), "Mask");
-                card(ui, (168., 24.), "Preview");
-                card(ui, (168., 104.), "Export");
-            });
+        view!(ui, theme, {
+            <col class="w-full h-[168]">
+                <graph_canvas
+                    label="Photo pipeline"
+                    wires={&wires}
+                    content={cpui::Rect::new(16., 24., 236., 120.)}
+                    view={&mut view}
+                >
+                    { card(ui, (16., 24.), "Load"); }
+                    { card(ui, (16., 104.), "Mask"); }
+                    { card(ui, (168., 24.), "Preview"); }
+                    { card(ui, (168., 104.), "Export"); }
+                </graph_canvas>
+            </col>
         });
         ui.local_mut("view", GraphView::default, |kept| *kept = view);
     });
@@ -666,11 +673,13 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("sidebar-group", "Sidebar group", "Add an item from the name of its group.", |ui, theme| {
         let mut page = ui.local("page", || 0);
-        ui.column().w_fill().p(theme.spacing.small).bg(theme.palette.rail).children(|ui| {
-            sidebar_group_with_action(ui, theme, "Workflows", (IconName::Plus, "New workflow"), |ui| {
-                sidebar_item(ui, theme, &mut page, 0, "Product photos", Some(IconName::Image));
-                sidebar_item(ui, theme, &mut page, 1, "Contact sheet", Some(IconName::Image));
-            });
+        view!(ui, theme, {
+            <col class="w-full p-sm bg-rail">
+                <sidebar_group title="Workflows" action={(IconName::Plus, "New workflow")}>
+                    <sidebar_item value={&mut page} id={0} label="Product photos" icon={Some(IconName::Image)} />
+                    <sidebar_item value={&mut page} id={1} label="Contact sheet" icon={Some(IconName::Image)} />
+                </sidebar_group>
+            </col>
         });
         ui.local_mut("page", || 0, |value| *value = page);
     });

@@ -1,0 +1,383 @@
+//! Offscreen visual equivalence and behavior tests for Segal's declarative layer.
+//!
+//! Every pixel-equivalence test renders an imperative screen and its declarative counterpart
+//! through CPUI's deterministic single-threaded software renderer with the embedded showcase font,
+//! asserting zero differing pixels across all six built-in theme presets.
+
+use cpui::{App, Context, FontSet, FontSpec, IconName, Offscreen, Rect, Style, Ui};
+use segal_cpui::*;
+
+const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");
+
+fn fonts() -> FontSet {
+    let mut fonts = FontSet::default();
+    fonts.ui = vec![FontSpec::Bytes(FONT)];
+    fonts.mono = fonts.ui.clone();
+    fonts
+}
+
+struct Frame<F>(F);
+
+impl<F: FnMut(&mut Ui<'_>) + 'static> App for Frame<F> {
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        (self.0)(ui);
+    }
+}
+
+fn render_pixels(theme: SegalTheme, width: f32, height: f32, draw: impl FnMut(&mut Ui<'_>) + 'static) -> Vec<u32> {
+    let mut ctx = Context::new(theme.to_cpui_theme());
+    let mut target = Offscreen::with_fonts(width, height, 2.0, &fonts()).unwrap().with_threads(1).with_hinting(true);
+    let mut app = Frame(draw);
+    for _ in 0..3 {
+        ctx.frame(&mut target, &mut app);
+    }
+    target.snapshot().pixels.clone()
+}
+
+fn assert_pixels_identical(
+    name: &str,
+    width: f32,
+    height: f32,
+    column_width: f32,
+    imperative: fn(&mut Ui<'_>, &SegalTheme),
+    declarative: fn(&mut Ui<'_>, &SegalTheme),
+) {
+    for preset in PRESETS {
+        let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
+        let imp = render_pixels(theme, width, height, move |ui| {
+            ui.column().fill().center().children(|ui| {
+                ui.column().w(column_width).items_center().children(|ui| imperative(ui, &theme));
+            });
+        });
+        let dec = render_pixels(theme, width, height, move |ui| {
+            view!(ui, theme, {
+                <col class="size-full center">
+                    <col class="items-center" w={column_width}>
+                        { declarative(ui, &theme); }
+                    </col>
+                </col>
+            });
+        });
+        assert_eq!(imp.len(), dec.len(), "{name} ({}): pixel buffer length mismatch", preset.id);
+        let diff_count = imp.iter().zip(dec.iter()).filter(|(a, b)| a != b).count();
+        assert_eq!(
+            diff_count, 0,
+            "{name} ({}): {diff_count} pixels differed between imperative and declarative",
+            preset.id
+        );
+    }
+}
+
+#[test]
+fn sidebar_group_declarative_matches_imperative_pixels_across_all_presets() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut page = ui.local("page", || 0);
+        ui.column().w_fill().p(theme.spacing.small).bg(theme.palette.rail).children(|ui| {
+            sidebar_group_with_action(ui, theme, "Workflows", (IconName::Plus, "New workflow"), |ui| {
+                sidebar_item(ui, theme, &mut page, 0, "Product photos", Some(IconName::Image));
+                sidebar_item(ui, theme, &mut page, 1, "Contact sheet", Some(IconName::Image));
+            });
+        });
+        ui.local_mut("page", || 0, |value| *value = page);
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut page = ui.local("page", || 0);
+        view!(ui, theme, {
+            <col class="w-full p-sm bg-rail">
+                <sidebar_group title="Workflows" action={(IconName::Plus, "New workflow")}>
+                    <sidebar_item value={&mut page} id={0} label="Product photos" icon={Some(IconName::Image)} />
+                    <sidebar_item value={&mut page} id={1} label="Contact sheet" icon={Some(IconName::Image)} />
+                </sidebar_group>
+            </col>
+        });
+        ui.local_mut("page", || 0, |value| *value = page);
+    }
+    assert_pixels_identical("sidebar-group", 300.0, 144.0, 268.0, imp, dec);
+}
+
+#[test]
+fn graph_canvas_declarative_matches_imperative_pixels_across_all_presets() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut view = ui.local("view", GraphView::default);
+        let p = theme.palette;
+        let card = |ui: &mut Ui<'_>, (x, y): (f32, f32), name: &str| {
+            let card = ui.row().absolute().left(x).top(y).w(84).h(40).center();
+            card.bg(p.surface).border(1, p.border).rounded(theme.radii.control).children(|ui| {
+                ui.text(name);
+            });
+        };
+        let wires = [
+            Wire::new((100., 44.), (168., 44.), p.secondary_text).state(WireState::Selected),
+            Wire::new((100., 44.), (168., 124.), p.secondary_text),
+            Wire::new((100., 124.), (168., 124.), p.secondary_text).state(WireState::Draft),
+        ];
+        ui.column().w_fill().h(168).children(|ui| {
+            let graph = GraphCanvas::new("Photo pipeline").wires(&wires).content(Rect::new(16., 24., 236., 120.));
+            graph.show(ui, theme, &mut view, |ui| {
+                card(ui, (16., 24.), "Load");
+                card(ui, (16., 104.), "Mask");
+                card(ui, (168., 24.), "Preview");
+                card(ui, (168., 104.), "Export");
+            });
+        });
+        ui.local_mut("view", GraphView::default, |kept| *kept = view);
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut view = ui.local("view", GraphView::default);
+        let p = theme.palette;
+        let card = |ui: &mut Ui<'_>, (x, y): (f32, f32), name: &str| {
+            view!(ui, theme, {
+                <row class="absolute w-[84] h-[40] center bg-surface border rounded-control" left={x} top={y}>
+                    <text>{name}</text>
+                </row>
+            });
+        };
+        let wires = [
+            Wire::new((100., 44.), (168., 44.), p.secondary_text).state(WireState::Selected),
+            Wire::new((100., 44.), (168., 124.), p.secondary_text),
+            Wire::new((100., 124.), (168., 124.), p.secondary_text).state(WireState::Draft),
+        ];
+        view!(ui, theme, {
+            <col class="w-full h-[168]">
+                <graph_canvas
+                    label="Photo pipeline"
+                    wires={&wires}
+                    content={Rect::new(16., 24., 236., 120.)}
+                    view={&mut view}
+                >
+                    { card(ui, (16., 24.), "Load"); }
+                    { card(ui, (16., 104.), "Mask"); }
+                    { card(ui, (168., 24.), "Preview"); }
+                    { card(ui, (168., 104.), "Export"); }
+                </graph_canvas>
+            </col>
+        });
+        ui.local_mut("view", GraphView::default, |kept| *kept = view);
+    }
+    assert_pixels_identical("graph-canvas", 300.0, 200.0, 268.0, imp, dec);
+}
+
+#[test]
+fn skeleton_buttons_and_badge_samples_match_imperative_pixels() {
+    fn imp_skeleton(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
+            ui.row().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
+                skeleton(ui, theme, "Profile", SkeletonShape::Circle(36.));
+                skeleton(ui, theme, "Name", SkeletonShape::Line);
+            });
+            skeleton(ui, theme, "Details", SkeletonShape::Card(52.));
+        });
+    }
+    fn dec_skeleton(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        view!(ui, theme, {
+            <col class="w-full gap-sm">
+                <row class="w-full items-center gap-sm">
+                    <skeleton label="Profile" shape={SkeletonShape::Circle(36.)} />
+                    <skeleton label="Name" shape={SkeletonShape::Line} />
+                </row>
+                <skeleton label="Details" shape={SkeletonShape::Card(52.)} />
+            </col>
+        });
+    }
+    assert_pixels_identical("skeleton", 300.0, 144.0, 268.0, imp_skeleton, dec_skeleton);
+
+    fn imp_buttons(ui: &mut Ui<'_>, _theme: &SegalTheme) {
+        ui.row().gap(8).children(|ui| {
+            ui.button("Save changes").primary();
+            ui.button("Cancel").outline();
+            round_action(ui, IconName::Plus, "Add", false);
+        });
+    }
+    fn dec_buttons(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        view!(ui, theme, {
+            <row class="gap-2">
+                <button variant="primary">"Save changes"</button>
+                <button variant="outline">"Cancel"</button>
+                <round_action icon={IconName::Plus} label="Add" />
+            </row>
+        });
+    }
+    assert_pixels_identical("buttons", 300.0, 144.0, 268.0, imp_buttons, dec_buttons);
+
+    fn imp_badge(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        ui.row().gap(theme.spacing.small).children(|ui| {
+            status_badge(ui, theme, ReadoutTone::Active, "Online");
+            status_badge(ui, theme, ReadoutTone::Warning, "Retrying");
+            status_badge(ui, theme, ReadoutTone::Failed, "Offline");
+        });
+    }
+    fn dec_badge(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        view!(ui, theme, {
+            <row class="gap-sm">
+                <status_badge tone={ReadoutTone::Active} label="Online" />
+                <status_badge tone={ReadoutTone::Warning} label="Retrying" />
+                <status_badge tone={ReadoutTone::Failed} label="Offline" />
+            </row>
+        });
+    }
+    assert_pixels_identical("badge", 300.0, 144.0, 268.0, imp_badge, dec_badge);
+}
+
+#[test]
+fn typography_spacing_margin_and_border_utilities_match_imperative_pixels() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let p = theme.palette;
+        ui.column()
+            .w_fill()
+            .p(theme.spacing.medium)
+            .gap(theme.spacing.small)
+            .bg(p.surface)
+            .border(2.0, p.field_border)
+            .rounded(theme.radii.group)
+            .children(|ui| {
+                ui.text("Declarative card").text_size(theme.typography.title).font_semibold().text_color(p.text);
+                ui.text("Styled through Segal tokens.")
+                    .text_size(theme.typography.description)
+                    .text_color(p.description_text);
+                ui.row().w_fill().mt(theme.spacing.xsmall).justify_between().items_center().children(|ui| {
+                    ui.text("Accent").text_size(theme.typography.readout).font_bold().text_color(p.primary);
+                    ui.text("00:42")
+                        .mono()
+                        .tabular_nums(true)
+                        .text_size(theme.typography.readout)
+                        .text_color(p.secondary_text);
+                });
+            });
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        view!(ui, theme, {
+            <col class="w-full p-md gap-sm bg-surface border-2 border-field-border rounded-group">
+                <text class="text-title font-semibold text-default">"Declarative card"</text>
+                <text class="text-description text-muted">"Styled through Segal tokens."</text>
+                <row class="w-full mt-xs justify-between items-center">
+                    <text class="text-readout font-bold text-primary">"Accent"</text>
+                    <text class="font-mono tabular-nums text-readout text-secondary">"00:42"</text>
+                </row>
+            </col>
+        });
+    }
+    assert_pixels_identical("styled-card", 320.0, 160.0, 288.0, imp, dec);
+}
+
+#[test]
+fn multi_section_gallery_screen_matches_imperative_pixels() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut volume = ui.local("vol", || 65);
+        let mut name = ui.local("name", || String::from("Kei"));
+        let mut enabled = ui.local("enabled", || true);
+        let mut alerts = ui.local("alerts", || "mentions");
+        let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
+        ui.scroll().fill().children(|ui| {
+            ui.column().w_fill().p(theme.spacing.large).gap(theme.spacing.medium).children(|ui| {
+                section_header(ui, theme, "Settings", Some("Declarative gallery check."));
+                setting_group(ui, theme, "Audio", |ui| {
+                    ui.text(format!("Volume · {volume}%"));
+                    slider(ui, theme, "Volume", &mut volume, 0..=100, Some(5), false);
+                    setting_row(ui, theme, "Live captions", None, |ui| {
+                        scaled_switch(ui, theme, &mut enabled, "", SwitchOptions::default());
+                    });
+                });
+                setting_group(ui, theme, "Profile", |ui| {
+                    input(ui, theme, "Display name", &mut name, EditMode::Editable);
+                    radio_group(ui, theme, "Alerts", &mut alerts, &choices, RadioLayout::Horizontal);
+                    ui.row().items_center().gap(theme.spacing.large).children(|ui| {
+                        kbd(ui, theme, &["Esc"]);
+                        for size in [SpinnerSize::Small, SpinnerSize::Medium] {
+                            spinner(ui, theme, "Loading", size);
+                        }
+                    });
+                });
+                status_readout(ui, theme, ReadoutTone::Warning, "Preview only.");
+            });
+        });
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut volume = ui.local("vol", || 65);
+        let mut name = ui.local("name", || String::from("Kei"));
+        let mut enabled = ui.local("enabled", || true);
+        let mut alerts = ui.local("alerts", || "mentions");
+        let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
+        view!(ui, theme, {
+            <scroll class="size-full">
+                <col class="w-full p-lg gap-md">
+                    <section_header title="Settings" subtitle="Declarative gallery check." />
+                    <setting_group title="Audio">
+                        <text>{format!("Volume · {volume}%")}</text>
+                        <slider label="Volume" value={&mut volume} range={0..=100} step={Some(5)} />
+                        <setting_row label="Live captions">
+                            <switch value={&mut enabled} />
+                        </setting_row>
+                    </setting_group>
+                    <setting_group title="Profile">
+                        <input label="Display name" value={&mut name} />
+                        <radio_group label="Alerts" value={&mut alerts} choices={&choices} />
+                        <row class="items-center gap-lg">
+                            <kbd keys={&["Esc"]} />
+                            for size in [SpinnerSize::Small, SpinnerSize::Medium] {
+                                <spinner label="Loading" size={size} />
+                            }
+                        </row>
+                    </setting_group>
+                    <status_readout tone={ReadoutTone::Warning} message="Preview only." />
+                </col>
+            </scroll>
+        });
+    }
+    for preset in PRESETS {
+        let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
+        let a = render_pixels(theme, 760.0, 520.0, move |ui| imp(ui, &theme));
+        let b = render_pixels(theme, 760.0, 520.0, move |ui| dec(ui, &theme));
+        assert_eq!(a, b, "gallery screen differed for preset {}", preset.id);
+    }
+}
+
+#[test]
+fn style_macro_builds_identical_cpui_style() {
+    let theme = SegalTheme::default().with_ui_scaling(125);
+    let expected = Style::column()
+        .flex_row()
+        .w_fill()
+        .h(40.0)
+        .px(theme.spacing.medium)
+        .py(theme.spacing.small)
+        .mt(-4.0)
+        .gap(theme.spacing.xsmall)
+        .items_center()
+        .justify_between()
+        .bg(theme.palette.surface_elevated)
+        .border(2.0, theme.palette.field_border)
+        .border_dashed()
+        .rounded(theme.radii.control)
+        .opacity(0.5);
+    let actual = style!(
+        theme,
+        "flex-row w-full h-10 px-md py-sm mt-[-4] gap-xs items-center justify-between bg-surface-elevated border-2 border-field-border border-dashed rounded-control opacity-50"
+    );
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn conditional_when_and_control_flow_work_in_view() {
+    let theme = SegalTheme::default();
+    let imp = render_pixels(theme, 200.0, 80.0, move |ui| {
+        let active = true;
+        ui.row().w_fill().p(theme.spacing.small).when(active, |c| c.bg(theme.palette.selected)).children(|ui| {
+            if active {
+                ui.text("On");
+            }
+        });
+    });
+    let dec = render_pixels(theme, 200.0, 80.0, move |ui| {
+        let active = true;
+        view!(ui, theme, {
+            <row class="w-full p-sm" when={(active, "bg-selected")}>
+                if active {
+                    <text>"On"</text>
+                } else {
+                    <text>"Off"</text>
+                }
+            </row>
+        });
+    });
+    assert_eq!(imp, dec);
+}
