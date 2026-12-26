@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Relax the `unicode-segmentation` dependency requirement from `=1.13.3` to `^1.13.3` so downstream workspaces pinned to `1.13.3` or `1.14.0` (and other `1.x` releases) can resolve a single version alongside `segal-cpui`. Keep `cpui = "=0.4.2"` pinned.
+
 ## 0.3.0 - 2026-12-26
 
 Segal 0.3.0 targets CPUI 0.4.2 and supports dark mode only. Graphite is now the default theme.

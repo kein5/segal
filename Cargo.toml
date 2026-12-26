@@ -1,6 +1,6 @@
 [package]
 name = "segal-cpui"
-version = "0.3.0"
+version = "0.3.1"
 description = "A design system for CPUI with dark themes, responsive settings layouts and widgets"
 edition = "2024"
 license = "MIT"
@@ -21,7 +21,7 @@ name = "segal_cpui"
 
 [dependencies]
 cpui = "=0.4.2"
-unicode-segmentation = "=1.13.3"
+unicode-segmentation = "^1.13.3"
 
 [[example]]
 name = "gallery"

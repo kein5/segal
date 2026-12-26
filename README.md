@@ -11,14 +11,14 @@ Segal supports dark mode only. Graphite is the default theme. In version 0.1.0 t
 
 ## Getting started
 
-The registry instructions below apply once Segal 0.3.0 is published. Until then, see the [local package check](https://github.com/kein5/segal/blob/main/docs/generic-design-system.md#release-and-first-use).
+The registry instructions below apply once Segal 0.3.1 is published. Until then, see the [local package check](https://github.com/kein5/segal/blob/main/docs/generic-design-system.md#release-and-first-use).
 
 Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `Cargo.toml` as shown below. Segal uses CPUI types in its public API, so the versions must match.
 
 ```toml
 [dependencies]
 cpui = "=0.4.2"
-segal-cpui = "=0.3.0"
+segal-cpui = "=0.3.1"
 ```
 
 Replace `src/main.rs` with this example and run `cargo run`. Focus the checkbox and press Space to toggle it.
