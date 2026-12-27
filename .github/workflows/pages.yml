@@ -5,6 +5,7 @@ on:
     paths: &showcase_paths
       - 'showcase/**'
       - 'src/**'
+      - 'macros/**'
       - 'assets/**'
       - 'examples/showcase.rs'
       - 'Cargo.toml'

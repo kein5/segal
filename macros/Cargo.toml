@@ -1,0 +1,10 @@
+[package]
+name = "segal-cpui-macros"
+version = "0.3.1"
+description = "Compile-time declarative view and utility macros for segal-cpui"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/kein5/segal"
+
+[lib]
+proc-macro = true

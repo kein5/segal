@@ -29,12 +29,15 @@
 //! and controls for undecorated windows.
 //! [`motion`] samples animation curves as the application advances each frame.
 
+extern crate self as segal_cpui;
+
 mod color;
 pub mod command_list;
 pub mod compact_controls;
 pub mod compact_text;
 pub mod components;
 pub mod conversation;
+pub mod declarative;
 pub mod fonts;
 pub mod graph_canvas;
 pub mod item_list;
@@ -72,6 +75,7 @@ pub use components::{
 pub use conversation::{
     action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,
 };
+pub use declarative::{style, view};
 pub use fonts::{
     DEFAULT_LINUX_UI_FONTS, DEFAULT_MACOS_UI_FONTS, DEFAULT_MONO_FONTS, DEFAULT_WINDOWS_UI_FONTS, FontConfig,
     FontStrategy, PRESET_JAPANESE_FAMILIES, PackagedFont, chosen_family, packaged_font,
