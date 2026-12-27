@@ -79,12 +79,19 @@ pub struct ItemRow<'a, Id, Action> {
 /// writes a pending request on its second line.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ItemFace<'a> {
+    /// Replaces the switch while the caller waits for a second press.
+    pub confirmation: Option<&'a dyn ItemConfirmation>,
     pub mark: Option<ItemMark>,
     pub note: Option<&'a str>,
     /// Drawn in place of the note. What it shows belongs in the detail too, in words.
     pub line: Option<&'a dyn ItemLine>,
     /// The item has changes that no file holds: a dot follows its name.
     pub unsaved: bool,
+}
+
+/// An inline confirmation for a row toggle. A click repeats the toggle request.
+pub trait ItemConfirmation: std::fmt::Debug {
+    fn show(&self, ui: &mut Ui<'_>, theme: &SegalTheme) -> cpui::Response;
 }
 
 /// What a row draws under its name in place of words, such as a line of small icons.
@@ -310,7 +317,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
 
     /// Put the middle of the leading marks `x` from the left edge of the rows, in line with what
     /// stands over and under the list. With none a mark starts where the name of a row without
-    /// one does.
+    /// one does. Aligned lists use the switch's own padding at the right edge.
     pub fn align_marks(&mut self, x: Option<f32>) {
         self.mark_center = x;
     }
@@ -342,11 +349,16 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                 .ghost()
                 .icon(IconName::List)
                 .icon_only()
+                .disabled(self.locked)
                 .aria_label(labels.open)
                 .tooltip(labels.open)
                 .response();
             let first = selected.or_else(|| rows.first().map(|r| r.id));
             return self.folded(ui, &open, first).then_some(ItemEvent::Open);
+        }
+        if self.locked {
+            self.popup = None;
+            self.moving = None;
         }
         self.follow_input(ui);
         let index = |id| rows.iter().position(|r| r.id == id);
@@ -430,9 +442,12 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                     row,
                     active,
                     disabled,
+                    end_padding: if self.mark_center.is_some() { 0. } else { ROW_END },
+                    locked: self.locked,
                     busy,
                     keyed: self.keyed.filter(|&(row, _)| row == id).map(|(_, part)| part),
                     face: RowFace {
+                        confirmation: face.confirmation.filter(|_| !disabled),
                         picked: picked || dragging,
                         visible,
                         line: face.line,
@@ -442,7 +457,8 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                     },
                 };
                 let (name, switch, menu) = view.controls(ui, theme, labels, i, rows.len());
-                if switch.changed() && !disabled {
+                let toggled = if face.confirmation.is_some() { switch.clicked() } else { switch.changed() };
+                if toggled && !disabled {
                     self.pending.push(id);
                     event = Some(ItemEvent::Toggle { id, on: !row.on });
                 }
@@ -461,7 +477,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         self.focus = Some((id, part));
                     }
                 }
-                if self.context && moving.is_none() && !busy {
+                if !self.locked && self.context && moving.is_none() && !busy {
                     let shortcut = (name.focused() || switch.focused())
                         && ui.input().preedit.is_empty()
                         && ui.input().shift
@@ -474,7 +490,9 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         ui.request_repaint();
                     }
                 }
-                if let Some(menu) = menu {
+                if !self.locked
+                    && let Some(menu) = menu
+                {
                     ui.dropdown_menu(&menu).children(|ui| {
                         if ui.menu_item(labels.reorder).icon(IconName::GripVertical).clicked() {
                             self.moving = Some((id, i));
@@ -487,7 +505,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         }
                     });
                 }
-                if self.popup.is_some() {
+                if self.locked || self.popup.is_some() {
                     return;
                 }
                 if moving.is_none() {
@@ -585,11 +603,13 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
 }
 
 struct RowView<'a, Id, Action> {
+    end_padding: f32,
     context: bool,
     row: ItemRow<'a, Id, Action>,
     active: bool,
     busy: bool,
     disabled: bool,
+    locked: bool,
     /// The part of the row a key moved the focus to.
     keyed: Option<Part>,
     face: RowFace<'a>,
@@ -598,6 +618,7 @@ struct RowView<'a, Id, Action> {
 /// What is painted of a row beside its name.
 #[derive(Clone, Copy)]
 struct RowFace<'a> {
+    confirmation: Option<&'a dyn ItemConfirmation>,
     picked: bool,
     /// The second line.
     visible: Option<&'a str>,
@@ -619,7 +640,7 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         i: usize,
         count: usize,
     ) -> (cpui::Response, cpui::Response, Option<cpui::Response>) {
-        let Self { row, active, disabled, context, busy, keyed, face } = self;
+        let Self { row, active, disabled, locked, context, busy, keyed, face, end_padding } = self;
         let picked = face.picked;
         let detail = row.detail;
         let reason = row.toggle_disabled_reason.filter(|&text| text != detail);
@@ -660,36 +681,42 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                 .h(height - ROW_GAP)
                 .items_center()
                 .gap(ROW_CONTROL_GAP * scale)
-                .pr(ROW_END)
+                .pr(end_padding)
                 .rounded(theme.radii.control)
                 .bg(plain.mix(selected, selection))
                 .when(picked && !active, |r| r.bg(theme.palette.surface_elevated))
-                .when(!picked && !active, |r| r.hover(|r| r.bg(theme.palette.surface)))
-                .active(|r| r.bg(theme.palette.primary_active))
+                .when(!locked && !picked && !active, |r| r.hover(|r| r.bg(theme.palette.surface)))
+                .when(!locked, |r| r.active(|r| r.bg(theme.palette.primary_active)))
                 .children(|ui| {
                     let fonts = ui.font_system().clone();
-                    let name = ui.column().w_fill().my(-ROW_GAP / 2.).children(|ui| {
-                        ui.with_theme(ringless, |ui| {
-                            ui.canvas(Sizing::FILL, height)
-                                .rounded(theme.radii.control)
-                                .keys(&[
-                                    Key::Enter,
-                                    Key::Space,
-                                    Key::Up,
-                                    Key::Down,
-                                    Key::Home,
-                                    Key::End,
-                                    Key::PageUp,
-                                    Key::PageDown,
-                                    Key::F10,
-                                    Key::Escape,
-                                ])
-                                .aria_role(Role::Button)
-                                .aria_label(&full)
-                                .paint(|p| paint_name(p, &fonts, theme, i, row.name, face, turn))
-                        })
-                    });
-                    if !ui.is_dragging() {
+                    let name = ui
+                        .column()
+                        .w_fill()
+                        .my(-ROW_GAP / 2.)
+                        .disabled(locked)
+                        .when(locked, |c| c.opacity(base.disabled_opacity))
+                        .children(|ui| {
+                            ui.with_theme(ringless, |ui| {
+                                ui.canvas(Sizing::FILL, height)
+                                    .rounded(theme.radii.control)
+                                    .keys(&[
+                                        Key::Enter,
+                                        Key::Space,
+                                        Key::Up,
+                                        Key::Down,
+                                        Key::Home,
+                                        Key::End,
+                                        Key::PageUp,
+                                        Key::PageDown,
+                                        Key::F10,
+                                        Key::Escape,
+                                    ])
+                                    .aria_role(Role::Button)
+                                    .aria_label(&full)
+                                    .paint(|p| paint_name(p, &fonts, theme, i, row.name, face, turn))
+                            })
+                        });
+                    if !locked && !ui.is_dragging() {
                         let mut hint = format!("{}\n{}", row.name, detail);
                         if context {
                             hint.push('\n');
@@ -707,26 +734,31 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                     // CPUI settles input with a second pass before drawing.
                     // Discard the proposal and pass the committed value again.
                     let buttons = |ui: &mut Ui| {
-                        let mut value = row.on;
-                        let switch = scaled_switch(
-                            ui,
-                            theme,
-                            &mut value,
-                            "",
-                            SwitchOptions {
-                                disabled,
-                                name: Some(row.name),
-                                description: Some(row.toggle_disabled_reason.unwrap_or(detail)),
-                                at_row_end: true,
-                                ..SwitchOptions::default()
-                            },
-                        );
+                        let switch = if let Some(confirmation) = face.confirmation {
+                            confirmation.show(ui, theme)
+                        } else {
+                            let mut value = row.on;
+                            scaled_switch(
+                                ui,
+                                theme,
+                                &mut value,
+                                "",
+                                SwitchOptions {
+                                    disabled,
+                                    name: Some(row.name),
+                                    description: Some(row.toggle_disabled_reason.unwrap_or(detail)),
+                                    at_row_end: true,
+                                    ..SwitchOptions::default()
+                                },
+                            )
+                        };
                         let menu = (!context).then(|| {
                             ui.button("")
                                 .small()
                                 .ghost()
                                 .icon(IconName::More)
                                 .icon_only()
+                                .disabled(locked)
                                 .aria_label(format!("{} {}", labels.menu, row.name))
                                 .tooltip(labels.menu)
                                 .response()
@@ -807,7 +839,7 @@ fn name_start(s: f32, mark_left: Option<f32>) -> f32 {
 pub fn item_name_room(theme: &SegalTheme, width: f32, mark_center: f32) -> f32 {
     let s = scale(theme);
     let start = name_start(s, Some(mark_left(s, Some(mark_center))));
-    (width - start - ROW_CONTROL_GAP * s - crate::widgets::switch_width(theme) - ROW_END).max(0.)
+    (width - start - ROW_CONTROL_GAP * s - crate::widgets::switch_width(theme)).max(0.)
 }
 
 fn name_width(p: &Painter<'_>, s: f32, start: f32, position: &str) -> f32 {
@@ -1621,7 +1653,7 @@ mod tests {
             }
             let (switches, names) = seen(&ctx);
             let (switch, name) = (switches[1].1, names[1].1);
-            let row = (switch.x1 - name.x0) as f32 + ROW_END;
+            let row = (switch.x1 - name.x0) as f32;
             let room = item_name_room(&theme, row, center);
             let start = name_start(scale, Some(mark_left(scale, Some(center))));
             assert!(
@@ -1736,27 +1768,115 @@ mod tests {
             for _ in 0..3 {
                 let _ = ctx.frame(&mut target, app);
             }
-            seen(&ctx)
+            let tree = ctx.accessibility();
+            let row_disabled = NAMES.map(|name| {
+                tree.nodes
+                    .iter()
+                    .find(|(_, n)| n.role() == Role::Button && n.label().is_some_and(|l| l.contains(name)))
+                    .unwrap()
+                    .1
+                    .is_disabled()
+            });
+            (seen(&ctx), row_disabled)
         };
         let far = Bounds { x0: 300.0, y0: 220.0, x1: 310.0, y1: 230.0 };
-        let free = press(&mut app, far);
+        let (free, free_rows) = press(&mut app, far);
         assert!(free.0.iter().all(|(disabled, _)| !disabled));
+        assert_eq!(free_rows, [false, false]);
 
         app.locked = true;
-        let locked = press(&mut app, far);
+        let (locked, locked_rows) = press(&mut app, far);
         assert!(locked.0.iter().all(|(disabled, _)| *disabled), "{locked:?}");
+        assert_eq!(locked_rows, [true, true], "locked rows are disabled too");
         // Neither a second line nor the pending state appears, and nothing moves.
         assert_eq!(locked.1, free.1);
         assert_eq!(locked.0.iter().map(|s| s.1).collect::<Vec<_>>(), free.0.iter().map(|s| s.1).collect::<Vec<_>>());
-        assert_eq!(press(&mut app, locked.0[0].1), locked);
+        assert_eq!(press(&mut app, locked.0[0].1).0, locked);
         // The list asks for nothing: a caller that still took its events would change nothing either.
         assert_eq!((app.on, app.asked, app.changes), ([true, false], 0, 0));
 
         // Unlocked, the press that was ignored is not owed: the switch is free, and takes the next one.
         app.locked = false;
-        assert_eq!(press(&mut app, far), free);
+        assert_eq!(press(&mut app, far), (free.clone(), [false, false]));
         press(&mut app, free.0[0].1);
         assert_eq!((app.on, app.asked, app.changes), ([false, false], 1, 1));
+    }
+
+    #[test]
+    fn inline_confirmation_replaces_the_switch_and_emits_toggle_on_click() {
+        #[derive(Debug)]
+        struct ConfirmStop;
+        impl ItemConfirmation for ConfirmStop {
+            fn show(&self, ui: &mut Ui<'_>, _theme: &SegalTheme) -> cpui::Response {
+                ui.button("Confirm stop").small().danger().response()
+            }
+        }
+        struct ConfirmedList {
+            theme: SegalTheme,
+            list: ItemList<u8>,
+            on: bool,
+            toggled: Option<(u8, bool)>,
+        }
+        impl App for ConfirmedList {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let rows = [ItemRow::<u8, ()> {
+                    id: 0,
+                    name: "Workflow",
+                    on: self.on,
+                    detail: "Running",
+                    busy: false,
+                    toggle_disabled_reason: None,
+                    commands: &[],
+                }];
+                let labels = ItemLabels {
+                    open: "Open",
+                    selected: "Selected",
+                    pending: "Pending",
+                    menu: "Actions",
+                    reorder: "Reorder",
+                    moving: "Moving",
+                };
+                let confirm = ConfirmStop;
+                ui.column().fill().children(|ui| {
+                    if let Some(ItemEvent::Toggle { id, on }) =
+                        self.list.show_with_faces(ui, &self.theme, &rows, Some(0), false, labels, |_| ItemFace {
+                            confirmation: Some(&confirm),
+                            ..ItemFace::default()
+                        })
+                    {
+                        self.toggled = Some((id, on));
+                    }
+                });
+            }
+        }
+        let theme = SegalTheme::lilac().with_reduced_motion(true);
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut target = Offscreen::new(320.0, 120.0, 1.0).expect("offscreen");
+        let mut app = ConfirmedList { theme, list: ItemList::default(), on: true, toggled: None };
+        for _ in 0..3 {
+            let _ = ctx.frame(&mut target, &mut app);
+        }
+        let tree = ctx.accessibility();
+        assert!(tree.nodes.iter().all(|(_, n)| n.role() != Role::Switch));
+        let confirm_bounds = tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some("Confirm stop"))
+            .expect("confirmation button")
+            .1
+            .bounds()
+            .unwrap();
+        ctx.input.pointer = Some((
+            ((confirm_bounds.x0 + confirm_bounds.x1) * 0.5) as f32,
+            ((confirm_bounds.y0 + confirm_bounds.y1) * 0.5) as f32,
+        ));
+        let _ = ctx.frame(&mut target, &mut app);
+        (ctx.input.pressed, ctx.input.down) = (true, true);
+        let _ = ctx.frame(&mut target, &mut app);
+        (ctx.input.pressed, ctx.input.down, ctx.input.released) = (false, false, true);
+        let _ = ctx.frame(&mut target, &mut app);
+        assert_eq!(app.toggled, Some((0, false)));
     }
 
     #[test]

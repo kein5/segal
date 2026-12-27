@@ -82,8 +82,8 @@ pub use fonts::{
 };
 pub use graph_canvas::{GraphCanvas, GraphCanvasResponse, GraphView, Wire, WireShape, WireState};
 pub use item_list::{
-    ItemCommand, ItemEvent, ItemFace, ItemLabels, ItemLine, ItemList, ItemRow, StatusCard, StatusLine, item_name_room,
-    item_sidebar_width,
+    ItemCommand, ItemConfirmation, ItemEvent, ItemFace, ItemLabels, ItemLine, ItemList, ItemRow, StatusCard,
+    StatusLine, item_name_room, item_sidebar_width,
 };
 pub use motion::{MotionCurve, MotionPreset, MotionSpec, MotionValues, Playback};
 pub use named_choice::{NamedOption, named_choice};
