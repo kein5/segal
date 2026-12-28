@@ -86,6 +86,8 @@ pub struct TitleBarPointer {
 #[derive(Debug, Clone, Copy)]
 pub struct TitleBarConfig<'a> {
     pub title: &'a str,
+    /// Top padding supplied by the workspace. Center the caption across this space too.
+    pub workspace_top_padding: f32,
     /// Decorative window icon beside the title, inside the drag area.
     pub icon: Option<&'a cpui::Bitmap>,
     pub labels: TitleBarLabels<'a>,
@@ -222,7 +224,7 @@ pub fn window_frame<R>(
         }
     }
     shell.children(|ui| {
-        ui.column().fill().pt(metrics.content_top()).children(|ui| {
+        ui.column().fill().pt(metrics.content_top() + config.workspace_top_padding).children(|ui| {
             result = Some(content(ui));
         });
         actions = title_bar(ui, theme, config, state, metrics, window_focused);
@@ -252,9 +254,10 @@ fn title_bar(
     let icon_side = (metrics.bar_height - 12.0).min(32.0);
     let icon_room = if config.icon.is_some() { icon_side + theme.spacing.small } else { 0.0 };
     let padded = title_width >= theme.spacing.medium + theme.spacing.small + icon_room + title_size;
+    let height = metrics.bar_height + config.workspace_top_padding;
     let mut buttons = [ButtonResult::default(); 3];
     ui.column().w_fill().children(|ui| {
-        ui.row().w_fill().h(metrics.bar_height).bg(p.rail).children(|ui| {
+        ui.row().w_fill().h(height).bg(p.rail).children(|ui| {
             // Title and the free space move the window. The buttons are outside it, so a press
             // on one never starts a move.
             ui.row()
@@ -297,7 +300,8 @@ fn title_bar(
                         button,
                         label: config.labels.of(button),
                         width: metrics.button_width,
-                        height: metrics.bar_height,
+                        height,
+                        diameter: metrics.button_width.min(metrics.bar_height) - 6.0,
                         maximized,
                         resting,
                         hover,
@@ -330,6 +334,7 @@ struct ButtonSpec<'a> {
     label: &'a str,
     width: f32,
     height: f32,
+    diameter: f32,
     maximized: bool,
     /// Icon color while nothing happens on the button.
     resting: cpui::Color,
@@ -395,8 +400,18 @@ fn draw_icon(
 
 fn window_button(ui: &mut Ui<'_>, theme: &SegalTheme, spec: ButtonSpec<'_>) -> ButtonResult {
     let p = theme.palette;
-    let ButtonSpec { button, label, width: w, height: h, maximized, resting, hover, native_pointer, window_focused } =
-        spec;
+    let ButtonSpec {
+        button,
+        label,
+        width: w,
+        height: h,
+        diameter,
+        maximized,
+        resting,
+        hover,
+        native_pointer,
+        window_focused,
+    } = spec;
     let pixels = ui.scale_factor().max(0.25);
     let close = button == TitleBarButton::Close;
     let mut result = ButtonResult::default();
@@ -422,7 +437,6 @@ fn window_button(ui: &mut Ui<'_>, theme: &SegalTheme, spec: ButtonSpec<'_>) -> B
                 let strength = if hovered && !pressed { strength.max(0.001) } else { strength };
                 // Only the paint is round. Keep the canvas flush with the window edges for
                 // pointer input, the native snap menu, keyboard focus and accessibility.
-                let diameter = w.min(h) - 6.0;
                 let disc = Rect::new((w - diameter) * 0.5, (h - diameter) * 0.5, diameter, diameter);
                 let base = if window_focused { p.surface } else { p.canvas };
                 painter.rounded(disc, diameter * 0.5, base.mix(fill, strength));
@@ -539,6 +553,7 @@ mod tests {
 
     struct Harness {
         theme: SegalTheme,
+        workspace_top_padding: f32,
         icon: Option<cpui::Bitmap>,
         state: TitleBarState,
         native_pointer: Option<TitleBarPointer>,
@@ -551,6 +566,7 @@ mod tests {
         fn new() -> Self {
             Self {
                 theme: SegalTheme::lilac().with_reduced_motion(true),
+                workspace_top_padding: 0.0,
                 icon: None,
                 state: TitleBarState::default(),
                 native_pointer: None,
@@ -565,6 +581,7 @@ mod tests {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             let config = TitleBarConfig {
                 title: "ASTAROT",
+                workspace_top_padding: self.workspace_top_padding,
                 icon: self.icon.as_ref(),
                 labels: LABELS,
                 native_pointer: self.native_pointer,
@@ -1186,5 +1203,36 @@ mod tests {
         assert_eq!(stage.pixel(828, 17), rgb(p.danger), "the corner still targets Close");
         stage.click((859.0, 0.0));
         assert_eq!(stage.app.actions, TitleBarActions { close: true, ..Default::default() });
+    }
+
+    #[test]
+    fn workspace_top_padding_grows_the_bar_and_shifts_content_without_growing_the_disc() {
+        let mut plain = Stage::new(860.0, 240.0);
+        plain.frames(2);
+        let mut padded = Stage::new(860.0, 240.0);
+        padded.app.workspace_top_padding = 12.0;
+        padded.frames(2);
+
+        let bounds = |stage: &Stage, label: &str| {
+            stage
+                .ctx
+                .accessibility()
+                .nodes
+                .into_iter()
+                .find(|(_, n)| n.label() == Some(label))
+                .expect(label)
+                .1
+                .bounds()
+                .unwrap()
+        };
+        assert_eq!(bounds(&padded, "Content").y0 - bounds(&plain, "Content").y0, 12.0);
+        assert_eq!(bounds(&padded, LABELS.close).height() - bounds(&plain, LABELS.close).height(), 12.0);
+        let close = bounds(&padded, LABELS.close);
+        let cx = ((close.x0 + close.x1) * 0.5) as u32;
+        let cy = ((close.y0 + close.y1) * 0.5) as u32;
+        let p = padded.app.theme.palette;
+        // Disc diameter stays at bar_height - 6 (28 px, radius 14 px), so 17 px above center is still rail.
+        assert_eq!(padded.pixel(cx, cy - 17), rgb(p.rail));
+        assert_eq!(padded.pixel(cx, cy - 10), rgb(p.surface));
     }
 }

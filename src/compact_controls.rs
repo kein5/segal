@@ -1,7 +1,11 @@
 //! Controls for a single line of tools or status information.
 use crate::SegalTheme;
-use cpui::{Color, IconName, Painter, Rect, Response, Side, Theme, Ui};
+use cpui::{Color, Font, IconName, Painter, Rect, Response, Side, Theme, Ui};
 use std::time::Duration;
+
+/// The widest value a square command shows. Every value takes its size, so a change of digits
+/// does not change the size of the text.
+const WIDEST_VALUE: &str = "000%";
 
 /// How often a held command acts again.
 const REPEAT_EVERY: Duration = Duration::from_millis(100);
@@ -39,10 +43,19 @@ impl Hold {
 pub struct IconTools {
     focused: Option<(Response, String)>,
     hovered: Option<(Response, String)>,
+    locked: bool,
 }
 
 impl IconTools {
+    /// Draw every command in this group disabled while a dialog covers the screen.
+    pub fn lock(&mut self, locked: bool) {
+        self.locked = locked;
+    }
+
     fn record(&mut self, anchor: Response, response: Response, label: &str, reason: Option<&str>) -> Response {
+        if self.locked {
+            return response;
+        }
         let hovering = response.hovered() || anchor.hovered();
         if hovering || response.focused() {
             let hint = reason.map_or_else(|| label.to_owned(), |r| format!("{label}\n{r}"));
@@ -81,7 +94,8 @@ impl IconTools {
                 let button = ui.button("").w(style.control_height_sm).icon(icon).small().ghost().aria_label(label);
                 let button = if let Some(words) = words { button.aria_description(words) } else { button };
                 // The keyboard keeps its place when a press leaves the command with nothing to do.
-                button.disabled(!available).focusable_when_disabled(true).response()
+                let disabled = !available || self.locked;
+                button.disabled(disabled).focusable_when_disabled(!available && !self.locked).response()
             })
         });
         self.record(anchor, response, label, words)
@@ -92,6 +106,9 @@ impl IconTools {
     /// Returns whether to take a step this frame.
     pub fn repeat_command(&mut self, ui: &mut Ui<'_>, icon: IconName, label: &str, unavailable: Option<&str>) -> bool {
         let response = self.command(ui, icon, label, unavailable);
+        if self.locked {
+            return false;
+        }
         if ui.input().touch {
             // A finger acts as it lifts.
             return response.clicked();
@@ -112,6 +129,21 @@ impl IconTools {
         acts
     }
 
+    /// Show a short value, such as a percentage, on the command that resets it. Three digits and
+    /// a percent sign fit in the command in any font. `name` is the accessible name and holds the
+    /// value too, so the name covers the words on screen.
+    pub fn value_command(&mut self, ui: &mut Ui<'_>, value: &str, name: &str, hint: &str) -> Response {
+        let mut style = ui.theme();
+        style.spacing = 0.;
+        let side = style.control_height_sm;
+        style.font_size_sm =
+            size_within(style.font_size_sm, side - 4., |size| ui.font_system().measure(Font::ui(size), WIDEST_VALUE));
+        let response = ui.with_theme(style, |ui| {
+            ui.button(value).w(side).small().ghost().disabled(self.locked).aria_label(name).response()
+        });
+        self.record(response, response, hint, None)
+    }
+
     /// Keep a persistent choice visible when keyboard focus moves away.
     pub fn toggle(
         &mut self,
@@ -125,7 +157,9 @@ impl IconTools {
         // Stretch to the same square as a command. Keep one shared tooltip:
         // icon_only would show a second hint while another command is hovered.
         let (response, anchor) = ui.column().w(colors.control_height_sm).children_with_response(|ui| {
-            ui.with_theme(colors, |ui| ui.toggle(on, "").self_stretch().icon(icon).small().aria_label(label).response())
+            ui.with_theme(colors, |ui| {
+                ui.toggle(on, "").self_stretch().icon(icon).small().disabled(self.locked).aria_label(label).response()
+            })
         });
         self.record(anchor, response, label, None)
     }
@@ -143,15 +177,14 @@ impl IconTools {
         let colors = toggle_colors(ui, theme);
         let (side, size) = (colors.control_height_sm, colors.font_size_sm + 2.);
         let at = (side - size) / 2.;
+        let ink = if self.locked { theme.palette.text.alpha(colors.disabled_opacity) } else { theme.palette.text };
         let (response, anchor) = ui.stack().w(side).h(side).children_with_response(|ui| {
             let response = ui.with_theme(colors, |ui| {
-                ui.column()
-                    .w_fill()
-                    .children(|ui| ui.toggle(on, "").self_stretch().small().aria_label(label).response())
+                ui.column().w_fill().children(|ui| {
+                    ui.toggle(on, "").self_stretch().small().disabled(self.locked).aria_label(label).response()
+                })
             });
-            ui.canvas(side, side)
-                .pointer_events_none()
-                .paint(|p| icon(p, Rect::new(at, at, size, size), theme.palette.text));
+            ui.canvas(side, side).pointer_events_none().paint(|p| icon(p, Rect::new(at, at, size, size), ink));
             response
         });
         self.record(anchor, response, label, None)
@@ -171,7 +204,7 @@ impl IconTools {
         });
         let (response, anchor) = ui.row().children_with_response(|ui| {
             ui.with_theme(style, |ui| {
-                let button = ui.button(value).w(side).small().ghost();
+                let button = ui.button(value).w(side).small().ghost().disabled(self.locked);
                 button.aria_label(format_args!("{label}, {value}")).response()
             })
         });
@@ -233,15 +266,24 @@ pub fn percent_slider(
 
 /// Use a fixed footprint whether or not new messages have arrived. Supply a localized
 /// accessible name including unread state. The caller owns the panel and its history.
-pub fn notification_button(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, unread: bool, open: bool) -> Response {
+pub fn notification_button(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    unread: bool,
+    open: bool,
+    disabled: bool,
+) -> Response {
     let mut colors = ui.theme();
     if unread {
         colors.foreground = theme.palette.primary_hover;
     }
+    let dot_color =
+        if disabled { theme.palette.primary_hover.alpha(colors.disabled_opacity) } else { theme.palette.primary_hover };
     // CPUI draws a button's icon two pixels larger than its text.
     let icon = colors.font_size + 2.;
     ui.with_theme(colors, |ui| {
-        let button = ui.button("").icon(IconName::Bell).icon_only().aria_label(label);
+        let button = ui.button("").icon(IconName::Bell).icon_only().disabled(disabled).aria_label(label);
         let response = if open { button } else { button.ghost() }.tooltip(label).response();
         if unread {
             // The dot rests on the bell's shoulder. A ghost button has no visible box,
@@ -249,12 +291,7 @@ pub fn notification_button(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, unr
             let r = response.rect();
             let (dot, reach) = ((icon * 0.44).round(), icon * 0.34);
             let at = (r.x + r.w / 2. + reach - dot / 2., r.y + r.h / 2. - reach - dot / 2.);
-            ui.overlay(cpui::Place::At(at.0, at.1))
-                .w(dot)
-                .h(dot)
-                .rounded(dot / 2.)
-                .bg(theme.palette.primary_hover)
-                .children(|_| {});
+            ui.overlay(cpui::Place::At(at.0, at.1)).w(dot).h(dot).rounded(dot / 2.).bg(dot_color).children(|_| {});
         }
         response
     })
@@ -442,7 +479,7 @@ mod tests {
             ui.row().w_fill().items_center().children(|ui| {
                 let slider = percent_slider(ui, &self.0, "Scale (%)", &mut self.1, 22..=180);
                 ui.focus(&slider);
-                notification_button(ui, &self.0, if self.2 { "Unread" } else { "Messages" }, self.2, self.3);
+                notification_button(ui, &self.0, if self.2 { "Unread" } else { "Messages" }, self.2, self.3, false);
             });
         }
     }
@@ -539,5 +576,82 @@ mod tests {
             }
             assert_eq!(app.0, 100);
         }
+    }
+
+    #[test]
+    fn a_value_shrinks_only_as_far_as_its_font_needs() {
+        // The width of the text at a size of 1, and the size that fits in 52.
+        for (width, size) in [(2., 20.), (2.6, 20.), (2.61, 19.), (2.86, 18.), (60., 1.)] {
+            assert_eq!(size_within(20., 52., |size| size * width), size, "{width}");
+        }
+    }
+
+    #[test]
+    fn locked_tools_and_disabled_bell_report_disabled_and_ignore_presses() {
+        struct LockedDemo {
+            theme: SegalTheme,
+            locked: bool,
+            on: bool,
+            clicks: u32,
+        }
+        impl App for LockedDemo {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.row().p(12.).gap(4.).children(|ui| {
+                    let mut tools = IconTools::default();
+                    tools.lock(self.locked);
+                    if tools.command(ui, IconName::Plus, "Zoom in", None).clicked() {
+                        self.clicks += 1;
+                    }
+                    if tools.value_command(ui, "100%", "100% · Reset", "Reset").clicked() {
+                        self.clicks += 1;
+                    }
+                    if tools.command_with_value(ui, "100%", "400%", "Reset zoom").clicked() {
+                        self.clicks += 1;
+                    }
+                    if tools.toggle(ui, &self.theme, IconName::Search, "Search", &mut self.on).changed() {
+                        self.clicks += 1;
+                    }
+                    tools.finish(ui);
+                    if notification_button(ui, &self.theme, "Notifications", true, false, self.locked).clicked() {
+                        self.clicks += 1;
+                    }
+                });
+            }
+        }
+        let theme = SegalTheme::lilac().with_reduced_motion(true);
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut target = Offscreen::new(360., 80., 1.).unwrap();
+        let mut app = LockedDemo { theme, locked: true, on: false, clicks: 0 };
+        for _ in 0..3 {
+            let _ = ctx.frame(&mut target, &mut app);
+        }
+        let buttons: Vec<_> = ctx
+            .accessibility()
+            .nodes
+            .iter()
+            .filter(|(_, n)| n.role() == Role::Button)
+            .map(|(_, n)| (n.label().unwrap_or_default().to_owned(), n.is_disabled(), n.bounds().unwrap()))
+            .collect();
+        assert_eq!(buttons.len(), 5, "{buttons:?}");
+        assert!(buttons.iter().all(|(_, disabled, _)| *disabled), "{buttons:?}");
+        for (_, _, r) in &buttons {
+            let at = (((r.x0 + r.x1) * 0.5) as f32, ((r.y0 + r.y1) * 0.5) as f32);
+            ctx.input.pointer = Some(at);
+            let _ = ctx.frame(&mut target, &mut app);
+            (ctx.input.pressed, ctx.input.down) = (true, true);
+            let _ = ctx.frame(&mut target, &mut app);
+            (ctx.input.pressed, ctx.input.released, ctx.input.down) = (false, true, false);
+            let _ = ctx.frame(&mut target, &mut app);
+            ctx.input.released = false;
+        }
+        assert_eq!((app.clicks, app.on), (0, false));
+        app.locked = false;
+        for _ in 0..3 {
+            let _ = ctx.frame(&mut target, &mut app);
+        }
+        assert!(
+            ctx.accessibility().nodes.iter().filter(|(_, n)| n.role() == Role::Button).all(|(_, n)| !n.is_disabled())
+        );
     }
 }
