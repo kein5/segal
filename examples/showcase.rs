@@ -193,22 +193,32 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         }};
     }
 
-    sample!("buttons", "Buttons", "Trigger an action with a text label or a compact icon.", |ui, _theme| {
-        ui.row().gap(8).children(|ui| {
-            ui.button("Save changes").primary();
-            ui.button("Cancel").outline();
-            round_action(ui, IconName::Plus, "Add", false);
+    sample!("buttons", "Buttons", "Trigger an action with a text label or a compact icon.", |ui, theme| {
+        view!(ui, theme, {
+            <row class="gap-2">
+                <button variant="primary">"Save changes"</button>
+                <button variant="outline">"Cancel"</button>
+                <round_action icon={IconName::Plus} label="Add" />
+            </row>
         });
     });
     sample!("badge", "Status badge", "Show the current connection state in a few words.", |ui, theme| {
-        ui.row().gap(theme.spacing.small).children(|ui| {
-            status_badge(ui, theme, ReadoutTone::Active, "Online");
-            status_badge(ui, theme, ReadoutTone::Warning, "Retrying");
-            status_badge(ui, theme, ReadoutTone::Failed, "Offline");
+        view!(ui, theme, {
+            <row class="gap-sm">
+                <status_badge tone={ReadoutTone::Active} label="Online" />
+                <status_badge tone={ReadoutTone::Warning} label="Retrying" />
+                <status_badge tone={ReadoutTone::Failed} label="Offline" />
+            </row>
         });
     });
     sample!("alert", "Status alert", "Explain a failure and the next step.", |ui, theme| {
-        status_alert(ui, theme, ReadoutTone::Failed, "Connection failed", "Check your network and try again.");
+        view!(ui, theme, {
+            <status_alert
+                tone={ReadoutTone::Failed}
+                title="Connection failed"
+                message="Check your network and try again."
+            />
+        });
     });
     sample!("search", "Search field", "Find conversations and show the assigned shortcut.", |ui, theme| {
         let mut query = ui.local("query", String::new);
@@ -270,70 +280,86 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("switch", "Switch", "Turn a setting on or off immediately.", |ui, theme| {
         let mut enabled = ui.local("enabled", || true);
-        scaled_switch(ui, theme, &mut enabled, "Live captions", SwitchOptions::default());
+        view!(ui, theme, {
+            <switch value={&mut enabled} label="Live captions" />
+        });
         ui.local_mut("enabled", || true, |value| *value = enabled);
     });
     sample!("slider", "Slider", "Adjust a value within a range.", |ui, theme| {
         let mut volume = ui.local("volume", || 65);
-        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
-            ui.text(format!("Volume · {volume}%"));
-            slider(ui, theme, "Volume", &mut volume, 0..=100, Some(5), false);
+        view!(ui, theme, {
+            <col class="w-full gap-sm">
+                <text>{format!("Volume · {volume}%")}</text>
+                <slider label="Volume" value={&mut volume} range={0..=100} step={Some(5)} />
+            </col>
         });
         ui.local_mut("volume", || 65, |value| *value = volume);
     });
     sample!("radio-group", "Radio group", "Choose one option from a set.", |ui, theme| {
         let mut selected = ui.local("alert-filter", || "mentions");
         let choices = [("all", "All", false), ("mentions", "Mentions", false), ("none", "None", true)];
-        radio_group(ui, theme, "Alerts", &mut selected, &choices, RadioLayout::Horizontal);
+        view!(ui, theme, {
+            <radio_group label="Alerts" value={&mut selected} choices={&choices} />
+        });
         ui.local_mut("alert-filter", || "mentions", |value| *value = selected);
     });
     sample!("checkbox", "Checkbox", "Toggle one item or select a whole list.", |ui, theme| {
         let mut items = ui.local("items", || [true, false]);
-        ui.column().gap(theme.spacing.small).children(|ui| {
-            let mut all = items.iter().all(|v| *v);
-            let mixed = !all && items.iter().any(|v| *v);
-            if checkbox(ui, theme, "Select all", &mut all, mixed, false).changed() {
-                items.fill(all);
-            }
-            for (item, label) in items.iter_mut().zip(["Audio", "Video"]) {
-                checkbox(ui, theme, label, item, false, false);
-            }
+        let mut all = items.iter().all(|v| *v);
+        let mixed = !all && items.iter().any(|v| *v);
+        view!(ui, theme, {
+            <col class="gap-sm">
+                <checkbox label="Select all" value={&mut all} mixed={mixed} on_change={items.fill(all)} />
+                for (item, label) in items.iter_mut().zip(["Audio", "Video"]) {
+                    <checkbox label={label} value={item} />
+                }
+            </col>
         });
         ui.local_mut("items", || [true, false], |value| *value = items);
     });
     sample!("kbd", "Kbd", "Display a single key or a keyboard shortcut.", |ui, theme| {
-        ui.row().items_center().gap(theme.spacing.large).children(|ui| {
-            kbd(ui, theme, &["Esc"]);
-            kbd(ui, theme, &["Ctrl", "Shift", "P"]);
+        view!(ui, theme, {
+            <row class="items-center gap-lg">
+                <kbd keys={&["Esc"]} />
+                <kbd keys={&["Ctrl", "Shift", "P"]} />
+            </row>
         });
     });
     sample!("textarea", "Textarea", "Edit several lines of text.", |ui, theme| {
         let mut notes = ui.local("notes", || String::from("Meeting notes\nReview the transcript."));
-        textarea(ui, theme, "Notes", &mut notes, 3, EditMode::Editable);
+        view!(ui, theme, {
+            <textarea label="Notes" value={&mut notes} rows={3} />
+        });
         ui.local_mut("notes", || String::from("Meeting notes\nReview the transcript."), |value| *value = notes);
     });
     sample!("input", "Input", "Enter a single line of text.", |ui, theme| {
         let mut name = ui.local("name", String::new);
-        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
-            ui.text("Display name");
-            input(ui, theme, "Enter a name", &mut name, EditMode::Editable);
+        view!(ui, theme, {
+            <col class="w-full gap-sm">
+                <text>"Display name"</text>
+                <input label="Enter a name" value={&mut name} />
+            </col>
         });
         ui.local_mut("name", String::new, |value| *value = name);
     });
     sample!("spinner", "Spinner", "Show that work is in progress without a percentage.", |ui, theme| {
-        ui.row().items_center().gap(theme.spacing.large).children(|ui| {
-            for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
-                spinner(ui, theme, "Loading", size);
-            }
+        view!(ui, theme, {
+            <row class="items-center gap-lg">
+                for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
+                    <spinner label="Loading" size={size} />
+                }
+            </row>
         });
     });
     sample!("skeleton", "Skeleton", "Reserve space for content while it loads.", |ui, theme| {
-        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
-            ui.row().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
-                skeleton(ui, theme, "Profile", SkeletonShape::Circle(36.));
-                skeleton(ui, theme, "Name", SkeletonShape::Line);
-            });
-            skeleton(ui, theme, "Details", SkeletonShape::Card(52.));
+        view!(ui, theme, {
+            <col class="w-full gap-sm">
+                <row class="w-full items-center gap-sm">
+                    <skeleton label="Profile" shape={SkeletonShape::Circle(36.)} />
+                    <skeleton label="Name" shape={SkeletonShape::Line} />
+                </row>
+                <skeleton label="Details" shape={SkeletonShape::Card(52.)} />
+            </col>
         });
     });
     sample!("tooltip", "Tooltip", "Explain a control on hover or keyboard focus.", |ui, theme| {
@@ -347,10 +373,12 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             vec![53, 70, 158, 255, 104, 202, 198, 255, 235, 160, 124, 255, 155, 92, 190, 255],
         )
         .unwrap();
-        ui.row().items_center().gap(theme.spacing.medium).children(|ui| {
-            avatar(ui, theme, "Mika Tan", None, AvatarSize::Small);
-            avatar(ui, theme, "Studio", Some(&image), AvatarSize::Medium);
-            avatar(ui, theme, "Kei", None, AvatarSize::Large);
+        view!(ui, theme, {
+            <row class="items-center gap-md">
+                <avatar name="Mika Tan" size={AvatarSize::Small} />
+                <avatar name="Studio" image={Some(&image)} size={AvatarSize::Medium} />
+                <avatar name="Kei" size={AvatarSize::Large} />
+            </row>
         });
     });
     sample!("table", "Table", "Compare rows and inspect their status.", |ui, theme| {
@@ -367,7 +395,9 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     sample!("tabs", "Tabs", "Switch between related views in place.", |ui, theme| {
         let mut page = ui.local("settings-tab", || 0);
         let pages = [(0, "Overview"), (1, "Audio"), (2, "Display")];
-        tabs(ui, theme, "Settings", &mut page, &pages);
+        view!(ui, theme, {
+            <tabs label="Settings" value={&mut page} items={&pages} />
+        });
         ui.local_mut("settings-tab", || 0, |value| *value = page);
     });
     sample!("message", "Message bubble", "Pair a speaker’s words with their translation.", |ui, theme| {
@@ -376,12 +406,14 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     sample!("history", "Message history", "Page through messages and return to live updates.", |ui, theme| {
         // The scroller fills its container, so the caller bounds the height: two whole lines
         // above the buttons, with the earlier ones a page up.
-        ui.column().w_fill().h(106).children(|ui| {
-            message_scroller(ui, theme, "chat", ["Older", "Newer", "Latest"], |ui| {
-                for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
-                    ui.text(line);
-                }
-            });
+        view!(ui, theme, {
+            <col class="w-full h-[106]">
+                <message_scroller id="chat" labels={["Older", "Newer", "Latest"]}>
+                    for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
+                        <text>{line}</text>
+                    }
+                </message_scroller>
+            </col>
         });
     });
     sample!("toggle-row", "Toggle row", "Keep the label beside a switch when both fit.", |ui, theme| {
@@ -731,10 +763,12 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         });
     });
     sample!("step-meter", "Step meter", "Compare completed steps with the total.", |ui, theme| {
-        ui.column().w_fill().gap(8.).children(|ui| {
-            step_meter(ui, theme, "Setup", 0, 4);
-            step_meter(ui, theme, "Setup", 2, 4);
-            step_meter(ui, theme, "Setup", 4, 4);
+        view!(ui, theme, {
+            <col class="w-full gap-2">
+                <step_meter label="Setup" done={0} total={4} />
+                <step_meter label="Setup" done={2} total={4} />
+                <step_meter label="Setup" done={4} total={4} />
+            </col>
         });
     });
     sample!("state-mark", "State mark", "Distinguish item states by shape and color in one ring.", |ui, theme| {
@@ -774,15 +808,19 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
             .show(ui, theme);
     });
     sample!("progress", "Progress", "Show how much of a task is complete.", |ui, theme| {
-        ui.column().w_fill().gap(8).children(|ui| {
-            ui.text("Downloading · 65%");
-            progress(ui, theme, ReadoutTone::Active, "Download", Some(0.65));
+        view!(ui, theme, {
+            <col class="w-full gap-2">
+                <text>"Downloading · 65%"</text>
+                <progress tone={ReadoutTone::Active} label="Download" value={Some(0.65)} />
+            </col>
         });
     });
     sample!("combobox", "Combobox", "Filter a list and select one option.", |ui, theme| {
         let mut language = ui.local("language", || 0);
         let options = [(0, "English"), (1, "Japanese")];
-        combobox(ui, theme, "Language", "Select language", &mut language, &options);
+        view!(ui, theme, {
+            <combobox label="Language" placeholder="Select language" value={&mut language} options={&options} />
+        });
         ui.local_mut("language", || 0, |value| *value = language);
     });
     sample!(
@@ -841,8 +879,10 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     });
     sample!("fold", "Accordion", "Reveal details without leaving the current view.", |ui, theme| {
         let mut open = ui.local("open", || false);
-        fold(ui, theme, "Audio settings", &mut open, |ui| {
-            ui.text("Input device");
+        view!(ui, theme, {
+            <fold title="Audio settings" open={&mut open}>
+                <text>"Input device"</text>
+            </fold>
         });
         ui.local_mut("open", || false, |value| *value = open);
     });
@@ -866,11 +906,15 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
         }
     );
     sample!("status", "Status readout", "Report a connection or task state in words.", |ui, theme| {
-        status_readout(ui, theme, ReadoutTone::Warning, "Waiting for microphone access");
+        view!(ui, theme, {
+            <status_readout tone={ReadoutTone::Warning} message="Waiting for microphone access" />
+        });
     });
 
     sample!("empty-search", "Empty search", "Offer a way to clear a search with no matches.", |ui, theme| {
-        empty_search(ui, theme, "No results", "Try another keyword.", "Clear search");
+        view!(ui, theme, {
+            <empty_search title="No results" hint="Try another keyword." action="Clear search" />
+        });
     });
 }
 
