@@ -1,21 +1,22 @@
-//! Regenerate the static showcase with cargo run --locked --example showcase.
+//! Regenerate the showcase metadata (`showcase/samples.js`) with
+//! `cargo run --locked --example showcase`.
 //!
-//! The images must not depend on the machine that draws them: CI regenerates them and fails
-//! when a committed file differs. So the native run draws every sample with the font the
-//! web build embeds, at a fixed size and scale, into CPUI's software renderer.
+//! Previews on the catalog and detail pages are rendered directly in WebAssembly using CPUI
+//! with the embedded Noto Sans CJK JP subset.
 #[cfg(not(target_arch = "wasm32"))]
 use std::{fmt::Write, fs, path::Path};
 
 use cpui::{App, IconName, Ui};
-#[cfg(not(target_arch = "wasm32"))]
-use cpui::{Bitmap, ClipboardImage, Context, Offscreen};
+#[cfg(any(target_arch = "wasm32", test))]
+use cpui::{Context, Offscreen};
 use segal_cpui::*;
 
-/// A Noto Sans CJK JP Regular subset, the font the web build embeds. The native images draw
-/// interface and monospaced text with it and nothing else.
+/// A Noto Sans CJK JP Regular subset, the font the web build embeds for both live canvases
+/// and offscreen catalog previews.
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(target_arch = "wasm32", test))]
 fn fonts() -> cpui::FontSet {
     let mut fonts = cpui::FontSet::default();
     fonts.ui = vec![cpui::FontSpec::Bytes(FONT)];
@@ -25,6 +26,7 @@ fn fonts() -> cpui::FontSet {
 
 type Draw = fn(&mut Ui<'_>, &SegalTheme);
 
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 struct Sample {
     imperative: Draw,
     declarative: Option<Draw>,
@@ -39,6 +41,7 @@ struct SampleSpec<'a> {
     name: &'a str,
     #[cfg(not(target_arch = "wasm32"))]
     purpose: &'a str,
+    #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
     imperative: Draw,
     #[cfg(not(target_arch = "wasm32"))]
     imperative_code: &'a str,
@@ -54,6 +57,7 @@ struct SampleSpec<'a> {
 /// Two samples show what a part does only when it has room, so they get the room: a toggle row
 /// keeps its label beside the switch from 280 px, and the search field shows its shortcut from
 /// 298 px, which leaves it no margin in a 300 px image.
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 fn column(id: &str) -> f32 {
     match id {
         "toggle-row" => 284.,
@@ -62,9 +66,8 @@ fn column(id: &str) -> f32 {
     }
 }
 
-/// The height of a sample's image. A sample fits in 144 px unless it shows a part of a graph
+/// The height of a sample's preview. A sample fits in 144 px unless it shows a part of a graph
 /// screen that is taller by nature, and then it gets as much as the part needs.
-#[cfg(not(target_arch = "wasm32"))]
 fn height(id: &str) -> f32 {
     match id {
         "graph-canvas" => 200.,
@@ -87,38 +90,22 @@ impl App for Sample {
     }
 }
 
-// Lilac was the default when its images were first published at the root. They stay there, so a
-// shared link still shows the picture it was shared for.
-#[cfg(not(target_arch = "wasm32"))]
-fn directory(preset: ThemePreset) -> &'static str {
-    if preset.id == "dark_plum" { "" } else { preset.id }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw) -> (u32, u32, Vec<u32>) {
-    let theme = SegalTheme::from_colors(preset.colors)
-        .with_reduced_motion(matches!(id, "spinner" | "skeleton" | "bottom-bar" | "state-mark" | "working-field"));
+#[cfg(any(target_arch = "wasm32", test))]
+fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> (u32, u32, Vec<u32>) {
+    let settle_motion = reduced
+        || matches!(
+            id,
+            "spinner" | "skeleton" | "bottom-bar" | "state-mark" | "working-field" | "tooltip" | "command-list"
+        );
+    let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(settle_motion);
     let mut app = Sample { imperative: draw, declarative: None, use_declarative: false, theme, width: column(id) };
     let mut ctx = Context::new(theme.to_cpui_theme());
-    // One thread and explicit hinting, so neither the number of cores nor the platform's
-    // default can change a pixel.
     let mut target = Offscreen::with_fonts(300., height(id), 2., &fonts()).unwrap().with_threads(1).with_hinting(true);
     if matches!(id, "tooltip" | "command-list") {
-        // Settle the focus ring at the same instant on every run.
-        let start = std::time::Instant::now();
-        ctx.input.time = Some(start);
         ctx.set_window_focused(true);
         ctx.frame(&mut target, &mut app);
-        // The command list takes the keyboard by itself.
         if id == "tooltip" {
             ctx.input.keys.push(cpui::Key::Tab);
-        }
-        ctx.input.time = Some(start + std::time::Duration::from_millis(16));
-        ctx.frame(&mut target, &mut app);
-        // Advance in frame-sized steps because CPUI caps the animation delta.
-        for frame in 2..=20 {
-            ctx.input.time = Some(start + std::time::Duration::from_millis(frame * 16));
-            ctx.frame(&mut target, &mut app);
         }
     }
     for _ in 0..3 {
@@ -126,21 +113,6 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw) -> (u32, u32, Vec<
     }
     let shot = target.snapshot();
     (shot.width, shot.height, shot.pixels.clone())
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn render(out: &Path, preset: ThemePreset, id: &str, draw: Draw) {
-    let (width, height, pixels) = render_snapshot(preset, id, draw);
-    let rgba: Vec<_> = pixels
-        .iter()
-        .flat_map(|&pixel| {
-            let [_, r, g, b] = pixel.to_be_bytes();
-            [r, g, b, 255]
-        })
-        .collect();
-    let bitmap = Bitmap::from_rgba(width, height, rgba).unwrap();
-    let image = ClipboardImage::from_bitmap(&bitmap).unwrap();
-    fs::write(out.join(directory(preset)).join(format!("{id}.png")), image.png()).unwrap();
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -153,16 +125,9 @@ fn hex(c: cpui::Color) -> String {
 fn main() {
     let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("showcase");
     let theme = SegalTheme::default();
-    for preset in PRESETS {
-        fs::create_dir_all(out.join(directory(preset))).unwrap();
-    }
     let mut data = String::from("// Generated by examples/showcase.rs\nconst components = [\n");
     samples(|spec| {
-        let draw = spec.declarative.map(|(draw, _)| draw).unwrap_or(spec.imperative);
-        for preset in PRESETS {
-            render(&out, preset, spec.id, draw);
-        }
-        // The page assumes 144 px, so only a taller image says its height.
+        // The page assumes 144 px, so only a taller preview says its height.
         let declarative = match spec.declarative {
             Some((_, code)) => format!("{code:?}"),
             None => String::from("null"),
@@ -178,11 +143,9 @@ fn main() {
     data.push_str("];\nconst themes = [\n");
     for preset in PRESETS {
         let p = SegalTheme::from_colors(preset.colors).palette;
-        let dir = directory(preset);
-        let path = if dir.is_empty() { String::new() } else { format!("{dir}/") };
         writeln!(
             data,
-            "{{id:{:?},name:{:?},path:{path:?},light:{},canvas:{:?},primary:{:?},colors:[",
+            "{{id:{:?},name:{:?},light:{},canvas:{:?},primary:{:?},colors:[",
             preset.id,
             preset.name(),
             preset.colors.is_light(),
@@ -730,18 +693,34 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         imperative: |ui, theme| {
             let mut preview = ui.local("preview", || true);
             let mut timestamps = ui.local("timestamps", || false);
+            let lead = "Use local time.";
+            let details = "Show the time beside each message.";
+            let desc = lead_description(lead, details);
             ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
                 setting_toggle_row(ui, theme, "Show previews", None, |ui| {
-                    ui.switch(&mut preview, "").aria_label("Show previews").response().focused()
+                    scaled_switch(
+                        ui,
+                        theme,
+                        &mut preview,
+                        "",
+                        SwitchOptions { name: Some("Show previews"), at_row_end: true, ..SwitchOptions::default() },
+                    )
+                    .focused()
                 });
-                let lead = "Use local time.";
-                let details = "Show the time beside each message.";
                 setting_toggle_row_with_lead(ui, theme, "Timestamps", lead, details, |ui| {
-                    ui.switch(&mut timestamps, "")
-                        .aria_label("Timestamps")
-                        .row_description(Some(&lead_description(lead, details)))
-                        .response()
-                        .focused()
+                    scaled_switch(
+                        ui,
+                        theme,
+                        &mut timestamps,
+                        "",
+                        SwitchOptions {
+                            name: Some("Timestamps"),
+                            description: Some(desc.as_str()),
+                            at_row_end: true,
+                            ..SwitchOptions::default()
+                        },
+                    )
+                    .focused()
                 });
             });
             ui.local_mut("preview", || true, |value| *value = preview);
@@ -750,22 +729,15 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         declarative: |ui, theme| {
             let mut preview = ui.local("preview", || true);
             let mut timestamps = ui.local("timestamps", || false);
-            let lead = "Use local time.";
-            let details = "Show the time beside each message.";
             view!(ui, theme, {
                 <col class="w-full gap-sm">
-                    <setting_toggle_row label="Show previews">
-                        { ui.switch(&mut preview, "").aria_label("Show previews").response().focused() }
-                    </setting_toggle_row>
-                    <setting_toggle_row label="Timestamps" lead={lead} details={details}>
-                        {
-                            ui.switch(&mut timestamps, "")
-                                .aria_label("Timestamps")
-                                .row_description(Some(&lead_description(lead, details)))
-                                .response()
-                                .focused()
-                        }
-                    </setting_toggle_row>
+                    <setting_toggle_row label="Show previews" value={&mut preview} />
+                    <setting_toggle_row
+                        label="Timestamps"
+                        lead="Use local time."
+                        details="Show the time beside each message."
+                        value={&mut timestamps}
+                    />
                 </col>
             });
             ui.local_mut("preview", || true, |value| *value = preview);
@@ -1523,8 +1495,8 @@ mod tests {
             };
             checked += 1;
             for preset in PRESETS {
-                let (imp_w, imp_h, imp_pixels) = render_snapshot(preset, spec.id, spec.imperative);
-                let (dec_w, dec_h, dec_pixels) = render_snapshot(preset, spec.id, declarative);
+                let (imp_w, imp_h, imp_pixels) = render_snapshot(preset, spec.id, spec.imperative, false);
+                let (dec_w, dec_h, dec_pixels) = render_snapshot(preset, spec.id, declarative, false);
                 assert_eq!(imp_w, dec_w, "{} ({}): width mismatch", spec.id, preset.id);
                 assert_eq!(imp_h, dec_h, "{} ({}): height mismatch", spec.id, preset.id);
                 let diff = imp_pixels.iter().zip(dec_pixels.iter()).filter(|(a, b)| a != b).count();
@@ -1536,6 +1508,37 @@ mod tests {
             }
         });
         assert_eq!(checked, 36);
+    }
+
+    #[test]
+    fn all_showcase_samples_render_for_wasm_preview() {
+        let preset = PRESETS[0];
+        let mut total = 0usize;
+        samples(|spec| {
+            total += 1;
+            let draw = spec.declarative.map(|(draw, _)| draw).unwrap_or(spec.imperative);
+            let (w, h, pixels) = render_snapshot(preset, spec.id, draw, false);
+            assert_eq!(w, 600, "{}: expected 600 px width", spec.id);
+            assert_eq!(h, (height(spec.id) * 2.) as u32, "{}: unexpected height", spec.id);
+            let first = pixels[0];
+            assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
+        });
+        assert_eq!(total, 48);
+
+        // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
+        fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
+            ui.button("Archive").outline();
+        }
+        let (_, _, plain) = render_snapshot(preset, "tooltip", button_only, false);
+        let mut with_tip = None;
+        samples(|spec| {
+            if spec.id == "tooltip" {
+                with_tip = Some(render_snapshot(preset, spec.id, spec.imperative, false).2);
+            }
+        });
+        let with_tip = with_tip.expect("tooltip sample exists");
+        let diff = plain.iter().zip(with_tip.iter()).filter(|(a, b)| a != b).count();
+        assert!(diff > 500, "tooltip preview did not draw its tooltip bubble ({diff} differing pixels)");
     }
 }
 
@@ -1567,6 +1570,26 @@ mod web {
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
         let preset = PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
         Ok(SegalTheme::from_colors(preset.colors).with_reduced_motion(reduced))
+    }
+
+    #[wasm_bindgen]
+    pub fn render_preview(id: &str, preset: &str, reduced: bool, declarative: bool) -> Result<Vec<u8>, JsValue> {
+        let mut found = None;
+        samples(|spec| {
+            if spec.id == id {
+                found = Some((spec.imperative, spec.declarative));
+            }
+        });
+        let (imperative, declarative_draw) = found.ok_or("Unknown component")?;
+        let preset = PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
+        let draw = if declarative { declarative_draw.unwrap_or(imperative) } else { imperative };
+        let (_, _, pixels) = render_snapshot(*preset, id, draw, reduced);
+        let mut rgba = Vec::with_capacity(pixels.len() * 4);
+        for pixel in pixels {
+            let [_, r, g, b] = pixel.to_be_bytes();
+            rgba.extend_from_slice(&[r, g, b, 255]);
+        }
+        Ok(rgba)
     }
 
     #[wasm_bindgen]

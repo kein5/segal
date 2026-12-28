@@ -95,7 +95,9 @@ input::placeholder { color:var(--placeholder) }
 .tile:hover { border-color:var(--control-border) }
 .stage { display:grid; place-items:center; background:var(--canvas); min-height:248px; padding:20px }
 .tile .stage { min-height:184px; border:0; border-radius:0 }
-.stage img { width:min(100%,300px); height:auto; display:block }
+.stage canvas { width:min(100%,300px); height:auto; display:block }
+.stage canvas[hidden] { display:none }
+.wasm-fallback { margin:0; text-align:center; font-size:13px; max-width:260px }
 .caption { padding:18px 22px 22px; border-top:1px solid var(--line); flex:1; overflow-wrap:anywhere }
 .tile h2::after { content:"↗"; float:right; font-weight:400; color:var(--soft) }
 .tile p { font-size:14px }
@@ -173,6 +175,6 @@ button:disabled { color:var(--soft); cursor:default }
 .detail .stage { position:relative }
 .stage iframe { position:absolute; width:min(100%,360px); height:100%; border:0 }
 .stage iframe[inert] { opacity:0 }
-.stage:has(iframe:not([inert])) img { visibility:hidden }
+.stage:has(iframe:not([inert])) canvas { visibility:hidden }
 .live-hint { display:none; font-size:14px }
 .stage:has(iframe:not([inert])) + .live-hint { display:block }

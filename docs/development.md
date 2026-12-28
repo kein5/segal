@@ -10,45 +10,50 @@ from the repository root to install the tools used by CI.
 
 ## Component showcase
 
-Open a component on [GitHub Pages](https://kein5.github.io/segal/) to run its Rust
-sample in CPUI on a canvas. Each detail page owns one WebAssembly event loop.
-Changing **Theme** keeps input and selection. Leaving the page resets them.
-Press Esc to move from the canvas to **Copy code**.
+Open the showcase on [GitHub Pages](https://kein5.github.io/segal/) (or serve it locally
+over HTTP) to render every component in WebAssembly with CPUI. The catalog renders each
+visible tile lazily through CPUI's offscreen software renderer in a shared WebAssembly
+module, and each detail page runs one interactive WebAssembly event loop on a canvas.
+Changing **Theme** updates the catalog tiles immediately and keeps input and selection on
+the detail page. Leaving a detail page resets them. Press Esc to move from the canvas to
+**Copy code**.
 
-The catalog, [local file view](../showcase/index.html) and failed WebAssembly loads
-use native PNGs. No server or package install is needed for those images.
+Because WebAssembly modules cannot load over `file://`, opening
+[showcase/index.html](../showcase/index.html) directly from disk shows a fallback notice
+inside each preview stage while keeping the component list, tokens, motion presets and
+Rust code readable.
 
 When adding a component, register one `sample!` in [the generator](../examples/showcase.rs)
-with a unique file name, title, purpose and working Rust example. Keep the sample
-within 300 × 144 logical pixels. A part of a graph screen that is taller by nature
-gets the height it needs in `height`. Every sample is drawn in one 268 px column, 16 px
-inside the image, so a part that fills its container shows the same margin as the
-next one. A sample that needs another width says why in `column`. From the repository
-root run `cargo run --locked --example showcase` after changing a part, a sample, the
-theme or motion. Commit the updated PNGs and [sample data](../showcase/samples.js)
-alongside the source. Check the local detail page and compare the inventory in
+with a unique ID, title, purpose and working Rust example (with both imperative and
+declarative `view!` forms when supported). Keep the sample within 300 × 144 logical
+pixels. A part of a graph screen that is taller by nature gets the height it needs in
+`height`. Every sample is drawn in one 268 px column, 16 px inside the 300 px preview, so
+a part that fills its container shows the same margin as the next one. A sample that needs
+another width says why in `column`. From the repository root run
+`cargo run --locked --example showcase` after changing a sample, theme or motion to
+regenerate [sample data](../showcase/samples.js) and commit it alongside the source.
+Check the local preview and compare the inventory in
 [PR #35](https://github.com/kein5/segal/pull/35).
 
-The generator renders each example at 2× through CPUI Offscreen for every preset.
-Lilac PNGs stay at the site root, where they were first published, so shared links
-keep their picture. Other presets, the default Graphite too, use a subdirectory named
-after their Rust preset ID. Commit those directories too. The generator exports both
-color scales, sizes at 100% and 41 samples per motion cycle for each motion setting.
-The browser interpolates those samples on a marker and plays one cycle per click.
+The generator exports component metadata, Rust snippets, both color scales, sizes at 100%
+and 41 samples per motion cycle for each motion setting into `showcase/samples.js`. The
+browser interpolates those samples on a marker and plays one cycle per click. Static PNGs
+are no longer committed under `showcase/`.
 
 ### Committed images stay current
 
-The `renders` job in [CI](../.github/workflows/test.yml) draws the showcase, the
-[item-list fixtures](item-list/README.md) and the [node-graph fixtures](node-graph/README.md)
-again and fails when a committed file differs by one byte or a new file is missing. A part cannot change while its picture stays
-behind. The comparison is exact because nothing a machine owns reaches the pixels:
+The `renders` job in [CI](../.github/workflows/test.yml) regenerates
+[sample data](../showcase/samples.js) and redraws the Markdown guide fixtures
+([item-list](item-list/README.md) and [node-graph](node-graph/README.md)), failing when a
+committed file differs by one byte or a new file is missing. The fixture comparison is
+exact because nothing a machine owns reaches the pixels:
 
 | Fixed | Why |
 | --- | --- |
 | Font: the embedded [Noto Sans CJK JP subset](../assets/showcase-jp.otf) for interface and monospaced text | A system font differs between machines, and its line height moves text by a pixel or more. The web build draws with the same file. |
-| Size and scale: 300 logical pixels wide at 2× and 144 high unless `height` says otherwise, fixtures at 1× | The catalog shows the images at 300 px on standard and high-density displays. |
+| Size and scale: showcase previews at 300 px wide (2×), guide fixtures at 1× | The catalog renders crisp 2× previews in WebAssembly on standard and high-density displays. |
 | Renderer: CPUI's software renderer through `Offscreen`, one thread, hinting on | No GPU, driver, compositor or core count takes part. Hinting is set because its default differs on macOS. |
-| Time: the tooltip and command list samples advance a clock they own, the spinner, skeleton, bottom bar, state mark and working field are drawn with reduced motion, and every other sample is at rest | No frame is caught in the middle of an animation, and no wait or retry is needed. |
+| Time: catalog previews for animated or focus-driven samples settle with reduced motion; live detail canvases run with real browser time and the user's motion setting | Catalog previews stay deterministic while detail pages animate interactively. |
 
 Ubuntu on x86-64 is the reference. Regenerate there or on another Linux x86-64
 machine. If your machine draws different bytes, download the `renders` artifact of the
@@ -87,7 +92,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/site
 
 Open [Slider](http://127.0.0.1:8000/#components/slider), drag the thumb and
 switch to Lilac. Check that the value stays put. Open Input and type a name.
-Block the WASM request and reload to check the theme-specific image fallback.
+Block the WASM request and reload to check the fallback message in each preview stage.
 
 The [Pages workflow](../.github/workflows/pages.yml) compiles the example on
 relevant PRs. Only main packages and deploys it. To redeploy, run **Deploy SEGAL

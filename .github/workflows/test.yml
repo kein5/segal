@@ -45,7 +45,7 @@ jobs:
           version: 2026.11.14
           install_args: rust
           cache_save: ${{ github.ref == 'refs/heads/main' }}
-      - name: Draw the showcase again
+      - name: Regenerate showcase sample data
         run: cargo run --locked --example showcase
       - name: Draw the item-list fixtures again
         run: cargo test --locked --example items
