@@ -44,6 +44,9 @@ h1 { font-size:clamp(36px,4vw,52px); letter-spacing:-.04em; line-height:1.15; fo
 h2 { font-size:19px; font-weight:600; letter-spacing:-.02em }
 p { color:var(--soft); margin-top:6px; font-size:15px }
 .heading p { margin-top:12px; font-size:16px }
+.tools { display:flex; align-items:center; gap:14px; flex-wrap:wrap }
+.filter { gap:8px; cursor:pointer }
+.filter code,.api-switch code { font:inherit; font-family:monospace }
 input[type=search] { width:260px; background:var(--neutral-800); padding:10px 14px; color:var(--ink) }
 input::placeholder { color:var(--neutral-200) }
 .results { margin:0 }
@@ -58,12 +61,27 @@ input::placeholder { color:var(--neutral-200) }
 .caption { padding:18px 22px 22px; border-top:1px solid var(--line); flex:1; overflow-wrap:anywhere }
 .tile h2::after { content:"↗"; float:right; font-weight:400; color:var(--soft) }
 .tile p { font-size:14px }
+.tag {
+  display:inline-block; margin-top:10px; padding:2px 8px; border-radius:999px;
+  border:1px solid var(--line); font:500 12px/1.4 monospace; color:var(--highlight)
+}
 footer { border-top:1px solid var(--line); padding:24px 0 42px; flex-wrap:wrap }
 .detail { max-width:800px; margin:auto }
 .detail h1 { margin-top:26px }
 .back,footer a { color:var(--highlight) }
 .detail .bar { margin-top:32px; flex-wrap:wrap }
-.detail .bar button::after { content:"Code selected"; display:block; height:0; overflow:hidden; visibility:hidden }
+.bar-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.api-switch { display:inline-flex; flex-wrap:wrap; gap:6px }
+.api-switch button[aria-pressed="true"] {
+  color:var(--ink); border-color:var(--primary); background:var(--neutral-700, Canvas)
+}
+.api-note { font-size:13px; color:var(--soft) }
+.detail .bar .copy::after { content:"Code selected"; display:block; height:0; overflow:hidden; visibility:hidden }
+@media(forced-colors:active) {
+  .api-switch button[aria-pressed="true"] {
+    forced-color-adjust:none; background:Highlight; border-color:Highlight; color:HighlightText
+  }
+}
 pre { padding:22px; font-size:14px; color:var(--brand-200); white-space:pre-wrap; overflow-wrap:anywhere }
 .swatches {
   display:grid; grid-template-columns:repeat(auto-fit,minmax(max(76px,9ch),1fr));
@@ -106,7 +124,7 @@ input[type=checkbox] { accent-color:var(--primary); width:18px; height:18px }
   nav a { padding:16px 0 12px }
   main { padding:32px 0 48px }
   .heading { margin-bottom:24px }
-  input[type=search] { width:100% }
+  input[type=search],.tools { width:100% }
   .motion { padding:18px 0 }
   .motion h2 { font-size:16px }
   footer { font-size:12px }

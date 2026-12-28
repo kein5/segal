@@ -22,8 +22,9 @@
       await init();
       const data = frame.dataset;
       canvas.setAttribute("aria-label", frame.title);
-      start(data.component, data.theme, data.reduced === "true");
-      frame.addEventListener("configure", () => configure(data.theme, data.reduced === "true"));
+      start(data.component, data.theme, data.reduced === "true", data.declarative === "true");
+      frame.addEventListener("configure", () =>
+        configure(data.theme, data.reduced === "true", data.declarative === "true"));
       window.addEventListener("keydown", event => {
         if (event.key === "Escape" && !event.isComposing) frame.dispatchEvent(new Event("leave"));
       }, true);
