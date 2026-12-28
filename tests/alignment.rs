@@ -270,7 +270,7 @@ fn the_unread_dot_rests_on_the_bell() {
         let pieces = |unread: bool| {
             let shot = draw(theme, (200., 140.), move |ui| {
                 ui.column().fill().center().children(|ui| {
-                    notification_button(ui, &theme, "Messages", unread, false);
+                    notification_button(ui, &theme, "Messages", unread, false, false);
                 });
             });
             let button = shot.bounds(Role::Button, "Messages");

@@ -1,13 +1,16 @@
 # Declarative syntax for SEGAL
 
-Proposal and prototype design, 27 December 2026. Add a compile-time declarative
-layer on top of SEGAL's existing immediate-mode API so screens can describe
-nested structure with tags and visual appearance with Tailwind-style utility
-classes backed by `SegalTheme` tokens.
+Design specification, updated 28 December 2026 after Decision Set 592. SEGAL
+provides a compile-time declarative layer on top of its existing immediate-mode
+API so screens can describe nested structure with tags and visual appearance
+with Tailwind-style utility classes backed by `SegalTheme` tokens.
 
-All existing SEGAL components, tokens and CPUI interop stay intact. The
-declarative layer is strictly additive and lowers directly to the same CPUI and
-SEGAL calls, producing identical layout trees and pixels.
+All existing SEGAL components, tokens and CPUI interop remain permanently
+supported as the lower layer. The declarative layer is strictly additive,
+aligns component composition with [shadcn/ui](https://ui.shadcn.com/docs/components),
+and lowers directly to the same CPUI and SEGAL calls, producing identical
+layout trees and pixels across all presets (default Graphite, plus Lilac,
+Midnight, Lagoon, Forest and Rose).
 
 ## Goals and constraints
 
@@ -102,30 +105,36 @@ Key lowering properties:
 
 | Tag | Lowers to | Notes |
 | --- | --- | --- |
-| `<col>` / `<box>` | `ui.column()` | Supports `class`, `when`, `w`, `h`, `left`, `top`, `right`, `bottom`, `disabled`, `key`, `on_response` |
+| `<col>` / `<box>` | `ui.column()` | Supports `class`, `when`, `w`, `h`, `left`, `top`, `right`, `bottom`, `disabled`, `opacity`, `key`, `on_response` |
 | `<row>` | `ui.row()` | Same attributes as `<col>` |
 | `<stack>` | `ui.stack()` | Same attributes as `<col>` |
+| `<flow>` | `ui.flow()` | Wrapping horizontal flow; same attributes as `<col>` |
 | `<scroll>` | `ui.scroll()` | Adds `both_axes`, `stick_to_end`, `scrollbar_gutter` |
 | `<grid>` | `ui.grid_cols(cols)` / `ui.grid(min)` | Takes `cols={n}` or `min={px}` |
 | `<text>` / `<heading>` / `<title>` | `ui.text(...)` / `ui.heading(...)` / `ui.title(...)` | Accepts `"literal"` or `{expr}` body and typography/color/layout utilities |
-| `<button>` | `ui.button(...)` | `variant`, `size`, `icon`, `icon_only`, `disabled`, `aria_label`, `class`, `on_click` |
+| `<button>` | `ui.button(...)` | `variant`, `size`, `icon`, `icon_only`, `disabled`, `aria_label`, `class`, `on_click`, `on_response` |
 | `<icon>` | `ui.icon(name)` | `name={IconName::...}`, `class` (`text-<color>`, `size-*`) |
 | `<spacer />` | `ui.spacer()` | Self-closing |
 
 ### SEGAL component tags
 
 Component tags lower directly to existing `segal_cpui::*` functions and pass the
-bound `theme` automatically:
+bound `theme` automatically, following shadcn/ui composition patterns:
 
-- Layout shells: `<section_header>`, `<setting_group>`, `<setting_row>`,
-  `<setting_toggle_row>`, `<property_row>`, `<sidebar_group>`, `<sidebar_item>`,
-  `<fold>`, `<message_scroller>`, `<graph_canvas>`, `<detail_panel>`
-- Feedback and display: `<status_badge>`, `<status_readout>`, `<status_alert>`,
-  `<separator />`, `<kbd />`, `<skeleton />`, `<spinner />`, `<avatar />`,
-  `<progress />`, `<step_meter />`, `<empty_search />`
-- Controls: `<slider />`, `<input />`, `<textarea />`, `<checkbox />`,
-  `<switch />`, `<radio_group />`, `<combobox />`, `<tabs />`,
-  `<danger_button />`, `<round_action />`
+- Layout shells and navigation: `<group>`, `<section_header />`, `<setting_group>`,
+  `<setting_row>` (with optional `lead` + `details`), `<setting_toggle_row>`
+  (shorthand `value={&mut bool}` or custom control child, with optional `lead` + `details`),
+  `<property_row>`, `<sidebar>`, `<sidebar_group>`, `<sidebar_group_rule>`,
+  `<sidebar_item />`, `<sidebar_entry />`, `<tab_panel>`, `<dialog>`, `<fold>`,
+  `<message_scroller>`, `<graph_canvas>`, `<detail_panel>`
+- Feedback and display: `<status_badge />`, `<status_readout />`, `<status_alert />`,
+  `<loading_readout />`, `<message_bubble />`, `<separator />`, `<kbd />`,
+  `<skeleton />`, `<spinner />`, `<avatar />`, `<progress />`, `<step_meter />`,
+  `<empty_search />`, `<text_link />`
+- Controls and inputs: `<slider />`, `<input />`, `<textarea />`, `<checkbox />`,
+  `<switch />` (`disabled`, `name`, `description`, `at_row_end`, `on_change`, or `options`),
+  `<radio_group />`, `<combobox />`, `<named_choice />`, `<working_field>`,
+  `<search_field />`, `<tabs />`, `<danger_button />`, `<round_action />`
 
 Control flow (`if cond { ... } else { ... }`, `for pat in iter { ... }`) and
 escape blocks (`{ rust_stmts }`) are valid anywhere children are accepted.
@@ -210,24 +219,27 @@ only through `SegalPalette` semantic roles and ten-step scales (`bg-*`,
 | `macro_rules!` in `segal-cpui` | Partial (poor error spans, cannot split string literals) | Zero | Limited (recursion limits, hyphen/bracket friction) | None | Rejected |
 | Runtime class-string parser (`ui.tw(theme, "...")`) | None (silent failure or runtime panic) | Per-frame string splitting and matching | None (keeps `.children(\|ui\| ...)` closures) | None | Rejected as primary; kept as comparison baseline |
 
-## Open decisions for maintainer review
+## Finalized decisions (Decision Set 592)
 
-The prototype intentionally leaves four design decisions open before
-stabilizing the syntax:
+All four design decisions from the initial prototype (#256) were approved as
+option A:
 
-1. **Final syntax details and state variants**: whether `hover:`/`active:`/`focus-within:`
-   prefixes should stay inside `class="..."` or move to separate attributes, how
-   `disabled` should integrate with utilities vs attributes, and whether Tailwind
-   size aliases (`text-sm` vs `text-readout`, `p-4` vs `p-md`) should be kept
-   alongside SEGAL token names or restricted to SEGAL tokens only.
-2. **Utility vs component boundary**: which domain behaviors (responsive
-   breakpoints, AccessKit roles, contrast-checked pairs, motion presets) must
-   remain encapsulated in SEGAL components rather than exposed as utilities.
-3. **Future of the existing imperative API**: whether imperative functions and
-   the declarative layer coexist permanently (with imperative functions as the
-   lowering target), or whether screens gradually migrate while deprecating
-   redundant helpers.
-4. **ASTAROT `native/segal-cpui` rollout**: when and how to adopt the
-   declarative layer in ASTAROT (e.g., waiting for the planned `segal-cpui`
-   source switch, then migrating screen by screen without mixing redesigns into
-   the dependency switch).
+1. **Syntax and state modifiers (Q1 = A)**: SEGAL token names (`p-sm`,
+   `text-heading`, `rounded-control`) serve as the primary vocabulary alongside
+   Tailwind numeric scales and size aliases (`gap-2`, `text-sm`). Interactive
+   state prefixes (`hover:`, `active:`, `focus-within:`) remain inside `class`,
+   while `disabled` is expressed as an attribute (`disabled={expr}`). Color
+   utilities resolve exclusively through `SegalPalette` tokens.
+2. **Utility vs component boundary (Q2 = A)**: Utility classes cover layout,
+   spacing, sizing, typography, color tokens, corner radii, borders, shadows,
+   rings and opacity. Responsive wrapping, AccessKit roles, focus management,
+   motion presets and stateful input behavior remain encapsulated in SEGAL
+   component tags.
+3. **Permanent coexistence with the imperative API (Q3 = A)**: Existing
+   function and builder APIs remain permanently as the lower layer. `view!` and
+   `style!` stay a thin compile-time layer lowering onto them so callers can
+   mix declarative markup with imperative Rust where dynamic layout or custom
+   painting is clearer.
+4. **Phased ASTAROT adoption (Q4 = A)**: Declarative API work stays in
+   `kein5/segal`. ASTAROT adopts `view!` screen by screen after its `segal-cpui`
+   source switch, keeping dependency switches separate from screen rewrites.

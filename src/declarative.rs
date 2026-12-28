@@ -49,6 +49,20 @@
 //!     });
 //! });
 //! ```
+//!
+//! Combining `options` with individual switch option attributes is rejected at compile time:
+//!
+//! ```compile_fail
+//! use segal_cpui::{SegalTheme, SwitchOptions, view};
+//!
+//! let theme = SegalTheme::default();
+//! let mut on = true;
+//! cpui::doctest::show(move |ui| {
+//!     view!(ui, theme, {
+//!         <switch value={&mut on} options={SwitchOptions::default()} disabled />
+//!     });
+//! });
+//! ```
 
 pub use segal_cpui_macros::{style, view};
 

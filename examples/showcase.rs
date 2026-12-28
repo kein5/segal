@@ -757,9 +757,9 @@ fn samples(mut register: impl FnMut(&str, &str, &str, Draw, &str)) {
     );
     sample!("notifications", "Notifications", "Mark unread messages without moving the button.", |ui, theme| {
         ui.row().gap(8.).children(|ui| {
-            notification_button(ui, theme, "Messages", false, false);
-            notification_button(ui, theme, "Unread messages", true, false);
-            notification_button(ui, theme, "Close messages", false, true);
+            notification_button(ui, theme, "Messages", false, false, false);
+            notification_button(ui, theme, "Unread messages", true, false, false);
+            notification_button(ui, theme, "Close messages", false, true, false);
         });
     });
     sample!("step-meter", "Step meter", "Compare completed steps with the total.", |ui, theme| {

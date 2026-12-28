@@ -413,22 +413,30 @@ impl EmitCtx {
     fn emit_element(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         let tag = el.name.to_string();
         match tag.as_str() {
-            "col" | "box" | "row" | "stack" | "scroll" | "grid" => self.emit_container(el, &tag),
+            "col" | "box" | "row" | "stack" | "scroll" | "grid" | "flow" => self.emit_container(el, &tag),
             "text" | "heading" | "title" => self.emit_text(el, &tag),
             "button" => self.emit_button(el),
             "icon" => self.emit_icon(el),
             "spacer" => self.emit_spacer(el),
             "separator" => self.emit_separator(el),
+            "group" => self.emit_group(el),
             "section_header" => self.emit_section_header(el),
             "setting_group" => self.emit_setting_group(el),
             "setting_row" => self.emit_setting_row(el),
             "setting_toggle_row" => self.emit_setting_toggle_row(el),
             "property_row" => self.emit_property_row(el),
+            "sidebar" => self.emit_sidebar(el),
             "sidebar_group" => self.emit_sidebar_group(el),
+            "sidebar_group_rule" => self.emit_sidebar_group_rule(el),
             "sidebar_item" => self.emit_sidebar_item(el),
+            "sidebar_entry" => self.emit_sidebar_entry(el),
+            "tab_panel" => self.emit_tab_panel(el),
+            "dialog" => self.emit_dialog(el),
             "status_badge" => self.emit_status_badge(el),
             "status_readout" => self.emit_status_readout(el),
             "status_alert" => self.emit_status_alert(el),
+            "loading_readout" => self.emit_loading_readout(el),
+            "text_link" => self.emit_text_link(el),
             "kbd" => self.emit_kbd(el),
             "skeleton" => self.emit_skeleton(el),
             "spinner" => self.emit_spinner(el),
@@ -441,12 +449,16 @@ impl EmitCtx {
             "switch" => self.emit_switch(el),
             "radio_group" => self.emit_radio_group(el),
             "combobox" => self.emit_combobox(el),
+            "named_choice" => self.emit_named_choice(el),
+            "working_field" => self.emit_working_field(el),
             "tabs" => self.emit_tabs(el),
             "fold" => self.emit_fold(el),
             "danger_button" => self.emit_danger_button(el),
             "round_action" => self.emit_round_action(el),
             "step_meter" => self.emit_step_meter(el),
+            "search_field" => self.emit_search_field(el),
             "empty_search" => self.emit_empty_search(el),
+            "message_bubble" => self.emit_message_bubble(el),
             "message_scroller" => self.emit_message_scroller(el),
             "graph_canvas" => self.emit_graph_canvas(el),
             "detail_panel" => self.emit_detail_panel(el),
@@ -518,6 +530,7 @@ impl EmitCtx {
             "row" => chain.extend(emit_code(".row()", span)),
             "stack" => chain.extend(emit_code(".stack()", span)),
             "scroll" => chain.extend(emit_code(".scroll()", span)),
+            "flow" => chain.extend(emit_code(".flow()", span)),
             "grid" => match (grid_cols, grid_min) {
                 (Some(cols), None) => chain.extend(method_call("grid_cols", cols, span)),
                 (None, Some(min)) => chain.extend(method_call("grid", min, span)),
@@ -551,9 +564,9 @@ impl EmitCtx {
             inner.extend(chain);
             inner.extend(method_call("children_with_response", child_closure, span));
             inner.extend(emit_code(";", span));
-            inner.push(paren(handler, span));
-            inner.push(paren(emit_code("__segal_resp", span), span));
-            inner.extend(emit_code(";", span));
+            inner.extend(emit_code("let mut __segal_handler =", span));
+            inner.extend(handler);
+            inner.extend(emit_code("; __segal_handler(__segal_resp);", span));
             let block = TokenStream::from(brace(TokenStream::from_iter(inner), span));
             Ok(self.wrap_with_key(key_attr, block, span))
         } else {
@@ -604,6 +617,7 @@ impl EmitCtx {
         let mut disabled: Option<TokenStream> = None;
         let mut aria_label: Option<TokenStream> = None;
         let mut on_click: Option<TokenStream> = None;
+        let mut on_response: Option<TokenStream> = None;
 
         for attr in &el.attrs {
             let aname = attr.name.to_string();
@@ -657,6 +671,7 @@ impl EmitCtx {
                 }
                 "aria_label" => aria_label = Some(expect_expr_attr(attr)?),
                 "on_click" => on_click = Some(expect_expr_attr(attr)?),
+                "on_response" => on_response = Some(expect_expr_attr(attr)?),
                 _ => return Err((attr.name.span(), format!("unknown attribute `{aname}` on `<button>`"))),
             }
         }
@@ -688,13 +703,21 @@ impl EmitCtx {
             expr.extend(emit_code(&compiled, lit_span));
         }
 
-        if let Some(click_body) = on_click {
-            let mut out = Vec::new();
-            out.extend(emit_code("if", span));
-            out.extend(expr);
-            out.extend(emit_code(".clicked()", span));
-            out.push(brace(click_body, span));
-            Ok(TokenStream::from_iter(out))
+        if on_click.is_some() || on_response.is_some() {
+            let mut inner = Vec::new();
+            inner.extend(emit_code("let __segal_resp =", span));
+            inner.extend(expr);
+            inner.extend(emit_code(".response();", span));
+            if let Some(click_body) = on_click {
+                inner.extend(emit_code("if __segal_resp.clicked()", span));
+                inner.push(brace(click_body, span));
+            }
+            if let Some(handler) = on_response {
+                inner.extend(emit_code("let mut __segal_handler =", span));
+                inner.extend(handler);
+                inner.extend(emit_code("; __segal_handler(__segal_resp);", span));
+            }
+            Ok(TokenStream::from(brace(TokenStream::from_iter(inner), span)))
         } else {
             expr.extend(emit_code(";", span));
             Ok(TokenStream::from_iter(expr))
@@ -740,6 +763,34 @@ impl EmitCtx {
         Ok(self.call_segal_fn("separator", &[], el.name.span()))
     }
 
+    fn emit_group(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "class", "style"])?;
+        let label = attrs.require("label", span)?;
+        let style_ts = match (attrs.find("class"), attrs.find("style")) {
+            (Some(_), Some(_)) => {
+                return Err((span, "`<group>` cannot specify both `class` and `style`".into()));
+            }
+            (Some(class_attr), None) => {
+                let (lit_span, classes) = expect_string_attr(class_attr)?;
+                let chain = compile_classes(&classes, Target::Style, "__segal_theme").map_err(|e| (lit_span, e))?;
+                let mut ts = emit_code("::cpui::Style::column()", lit_span);
+                ts.extend(emit_code(&chain, lit_span));
+                ts
+            }
+            (None, Some(style_attr)) => expect_expr_attr(style_attr)?,
+            (None, None) => emit_code("::cpui::Style::column()", span),
+        };
+        let body = self.emit_ui_closure(&el.children, span)?;
+        let args =
+            comma_join(&[TokenStream::from(TokenTree::Ident(self.ui_ident.clone())), style_ts, label, body], span);
+        let mut out = Vec::new();
+        out.extend(emit_code("::segal_cpui::group", span));
+        out.push(paren(args, span));
+        out.extend(emit_code(";", span));
+        Ok(TokenStream::from_iter(out))
+    }
+
     fn emit_section_header(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "section_header")?;
         let attrs = AttrMap::collect(el, &["title", "subtitle"])?;
@@ -761,19 +812,267 @@ impl EmitCtx {
     }
 
     fn emit_setting_row(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
-        let attrs = AttrMap::collect(el, &["label", "description"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let description = attrs.opt_some("description", el.name.span());
-        let body = self.emit_ui_closure(&el.children, el.name.span())?;
-        Ok(self.call_segal_fn("setting_row", &[label, description, body], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "description", "lead", "details"])?;
+        let label = attrs.require("label", span)?;
+        match (attrs.find("lead"), attrs.find("details")) {
+            (Some(lead_attr), Some(details_attr)) => {
+                if attrs.find("description").is_some() {
+                    return Err((
+                        span,
+                        "`<setting_row>` cannot combine `description` with `lead` and `details`".into(),
+                    ));
+                }
+                let lead = expect_expr_attr(lead_attr)?;
+                let details = expect_expr_attr(details_attr)?;
+                let body = self.emit_bool_ui_closure(&el.children, span, "setting_row")?;
+                Ok(self.call_segal_fn("setting_row_with_lead", &[label, lead, details, body], span))
+            }
+            (Some(_), None) | (None, Some(_)) => {
+                Err((span, "`<setting_row>` requires both `lead` and `details` together".into()))
+            }
+            (None, None) => {
+                let description = attrs.opt_some("description", span);
+                let body = self.emit_ui_closure(&el.children, span)?;
+                Ok(self.call_segal_fn("setting_row", &[label, description, body], span))
+            }
+        }
     }
 
     fn emit_setting_toggle_row(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
-        let attrs = AttrMap::collect(el, &["label", "description"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let description = attrs.opt_some("description", el.name.span());
-        let body = self.emit_ui_closure(&el.children, el.name.span())?;
-        Ok(self.call_segal_fn("setting_toggle_row", &[label, description, body], el.name.span()))
+        let span = el.name.span();
+        let attrs =
+            AttrMap::collect(el, &["label", "description", "lead", "details", "value", "disabled", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let lead_pair = match (attrs.find("lead"), attrs.find("details")) {
+            (Some(l), Some(d)) => {
+                if attrs.find("description").is_some() {
+                    return Err((
+                        span,
+                        "`<setting_toggle_row>` cannot combine `description` with `lead` and `details`".into(),
+                    ));
+                }
+                Some((expect_expr_attr(l)?, expect_expr_attr(d)?))
+            }
+            (Some(_), None) | (None, Some(_)) => {
+                return Err((span, "`<setting_toggle_row>` requires both `lead` and `details` together".into()));
+            }
+            (None, None) => None,
+        };
+
+        if let Some(value_attr) = attrs.find("value") {
+            ensure_no_children(el, "setting_toggle_row")?;
+            let value = expect_expr_attr(value_attr)?;
+            let disabled = attrs.opt_bool("disabled", span);
+            let on_change = attrs.opt_raw("on_change");
+            let mut inner = Vec::new();
+            inner.extend(emit_code("let __segal_label: &str =", span));
+            inner.extend(label.clone());
+            inner.extend(emit_code(";", span));
+            let switch_desc = if let Some((lead, details)) = &lead_pair {
+                inner.extend(emit_code("let __segal_lead_desc = ::segal_cpui::lead_description", span));
+                inner.push(paren(comma_join(&[lead.clone(), details.clone()], span), span));
+                inner.extend(emit_code(";", span));
+                emit_code("Some(__segal_lead_desc.as_str())", span)
+            } else {
+                attrs.opt_some("description", span)
+            };
+            let mut switch_opts = Vec::new();
+            switch_opts.extend(emit_code("::segal_cpui::SwitchOptions", span));
+            let mut fields = Vec::new();
+            fields.extend(emit_code("disabled:", span));
+            fields.extend(disabled);
+            fields.extend(emit_code(", name: Some(__segal_label), description:", span));
+            fields.extend(switch_desc);
+            fields.extend(emit_code(", at_row_end: true, ..::segal_cpui::SwitchOptions::default()", span));
+            switch_opts.push(brace(TokenStream::from_iter(fields), span));
+            let call = self.call_segal_fn_expr(
+                "scaled_switch",
+                &[value, emit_code("\"\"", span), TokenStream::from_iter(switch_opts)],
+                span,
+            );
+            let mut closure_body = Vec::new();
+            closure_body.extend(emit_code("let __segal_resp =", span));
+            closure_body.extend(call);
+            closure_body.extend(emit_code(";", span));
+            if let Some(body) = on_change {
+                closure_body.extend(emit_code("if __segal_resp.changed()", span));
+                closure_body.push(brace(body, span));
+            }
+            closure_body.extend(emit_code("__segal_resp.focused()", span));
+            let closure = TokenStream::from_iter([
+                TokenTree::Punct(Punct::new('|', Spacing::Alone)),
+                TokenTree::Ident(self.ui_ident.clone()),
+                TokenTree::Punct(Punct::new('|', Spacing::Alone)),
+                brace(TokenStream::from_iter(closure_body), span),
+            ]);
+            let row_call = if let Some((lead, details)) = lead_pair {
+                self.call_segal_fn(
+                    "setting_toggle_row_with_lead",
+                    &[emit_code("__segal_label", span), lead, details, closure],
+                    span,
+                )
+            } else {
+                let description = attrs.opt_some("description", span);
+                self.call_segal_fn(
+                    "setting_toggle_row",
+                    &[emit_code("__segal_label", span), description, closure],
+                    span,
+                )
+            };
+            inner.extend(row_call);
+            Ok(TokenStream::from(brace(TokenStream::from_iter(inner), span)))
+        } else {
+            if attrs.find("disabled").is_some() || attrs.find("on_change").is_some() {
+                return Err((
+                    span,
+                    "`disabled` and `on_change` on `<setting_toggle_row>` require `value={&mut bool}`".into(),
+                ));
+            }
+            let body = self.emit_bool_ui_closure(&el.children, span, "setting_toggle_row")?;
+            if let Some((lead, details)) = lead_pair {
+                Ok(self.call_segal_fn("setting_toggle_row_with_lead", &[label, lead, details, body], span))
+            } else {
+                let description = attrs.opt_some("description", span);
+                Ok(self.call_segal_fn("setting_toggle_row", &[label, description, body], span))
+            }
+        }
+    }
+
+    fn emit_sidebar(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "width"])?;
+        let label = attrs.require("label", span)?;
+        let width = attrs.opt_or("width", "::segal_cpui::sidebar_width(__segal_theme)", span);
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("sidebar", &[label, width, body], span))
+    }
+
+    fn emit_sidebar_group_rule(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["title"])?;
+        let title = attrs.require("title", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("sidebar_group_rule", &[title, body], span))
+    }
+
+    fn emit_sidebar_entry(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "sidebar_entry")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["value", "id", "label", "name", "icon", "compact"])?;
+        let value = attrs.require("value", span)?;
+        let id = attrs.require("id", span)?;
+        let label = attrs.require("label", span)?;
+        let name = attrs.opt_raw("name").unwrap_or_else(|| label.clone());
+        let icon = attrs.opt_or("icon", "None", span);
+        let compact = attrs.opt_bool("compact", span);
+        let mut entry = Vec::new();
+        entry.extend(emit_code("::segal_cpui::SidebarEntry", span));
+        let mut fields = Vec::new();
+        fields.extend(emit_code("label:", span));
+        fields.extend(label);
+        fields.extend(emit_code(", name:", span));
+        fields.extend(name);
+        fields.extend(emit_code(", icon:", span));
+        fields.extend(icon);
+        fields.extend(emit_code(", compact:", span));
+        fields.extend(compact);
+        entry.push(brace(TokenStream::from_iter(fields), span));
+        Ok(self.call_segal_fn("sidebar_entry", &[value, id, TokenStream::from_iter(entry)], span))
+    }
+
+    fn emit_tab_panel(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label"])?;
+        let label = attrs.require("label", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("tab_panel", &[label, body], span))
+    }
+
+    fn emit_dialog(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["key", "title"])?;
+        let key = attrs.require("key", span)?;
+        let title = attrs.require("title", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("dialog", &[key, title, body], span))
+    }
+
+    fn emit_loading_readout(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "loading_readout")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["message", "reserve_rows"])?;
+        let message = attrs.require("message", span)?;
+        let reserve_rows = attrs.opt_or("reserve_rows", "0_usize", span);
+        Ok(self.call_segal_fn("loading_readout", &[message, reserve_rows], span))
+    }
+
+    fn emit_text_link(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "text_link")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "hint", "disabled", "on_click"])?;
+        let label = attrs.require("label", span)?;
+        let hint = attrs.opt_some("hint", span);
+        let call = if attrs.find("disabled").is_some() {
+            let disabled = attrs.opt_bool("disabled", span);
+            let mut enabled = Vec::new();
+            enabled.extend(emit_code("!", span));
+            enabled.push(paren(disabled, span));
+            self.call_segal_fn_expr("text_link_if", &[label, hint, TokenStream::from_iter(enabled)], span)
+        } else {
+            self.call_segal_fn_expr("text_link", &[label, hint], span)
+        };
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_click"), None, "clicked", span))
+    }
+
+    fn emit_named_choice(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "named_choice")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "hint", "value", "options", "disabled", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let hint = attrs.opt_some("hint", span);
+        let value = attrs.require("value", span)?;
+        let options = attrs.require("options", span)?;
+        let disabled = attrs.opt_bool("disabled", span);
+        let args = comma_join(
+            &[TokenStream::from(TokenTree::Ident(self.ui_ident.clone())), label, hint, value, options, disabled],
+            span,
+        );
+        let mut call = Vec::new();
+        call.extend(emit_code("::segal_cpui::named_choice", span));
+        call.push(paren(args, span));
+        Ok(wrap_response_hooks(TokenStream::from_iter(call), attrs.opt_raw("on_change"), None, "changed", span))
+    }
+
+    fn emit_working_field(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["work"])?;
+        let work = attrs.require("work", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("working_field", &[work, body], span))
+    }
+
+    fn emit_search_field(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "search_field")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["value", "label", "shortcut", "on_change"])?;
+        let value = attrs.require("value", span)?;
+        let label = attrs.require("label", span)?;
+        let shortcut = attrs.opt_some("shortcut", span);
+        let call = self.call_segal_fn_expr("search_field", &[value, label, shortcut], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), None, "changed", span))
+    }
+
+    fn emit_message_bubble(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "message_bubble")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["speaker", "time", "text", "translations", "local"])?;
+        let speaker = attrs.require("speaker", span)?;
+        let time = attrs.require("time", span)?;
+        let text = attrs.require("text", span)?;
+        let translations = attrs.opt_or("translations", "&[]", span);
+        let local = attrs.opt_bool("local", span);
+        Ok(self.call_segal_fn("message_bubble", &[speaker, time, text, translations, local], span))
     }
 
     fn emit_property_row(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
@@ -872,32 +1171,38 @@ impl EmitCtx {
 
     fn emit_slider(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "slider")?;
-        let attrs = AttrMap::collect(el, &["label", "value", "range", "step", "disabled"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let value = attrs.require("value", el.name.span())?;
-        let range = attrs.require("range", el.name.span())?;
-        let step = attrs.opt_or("step", "None", el.name.span());
-        let disabled = attrs.opt_bool("disabled", el.name.span());
-        Ok(self.call_segal_fn("slider", &[label, value, range, step, disabled], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "range", "step", "disabled", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let range = attrs.require("range", span)?;
+        let step = attrs.opt_or("step", "None", span);
+        let disabled = attrs.opt_bool("disabled", span);
+        let call = self.call_segal_fn_expr("slider", &[label, value, range, step, disabled], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), None, "changed", span))
     }
 
     fn emit_input(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "input")?;
-        let attrs = AttrMap::collect(el, &["label", "value", "mode"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let value = attrs.require("value", el.name.span())?;
-        let mode = attrs.opt_or("mode", "::segal_cpui::EditMode::Editable", el.name.span());
-        Ok(self.call_segal_fn("input", &[label, value, mode], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "mode", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let mode = attrs.opt_or("mode", "::segal_cpui::EditMode::Editable", span);
+        let call = self.call_segal_fn_expr("input", &[label, value, mode], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), None, "changed", span))
     }
 
     fn emit_textarea(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "textarea")?;
-        let attrs = AttrMap::collect(el, &["label", "value", "rows", "mode"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let value = attrs.require("value", el.name.span())?;
-        let rows = attrs.require("rows", el.name.span())?;
-        let mode = attrs.opt_or("mode", "::segal_cpui::EditMode::Editable", el.name.span());
-        Ok(self.call_segal_fn("textarea", &[label, value, rows, mode], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "rows", "mode", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let rows = attrs.require("rows", span)?;
+        let mode = attrs.opt_or("mode", "::segal_cpui::EditMode::Editable", span);
+        let call = self.call_segal_fn_expr("textarea", &[label, value, rows, mode], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), None, "changed", span))
     }
 
     fn emit_checkbox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
@@ -924,41 +1229,99 @@ impl EmitCtx {
     }
 
     fn emit_switch(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let (call, on_change) = self.build_switch_expr(el)?;
+        Ok(wrap_response_hooks(call, on_change, None, "changed", span))
+    }
+
+    fn build_switch_expr(&self, el: &ElementNode) -> Result<(TokenStream, Option<TokenStream>), (Span, String)> {
         ensure_no_children(el, "switch")?;
-        let attrs = AttrMap::collect(el, &["value", "label", "options"])?;
-        let value = attrs.require("value", el.name.span())?;
-        let label = attrs.opt_or("label", "\"\"", el.name.span());
-        let options = attrs.opt_or("options", "::segal_cpui::SwitchOptions::default()", el.name.span());
-        Ok(self.call_segal_fn("scaled_switch", &[value, label, options], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(
+            el,
+            &["value", "label", "options", "disabled", "name", "description", "at_row_end", "on_change"],
+        )?;
+        let value = attrs.require("value", span)?;
+        let label = attrs.opt_or("label", "\"\"", span);
+        let has_field_attr = attrs.find("disabled").is_some()
+            || attrs.find("name").is_some()
+            || attrs.find("description").is_some()
+            || attrs.find("at_row_end").is_some();
+        let options = match (attrs.find("options"), has_field_attr) {
+            (Some(_), true) => {
+                return Err((
+                    span,
+                    "`<switch>` cannot combine `options` with `disabled`, `name`, `description`, or `at_row_end`"
+                        .into(),
+                ));
+            }
+            (Some(opt), false) => expect_expr_attr(opt)?,
+            (None, true) => {
+                let mut opts = Vec::new();
+                opts.extend(emit_code("::segal_cpui::SwitchOptions", span));
+                let mut fields = Vec::new();
+                fields.extend(emit_code("disabled:", span));
+                fields.extend(attrs.opt_bool("disabled", span));
+                fields.extend(emit_code(", name:", span));
+                fields.extend(attrs.opt_some("name", span));
+                fields.extend(emit_code(", description:", span));
+                fields.extend(attrs.opt_some("description", span));
+                fields.extend(emit_code(", at_row_end:", span));
+                fields.extend(attrs.opt_bool("at_row_end", span));
+                fields.extend(emit_code(", ..::segal_cpui::SwitchOptions::default()", span));
+                opts.push(brace(TokenStream::from_iter(fields), span));
+                TokenStream::from_iter(opts)
+            }
+            (None, false) => emit_code("::segal_cpui::SwitchOptions::default()", span),
+        };
+        let call = self.call_segal_fn_expr("scaled_switch", &[value, label, options], span);
+        Ok((call, attrs.opt_raw("on_change")))
     }
 
     fn emit_radio_group(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "radio_group")?;
-        let attrs = AttrMap::collect(el, &["label", "value", "choices", "layout"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let value = attrs.require("value", el.name.span())?;
-        let choices = attrs.require("choices", el.name.span())?;
-        let layout = attrs.opt_or("layout", "::segal_cpui::RadioLayout::Horizontal", el.name.span());
-        Ok(self.call_segal_fn("radio_group", &[label, value, choices, layout], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "choices", "layout", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let choices = attrs.require("choices", span)?;
+        let layout = attrs.opt_or("layout", "::segal_cpui::RadioLayout::Horizontal", span);
+        let call = self.call_segal_fn_expr("radio_group", &[label, value, choices, layout], span);
+        if let Some(on_change) = attrs.opt_raw("on_change") {
+            let mut out = Vec::new();
+            out.extend(emit_code("if", span));
+            out.extend(call);
+            out.push(brace(on_change, span));
+            Ok(TokenStream::from_iter(out))
+        } else {
+            let mut out = Vec::new();
+            out.extend(call);
+            out.extend(emit_code(";", span));
+            Ok(TokenStream::from_iter(out))
+        }
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "combobox")?;
-        let attrs = AttrMap::collect(el, &["label", "placeholder", "value", "options"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let placeholder = attrs.require("placeholder", el.name.span())?;
-        let value = attrs.require("value", el.name.span())?;
-        let options = attrs.require("options", el.name.span())?;
-        Ok(self.call_segal_fn("combobox", &[label, placeholder, value, options], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "placeholder", "value", "options", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let placeholder = attrs.require("placeholder", span)?;
+        let value = attrs.require("value", span)?;
+        let options = attrs.require("options", span)?;
+        let call = self.call_segal_fn_expr("combobox", &[label, placeholder, value, options], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), None, "changed", span))
     }
 
     fn emit_tabs(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "tabs")?;
-        let attrs = AttrMap::collect(el, &["label", "value", "items"])?;
-        let label = attrs.require("label", el.name.span())?;
-        let value = attrs.require("value", el.name.span())?;
-        let items = attrs.require("items", el.name.span())?;
-        Ok(self.call_segal_fn("tabs", &[label, value, items], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "items", "on_change", "on_response"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let items = attrs.require("items", span)?;
+        let call = self.call_segal_fn_expr("tabs", &[label, value, items], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), attrs.opt_raw("on_response"), "changed", span))
     }
 
     fn emit_fold(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
@@ -1026,11 +1389,13 @@ impl EmitCtx {
 
     fn emit_empty_search(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "empty_search")?;
-        let attrs = AttrMap::collect(el, &["title", "hint", "action"])?;
-        let title = attrs.require("title", el.name.span())?;
-        let hint = attrs.require("hint", el.name.span())?;
-        let action = attrs.require("action", el.name.span())?;
-        Ok(self.call_segal_fn("empty_search", &[title, hint, action], el.name.span()))
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["title", "hint", "action", "on_click"])?;
+        let title = attrs.require("title", span)?;
+        let hint = attrs.require("hint", span)?;
+        let action = attrs.require("action", span)?;
+        let call = self.call_segal_fn_expr("empty_search", &[title, hint, action], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_click"), None, "clicked", span))
     }
 
     fn emit_message_scroller(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
@@ -1111,6 +1476,40 @@ impl EmitCtx {
             TokenTree::Ident(self.ui_ident.clone()),
             TokenTree::Punct(Punct::new('|', Spacing::Alone)),
             brace(self.emit_nodes(children)?, span),
+        ];
+        Ok(TokenStream::from_iter(out))
+    }
+
+    fn emit_bool_ui_closure(&self, children: &[Node], span: Span, tag: &str) -> Result<TokenStream, (Span, String)> {
+        let body = match children {
+            [Node::RustBlock(group)] => group.stream(),
+            [Node::Element(child)] if child.name.to_string() == "switch" => {
+                let (call, on_change) = self.build_switch_expr(child)?;
+                let mut inner = Vec::new();
+                inner.extend(emit_code("let __segal_resp =", span));
+                inner.extend(call);
+                inner.extend(emit_code(";", span));
+                if let Some(body) = on_change {
+                    inner.extend(emit_code("if __segal_resp.changed()", span));
+                    inner.push(brace(body, span));
+                }
+                inner.extend(emit_code("__segal_resp.focused()", span));
+                TokenStream::from_iter(inner)
+            }
+            _ => {
+                return Err((
+                    span,
+                    format!(
+                        "`<{tag}>` expects either a `value={{&mut bool}}` attribute, a single `<switch />` child, or a single `{{ expr }}` block returning whether the control is focused"
+                    ),
+                ));
+            }
+        };
+        let out = vec![
+            TokenTree::Punct(Punct::new('|', Spacing::Alone)),
+            TokenTree::Ident(self.ui_ident.clone()),
+            TokenTree::Punct(Punct::new('|', Spacing::Alone)),
+            brace(body, span),
         ];
         Ok(TokenStream::from_iter(out))
     }
@@ -1196,6 +1595,35 @@ impl<'a> AttrMap<'a> {
             None => emit_code("false", span),
         }
     }
+}
+
+fn wrap_response_hooks(
+    call: TokenStream,
+    on_event: Option<TokenStream>,
+    on_response: Option<TokenStream>,
+    event_method: &str,
+    span: Span,
+) -> TokenStream {
+    if on_event.is_none() && on_response.is_none() {
+        let mut out = Vec::new();
+        out.extend(call);
+        out.extend(emit_code(";", span));
+        return TokenStream::from_iter(out);
+    }
+    let mut inner = Vec::new();
+    inner.extend(emit_code("let __segal_resp =", span));
+    inner.extend(call);
+    inner.extend(emit_code(";", span));
+    if let Some(body) = on_event {
+        inner.extend(emit_code(&format!("if __segal_resp.{event_method}()"), span));
+        inner.push(brace(body, span));
+    }
+    if let Some(handler) = on_response {
+        inner.extend(emit_code("let mut __segal_handler =", span));
+        inner.extend(handler);
+        inner.extend(emit_code("; __segal_handler(__segal_resp);", span));
+    }
+    TokenStream::from(brace(TokenStream::from_iter(inner), span))
 }
 
 fn wrap_option_if_literal(ts: TokenStream, span: Span) -> TokenStream {
