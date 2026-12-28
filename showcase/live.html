@@ -6,6 +6,7 @@
   body { margin:0 }
   canvas { display:block; width:100vw; height:100vh; touch-action:none }
   canvas:focus-visible { outline:2px solid white; outline-offset:-2px }
+  body[data-light="true"] canvas:focus-visible { outline-color:#18191d }
 </style>
 <canvas id="cpui" tabindex="0"></canvas>
 <script type="module">
@@ -22,9 +23,12 @@
       await init();
       const data = frame.dataset;
       canvas.setAttribute("aria-label", frame.title);
+      document.body.dataset.light = data.light || "false";
       start(data.component, data.theme, data.reduced === "true", data.declarative === "true");
-      frame.addEventListener("configure", () =>
-        configure(data.theme, data.reduced === "true", data.declarative === "true"));
+      frame.addEventListener("configure", () => {
+        document.body.dataset.light = data.light || "false";
+        configure(data.theme, data.reduced === "true", data.declarative === "true");
+      });
       window.addEventListener("keydown", event => {
         if (event.key === "Escape" && !event.isComposing) frame.dispatchEvent(new Event("leave"));
       }, true);

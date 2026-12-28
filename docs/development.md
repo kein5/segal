@@ -83,7 +83,7 @@ fresh output directory to avoid serving old files.
 cargo build --locked --release --target wasm32-unknown-unknown --example showcase
 mkdir -p target/site
 cp -R showcase/. target/site/
-cp docs/brand/icon.svg docs/brand/logo-horizontal-dark.svg target/site/
+cp docs/brand/icon.svg docs/brand/logo-horizontal-dark.svg docs/brand/logo-horizontal-light.svg target/site/
 sed 's|"\.\./docs/brand/|"|' showcase/index.html > target/site/index.html
 wasm-bindgen --target web --no-typescript --out-dir target/site/wasm --out-name showcase \
   target/wasm32-unknown-unknown/release/examples/showcase.wasm

@@ -1,4 +1,4 @@
-//! Segal is a design system for CPUI 0.4.2. It supports dark mode only.
+//! Segal is a design system for CPUI 0.4.2.
 //!
 //! Apply the same theme to CPUI controls and Segal widgets.
 //!
@@ -12,7 +12,7 @@
 //! ```
 //!
 //! [`SegalTheme`] defines colors, typography, spacing, radii and motion.
-//! [`themes`] provides six presets and derives palettes from custom colors.
+//! [`themes`] provides seven presets (six dark and one light) and derives palettes from custom colors.
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,

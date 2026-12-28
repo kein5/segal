@@ -50,7 +50,7 @@ const components = [
 ["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");","view!(ui, theme,\n    {\n        <empty_search title=\"No results\" hint=\"Try another keyword.\"\n        action=\"Clear search\" />\n    });"],
 ];
 const themes = [
-{id:"graphite",name:"Graphite",canvas:"#1e1e20",primary:"#8491d6",colors:[
+{id:"graphite",name:"Graphite",light:false,canvas:"#1e1e20",primary:"#8491d6",colors:[
 [50,"#e9ecf8","#fafafa"],
 [100,"#dadff4","#c8c8ca"],
 [200,"#cad1ef","#a5a5a7"],
@@ -62,7 +62,7 @@ const themes = [
 [800,"#4f5994","#161618"],
 [900,"#363e73","#0d0d0f"],
 ]},
-{id:"dark_plum",name:"Lilac",canvas:"#261633",primary:"#a47af5",colors:[
+{id:"dark_plum",name:"Lilac",light:false,canvas:"#261633",primary:"#a47af5",colors:[
 [50,"#eee8fe","#fafafc"],
 [100,"#e2d9fe","#cfc4d6"],
 [200,"#d9c8fc","#aba0b5"],
@@ -74,7 +74,7 @@ const themes = [
 [800,"#6644ad","#1c0f27"],
 [900,"#4e2888","#12081a"],
 ]},
-{id:"midnight",name:"Midnight",canvas:"#111d37",primary:"#5f97ea",colors:[
+{id:"midnight",name:"Midnight",light:false,canvas:"#111d37",primary:"#5f97ea",colors:[
 [50,"#e3edfc","#f9fafc"],
 [100,"#cfe0f9","#c1c9d9"],
 [200,"#bbd4f9","#9ca5b7"],
@@ -86,7 +86,7 @@ const themes = [
 [800,"#2c5ca2","#0c1529"],
 [900,"#144181","#060d1d"],
 ]},
-{id:"lagoon",name:"Lagoon",canvas:"#0a2226",primary:"#08aea8",colors:[
+{id:"lagoon",name:"Lagoon",light:false,canvas:"#0a2226",primary:"#08aea8",colors:[
 [50,"#def1ef","#f9fafb"],
 [100,"#c9e6e4","#c0cbcd"],
 [200,"#b0dcd9","#9aa9ac"],
@@ -98,7 +98,7 @@ const themes = [
 [800,"#006d69","#07191c"],
 [900,"#004f4c","#040f11"],
 ]},
-{id:"forest",name:"Forest",canvas:"#122319",primary:"#46ae73",colors:[
+{id:"forest",name:"Forest",light:false,canvas:"#122319",primary:"#46ae73",colors:[
 [50,"#e1f1e6","#f9fbfb"],
 [100,"#cde7d5","#c3ccc6"],
 [200,"#b7dcc3","#9da8a1"],
@@ -110,7 +110,7 @@ const themes = [
 [800,"#00703f","#0d1912"],
 [900,"#00512c","#070f0a"],
 ]},
-{id:"rose",name:"Rose",canvas:"#2b1624",primary:"#d66cac",colors:[
+{id:"rose",name:"Rose",light:false,canvas:"#2b1624",primary:"#d66cac",colors:[
 [50,"#f9e6f0","#fbfafb"],
 [100,"#f6d4e6","#d3c4cd"],
 [200,"#f2c2dc","#b0a1aa"],
@@ -121,6 +121,18 @@ const themes = [
 [700,"#a1457e","#2b1624"],
 [800,"#90376f","#21101b"],
 [900,"#6f1e53","#140810"],
+]},
+{id:"paper",name:"Paper",light:true,canvas:"#f0f1f4",primary:"#4853bd",colors:[
+[50,"#ecf0ff","#fdfeff"],
+[100,"#dde4ff","#f8f8fb"],
+[200,"#bcc8fb","#f0f1f4"],
+[300,"#8e9fef","#e7e8eb"],
+[400,"#5765c9","#d1d2d5"],
+[500,"#4853bd","#737477"],
+[600,"#3c44ad","#515254"],
+[700,"#2d328f","#28292c"],
+[800,"#1f226e","#19191b"],
+[900,"#131450","#0b0c0e"],
 ]},
 ];
 const tokens = {

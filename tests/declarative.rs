@@ -2,7 +2,7 @@
 //!
 //! Every pixel-equivalence test renders an imperative screen and its declarative counterpart
 //! through CPUI's deterministic single-threaded software renderer with the embedded showcase font,
-//! asserting zero differing pixels across all six built-in theme presets.
+//! asserting zero differing pixels across all built-in theme presets.
 
 use cpui::{App, Context, FontSet, FontSpec, IconName, Offscreen, Rect, Style, Ui};
 use segal_cpui::*;

@@ -145,9 +145,10 @@ fn main() {
         let p = SegalTheme::from_colors(preset.colors).palette;
         writeln!(
             data,
-            "{{id:{:?},name:{:?},canvas:{:?},primary:{:?},colors:[",
+            "{{id:{:?},name:{:?},light:{},canvas:{:?},primary:{:?},colors:[",
             preset.id,
             preset.name(),
+            preset.colors.is_light(),
             hex(p.canvas),
             hex(p.primary)
         )
