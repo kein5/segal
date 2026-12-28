@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 - 2026-12-28
+
+Segal 0.4.0 targets CPUI 0.4.2 and supports dark mode only. Graphite remains the default theme, and Lilac remains available as a preset.
+
+- **Compile-time declarative layer (`view!` and `style!`).** Add the zero-dependency `segal-cpui-macros` procedural macro crate (`macros/`) and re-export `view!` and `style!` from `segal_cpui` and `segal_cpui::declarative`. Supports tag-like nesting, Tailwind-style utility classes backed by `SegalTheme` tokens, Segal component tags (`<group>`, `<sidebar>`, `<sidebar_group>`, `<sidebar_group_rule>`, `<sidebar_item>`, `<sidebar_entry>`, `<tab_panel>`, `<dialog>`, `<setting_group>`, `<setting_row>`, `<setting_toggle_row>`, `<search_field>`, `<message_bubble>`, `<loading_readout>`, `<text_link>`, `<named_choice>`, `<working_field>`, `<flow>`, and more), and compile-time validation while keeping the existing imperative API permanently as the lower layer.
+- **Breaking: `notification_button` disabled state.** `notification_button` adds a sixth parameter `disabled: bool`, disabling the button and dimming the unread dot with `disabled_opacity`.
+- **Breaking: `TitleBarConfig::workspace_top_padding`.** `TitleBarConfig` adds `workspace_top_padding: f32`, growing the title bar and shifting content downward while keeping circular window button discs sized to `bar_height`.
+- **Compact icon tool locking and `value_command`.** `IconTools` adds `lock(&mut self, locked: bool)` to disable tools and suppress hints while a dialog covers the screen, and adds `value_command` alongside `command_with_value`.
+- **Item list locking, aligned padding, and inline confirmation.** `ItemList::align_marks` removes trailing row padding (`ROW_END`) and updates `item_name_room` accordingly; `ItemList::lock_switches` locks the entire row (collapsed open button, row button, menu button, hover/active/tooltip, context menu, and drag); `ItemConfirmation` and `ItemFace::confirmation` add inline confirmation controls in place of a row switch.
+- **Showcase migration.** Migrate 23 showcase samples (`graph-canvas`, `sidebar-group`, and 21 additional component samples) to `view!` with byte-for-byte identical renders across all six presets.
+
 ## 0.3.1
 
 - Relax the `unicode-segmentation` dependency requirement from `=1.13.3` to `^1.13.3` so downstream workspaces pinned to `1.13.3` or `1.14.0` (and other `1.x` releases) can resolve a single version alongside `segal-cpui`. Keep `cpui = "=0.4.2"` pinned.

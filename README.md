@@ -16,7 +16,7 @@ Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `
 ```toml
 [dependencies]
 cpui = "=0.4.2"
-segal-cpui = "=0.3.1"
+segal-cpui = "=0.4.0"
 ```
 
 Replace `src/main.rs` with this example and run `cargo run`. Focus the checkbox and press Space to toggle it.
@@ -49,13 +49,13 @@ The default font configuration uses system fonts and prefers Japanese glyphs. Th
 
 ## Platform coverage
 
-These checks cover Segal 0.3.0 with CPUI 0.4.2. The CI links refer to #250 at `b0d462b`. These checks establish no minimum OS versions.
+These checks cover Segal 0.4.0 with CPUI 0.4.2. The CI links refer to #259 at `c29bc0a`. These checks establish no minimum OS versions.
 
 | Target | What we checked | What remains unverified |
 | --- | --- | --- |
-| Linux x86-64 | [CI tests](https://github.com/kein5/segal/actions/runs/51813796264/job/160184652608), Offscreen software-rendered showcase and guide fixtures, and a clean build of the README example against the packaged crate. An isolated X11 session (Xvfb, software rendering) was last verified on 0.1.0. | Physical desktop, KWin, live X11/Wayland window display on 0.3.0, and hardware rendering |
-| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/51813796264/job/160184652587) | Window display, interaction and IME input |
-| Web | The [component catalog](https://kein5.github.io/segal/) [builds for `wasm32-unknown-unknown`](https://github.com/kein5/segal/actions/runs/51813796237/job/160184652182). | Browser compatibility and interaction |
+| Linux x86-64 | [CI tests](https://github.com/kein5/segal/actions/runs/52210664311/job/161453562120) and Offscreen software-rendered showcase and guide fixtures. An isolated X11 session (Xvfb, software rendering) was last verified on 0.1.0. | Physical desktop, KWin, live X11/Wayland window display on 0.4.0, and hardware rendering |
+| Windows | [CI builds and tests](https://github.com/kein5/segal/actions/runs/52210664311/job/161453561715) | Window display, interaction and IME input |
+| Web | The [component catalog](https://kein5.github.io/segal/) [builds for `wasm32-unknown-unknown`](https://github.com/kein5/segal/actions/runs/52210664259/job/161453561868). | Browser compatibility and interaction |
 | macOS, iOS and Android | No checks recorded for this version | Build, display and interaction |
 
 See the [build instructions](https://github.com/kein5/segal/blob/main/docs/development.md#component-showcase) to run the catalog locally.
