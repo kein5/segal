@@ -9,6 +9,10 @@ ignore = [
     { id = "RUSTSEC-2026-0371", reason = "Linux AT-SPI still uses standalone zbus_names" },
     { id = "RUSTSEC-2026-0370", reason = "AccessKit AT-SPI still uses standalone zvariant" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant 5.15.1 requires its matching derive crate" },
+    # Local D-Bus DoS on Linux AT-SPI only; patched in zbus >= 6.9.0, which is
+    # semver-incompatible with accesskit_unix 0.24.x (^5.19) and atspi-common 0.14.x (^5.5).
+    # Remove once CPUI's AccessKit/AT-SPI stack migrates to zbus 6.9.0+ (and passes the 14-day rule).
+    { id = "RUSTSEC-2026-0724", reason = "accesskit_unix and atspi require zbus 5.x while the fix is in 6.9.0+" },
 ]
 
 [licenses]
