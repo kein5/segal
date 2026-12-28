@@ -48,7 +48,7 @@ behind. The comparison is exact because nothing a machine owns reaches the pixel
 | Font: the embedded [Noto Sans CJK JP subset](../assets/showcase-jp.otf) for interface and monospaced text | A system font differs between machines, and its line height moves text by a pixel or more. The web build draws with the same file. |
 | Size and scale: 300 logical pixels wide at 2× and 144 high unless `height` says otherwise, fixtures at 1× | The catalog shows the images at 300 px on standard and high-density displays. |
 | Renderer: CPUI's software renderer through `Offscreen`, one thread, hinting on | No GPU, driver, compositor or core count takes part. Hinting is set because its default differs on macOS. |
-| Time: the tooltip and command list samples advance a clock they own, the spinner, skeleton and bottom bar are drawn with reduced motion, and every other sample is at rest | No frame is caught in the middle of an animation, and no wait or retry is needed. |
+| Time: the tooltip and command list samples advance a clock they own, the spinner, skeleton, bottom bar, state mark and working field are drawn with reduced motion, and every other sample is at rest | No frame is caught in the middle of an animation, and no wait or retry is needed. |
 
 Ubuntu on x86-64 is the reference. Regenerate there or on another Linux x86-64
 machine. If your machine draws different bytes, download the `renders` artifact of the

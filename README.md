@@ -11,8 +11,6 @@ Segal supports dark mode only. Graphite is the default theme. In version 0.1.0 t
 
 ## Getting started
 
-The registry instructions below apply once Segal 0.3.1 is published. Until then, see the [local package check](https://github.com/kein5/segal/blob/main/docs/generic-design-system.md#release-and-first-use).
-
 Create a Rust project with `cargo new segal-demo`. Set the dependencies in its `Cargo.toml` as shown below. Segal uses CPUI types in its public API, so the versions must match.
 
 ```toml
@@ -212,7 +210,7 @@ reference data. Source references to `DESIGN.md` are relative to ASTAROT.
 
 ## Documentation in ASTAROT
 
-[Theme and color rules](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [Component list and implementation status](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md)
+[Theme and color rules](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-theme.md) · [Component inventory (record up to 2026-12-15)](https://github.com/kein5/astarot/blob/main/docs/design/components/segal-inventory.md)
 
 ## License
 
