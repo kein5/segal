@@ -13,6 +13,145 @@ for (const {id, name} of themes) {
   picker.add(new Option(name, id));
 }
 
+let wasmModule = null;
+let wasmPromise = null;
+let wasmUnavailable = false;
+
+function canUseWasm() {
+  return location.protocol === "https:" || location.protocol === "http:";
+}
+
+function loadWasm() {
+  if (wasmModule) return Promise.resolve(wasmModule);
+  if (wasmUnavailable || !canUseWasm()) {
+    wasmUnavailable = true;
+    return Promise.resolve(null);
+  }
+  if (!wasmPromise) {
+    wasmPromise = import("./wasm/showcase.js")
+      .then(async mod => {
+        await mod.default();
+        wasmModule = mod;
+        return mod;
+      })
+      .catch(error => {
+        console.warn("WebAssembly preview unavailable", error);
+        wasmUnavailable = true;
+        return null;
+      });
+  }
+  return wasmPromise;
+}
+
+let previewObserver = null;
+const pendingCanvases = new Set();
+let flushScheduled = false;
+
+function resetPreviewQueue() {
+  if (previewObserver) {
+    previewObserver.disconnect();
+    previewObserver = null;
+  }
+  pendingCanvases.clear();
+}
+
+function showFallback(canvas) {
+  canvas.hidden = true;
+  const note = canvas.parentElement?.querySelector(".wasm-fallback");
+  if (note) note.hidden = false;
+}
+
+function renderKey(canvas) {
+  return `${theme.id}|${reduced}|${canvas.dataset.declarative}`;
+}
+
+function drawCanvas(canvas) {
+  if (!canvas.isConnected) return;
+  const key = renderKey(canvas);
+  if (canvas.dataset.renderedKey === key) return;
+  try {
+    const rgba = wasmModule.render_preview(
+      canvas.dataset.id,
+      theme.id,
+      reduced,
+      canvas.dataset.declarative === "true",
+    );
+    const pixels = new Uint8ClampedArray(rgba);
+    const ctx = canvas.getContext("2d");
+    ctx.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+    canvas.dataset.renderedKey = key;
+    canvas.hidden = false;
+    const note = canvas.parentElement?.querySelector(".wasm-fallback");
+    if (note) note.hidden = true;
+  } catch (error) {
+    console.warn(`Failed to render preview for ${canvas.dataset.id}`, error);
+    showFallback(canvas);
+  }
+}
+
+function flushRenderQueue() {
+  flushScheduled = false;
+  if (!wasmModule) return;
+  let budget = 2;
+  for (const canvas of pendingCanvases) {
+    pendingCanvases.delete(canvas);
+    drawCanvas(canvas);
+    if (--budget === 0) break;
+  }
+  if (pendingCanvases.size > 0) scheduleFlush();
+}
+
+function scheduleFlush() {
+  if (flushScheduled) return;
+  flushScheduled = true;
+  requestAnimationFrame(flushRenderQueue);
+}
+
+function enqueueCanvas(canvas) {
+  if (wasmUnavailable || !canUseWasm()) {
+    showFallback(canvas);
+    return;
+  }
+  if (wasmModule) {
+    pendingCanvases.add(canvas);
+    scheduleFlush();
+    return;
+  }
+  loadWasm().then(mod => {
+    if (!canvas.isConnected) return;
+    if (!mod) {
+      showFallback(canvas);
+      return;
+    }
+    pendingCanvases.add(canvas);
+    scheduleFlush();
+  });
+}
+
+function observePreviews() {
+  resetPreviewQueue();
+  const canvases = [...main.querySelectorAll(".stage canvas")];
+  if (!canvases.length) return;
+  if (wasmUnavailable || !canUseWasm()) {
+    canvases.forEach(showFallback);
+    return;
+  }
+  if ("IntersectionObserver" in window) {
+    previewObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const canvas = entry.target;
+        if (canvas.dataset.renderedKey !== renderKey(canvas)) {
+          enqueueCanvas(canvas);
+        }
+      }
+    }, {rootMargin: "200px 0px"});
+    canvases.forEach(canvas => previewObserver.observe(canvas));
+  } else {
+    canvases.forEach(enqueueCanvas);
+  }
+}
+
 let theme;
 function changeTheme() {
   theme = themes[picker.selectedIndex];
@@ -24,10 +163,11 @@ function changeTheme() {
     style.setProperty(`--neutral-${step}`, neutral);
   }
   // Change only the previews so a search, scroll position or playing animation survives.
-  for (const image of main.querySelectorAll(".stage img")) {
-    image.src = theme.path + image.dataset.file;
-    image.alt = previewLabel(image.dataset.name);
+  for (const canvas of main.querySelectorAll(".stage canvas")) {
+    canvas.setAttribute("aria-label", previewLabel(canvas.dataset.name));
+    delete canvas.dataset.renderedKey;
   }
+  observePreviews();
   updatePreview();
   if (main.querySelector(".swatches")) palette();
 }
@@ -44,8 +184,8 @@ function heading(title, summary, tools = "") {
   return `<div class="heading"><div><h1 tabindex="-1">${title}</h1><p>${summary}</p></div>${tools}</div>`;
 }
 
-function preview(id, name, height = 144, loading = "eager") {
-  return `<div class="stage"><img data-file="${id}.png" data-name="${name}" loading="${loading}" src="${theme.path}${id}.png" width="300" height="${height}" alt="${previewLabel(name)}"></div>`;
+function preview(id, name, height = 144, declarative = false) {
+  return `<div class="stage"><canvas data-id="${id}" data-name="${name}" data-declarative="${declarative}" width="600" height="${height * 2}" role="img" aria-label="${previewLabel(name)}"></canvas><p class="wasm-fallback" hidden>WebAssembly preview requires HTTP (open on GitHub Pages or a local HTTP server).</p></div>`;
 }
 
 let catalogSearch = "";
@@ -53,13 +193,13 @@ let declarativeOnly = false;
 let apiMode = "declarative";
 
 function catalog() {
-  main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
+  main.innerHTML = heading("Components", "Live WebAssembly CPUI previews and Rust examples.",
     `<div class="tools"><label class="filter"><input type="checkbox" ${declarativeOnly ? "checked" : ""}>Declarative (<code>view!</code>) only</label>` +
     '<input type="search" aria-label="Find a component" placeholder="Find a component…"></div>') +
     '<p class="results" role="status"></p>' +
-    '<div class="grid">' + components.map(([id, name, purpose, , declarative, height], index) =>
+    '<div class="grid">' + components.map(([id, name, purpose, , declarative, height]) =>
       `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}" data-declarative="${Boolean(declarative)}">
-        ${preview(id, name, height, index < 3 ? "eager" : "lazy")}
+        ${preview(id, name, height, Boolean(declarative))}
         <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p>${declarative ? '<span class="tag">view!</span>' : ""}</div></a>`).join("") +
     '</div>';
   const status = main.querySelector(".results");
@@ -91,6 +231,7 @@ function catalog() {
   input.oninput = filter;
   filterBox.onchange = filter;
   if (catalogSearch || declarativeOnly) filter();
+  observePreviews();
 }
 
 function updatePreview() {
@@ -111,14 +252,14 @@ function detail([id, name, purpose, imperative, declarative, height]) {
       </div>`
     : '<span class="api-note">Imperative API</span>';
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
-    ${heading(name, purpose)}${preview(id, name, height)}
+    ${heading(name, purpose)}${preview(id, name, height, mode === "declarative")}
     <p class="live-hint">Live preview · Press Esc to leave the preview.</p>
     <div class="bar"><h2>Rust example</h2><div class="bar-actions">${switcher}<button type="button" class="copy">Copy code</button></div></div>
     <p>Use inside App::ui with a SegalTheme reference named theme.</p>
     <pre><code></code></pre></article>`;
-  const frame = (location.protocol === "https:" || location.protocol === "http:")
-    ? document.createElement("iframe")
-    : null;
+  const canvas = main.querySelector(".stage canvas");
+  observePreviews();
+  const frame = canUseWasm() ? document.createElement("iframe") : null;
   if (frame) {
     frame.inert = true;
     frame.title = name + " live preview. Press Escape to leave.";
@@ -151,6 +292,11 @@ function detail([id, name, purpose, imperative, declarative, height]) {
       latestRequest++;
       clearTimeout(resetTimer);
       copyButton.textContent = "Copy code";
+      if (canvas) {
+        canvas.dataset.declarative = String(mode === "declarative");
+        delete canvas.dataset.renderedKey;
+        enqueueCanvas(canvas);
+      }
       if (frame) {
         frame.dataset.declarative = String(mode === "declarative");
         updatePreview();
@@ -181,6 +327,7 @@ function detail([id, name, purpose, imperative, declarative, height]) {
 }
 
 function palette() {
+  resetPreviewQueue();
   main.innerHTML = heading("Tokens", `${picker.selectedOptions[0].text} colors and logical pixels at 100% UI scale.`) +
     ["Brand", "Neutral"].map((name, i) => `<h2>${name}</h2><div class="swatches">` +
       theme.colors.map(row => `<div><span style="background:${row[i+1]}"></span>${row[0]}<br>${row[i+1]}</div>`).join("") +
@@ -193,6 +340,10 @@ function palette() {
 preference.onchange = event => {
   if (reduced === event.matches) return;
   reduced = event.matches;
+  for (const canvas of main.querySelectorAll(".stage canvas")) {
+    delete canvas.dataset.renderedKey;
+  }
+  observePreviews();
   updatePreview();
   if (!main.querySelector(".motion")) return;
   const controls = "h1, input, button";
@@ -206,6 +357,7 @@ preference.onchange = event => {
 };
 
 function presets() {
+  resetPreviewQueue();
   main.innerHTML = heading("Motion", "Play one cycle sampled from each SEGAL preset.",
     `<label><input type="checkbox" ${reduced ? "checked" : ""}>Reduce motion</label>`) +
     '<div class="grid">' + motion.map(([name, intent, normal, quiet]) => {
