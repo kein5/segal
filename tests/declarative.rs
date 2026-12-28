@@ -381,3 +381,246 @@ fn conditional_when_and_control_flow_work_in_view() {
     });
     assert_eq!(imp, dec);
 }
+
+#[test]
+fn setting_toggle_row_and_switch_attributes_match_imperative_pixels() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut preview = ui.local("preview", || true);
+        let mut timestamps = ui.local("timestamps", || false);
+        let lead = "Use local time.";
+        let details = "Show the time beside each message.";
+        let desc = lead_description(lead, details);
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
+            setting_toggle_row(ui, theme, "Show previews", Some("Render link previews"), |ui| {
+                scaled_switch(
+                    ui,
+                    theme,
+                    &mut preview,
+                    "",
+                    SwitchOptions {
+                        disabled: false,
+                        name: Some("Show previews"),
+                        description: Some("Render link previews"),
+                        at_row_end: true,
+                        ..SwitchOptions::default()
+                    },
+                )
+                .focused()
+            });
+            setting_toggle_row_with_lead(ui, theme, "Timestamps", lead, details, |ui| {
+                scaled_switch(
+                    ui,
+                    theme,
+                    &mut timestamps,
+                    "",
+                    SwitchOptions {
+                        disabled: true,
+                        name: Some("Timestamps"),
+                        description: Some(desc.as_str()),
+                        at_row_end: true,
+                        ..SwitchOptions::default()
+                    },
+                )
+                .focused()
+            });
+            setting_toggle_row(ui, theme, "Child switch", None, |ui| {
+                scaled_switch(
+                    ui,
+                    theme,
+                    &mut preview,
+                    "",
+                    SwitchOptions { name: Some("Child switch"), at_row_end: true, ..SwitchOptions::default() },
+                )
+                .focused()
+            });
+        });
+        ui.local_mut("preview", || true, |v| *v = preview);
+        ui.local_mut("timestamps", || false, |v| *v = timestamps);
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut preview = ui.local("preview", || true);
+        let mut timestamps = ui.local("timestamps", || false);
+        view!(ui, theme, {
+            <col class="w-full gap-sm">
+                <setting_toggle_row label="Show previews" description="Render link previews" value={&mut preview} />
+                <setting_toggle_row
+                    label="Timestamps"
+                    lead="Use local time."
+                    details="Show the time beside each message."
+                    value={&mut timestamps}
+                    disabled
+                />
+                <setting_toggle_row label="Child switch">
+                    <switch value={&mut preview} name="Child switch" at_row_end />
+                </setting_toggle_row>
+            </col>
+        });
+        ui.local_mut("preview", || true, |v| *v = preview);
+        ui.local_mut("timestamps", || false, |v| *v = timestamps);
+    }
+    assert_pixels_identical("setting-toggle-row", 420.0, 260.0, 380.0, imp, dec);
+}
+
+#[test]
+fn expanded_navigation_conversation_and_input_tags_match_imperative_pixels() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut page = ui.local("nav-page", || 0_u8);
+        let mut tab = ui.local("tab-page", || 0_u8);
+        let mut query = ui.local("search-q", String::new);
+        let mut lang = ui.local("lang", || 0_u8);
+        let mut voice = ui.local("voice", || "Aoi");
+        let work = FieldWork {
+            words: "Loading voices...".into(),
+            fraction: Some(0.45),
+            with_amount: Some("Loading voices... (45%)".into()),
+            own: true,
+        };
+        let lang_opts = [
+            NamedOption { value: 0_u8, label: "English".into(), also: vec!["en".into()] },
+            NamedOption { value: 1_u8, label: "Japanese".into(), also: vec!["ja".into()] },
+        ];
+        let tabs_items = [(0_u8, "General"), (1_u8, "Messages")];
+        ui.row().fill().children(|ui| {
+            sidebar(ui, theme, "Navigation", 180.0, |ui| {
+                sidebar_group_rule(ui, theme, "Sections", |ui| {
+                    sidebar_entry(
+                        ui,
+                        theme,
+                        &mut page,
+                        0,
+                        SidebarEntry {
+                            label: "General",
+                            name: "General",
+                            icon: Some(IconName::Settings),
+                            compact: false,
+                        },
+                    );
+                });
+            });
+            ui.column().w_fill().p(theme.spacing.medium).gap(theme.spacing.small).children(|ui| {
+                let mut bar_seen = false;
+                let _bar = tabs(ui, theme, "Views", &mut tab, &tabs_items);
+                bar_seen |= true;
+                assert!(bar_seen);
+                tab_panel(ui, theme, "General", |ui| {
+                    search_field(ui, theme, &mut query, "Search", Some("Ctrl K"));
+                    message_bubble(ui, theme, "Mika", "10:24", "Hello!", &["Bonjour"], false);
+                    loading_readout(ui, theme, "Checking status", 0);
+                    text_link(ui, theme, "Open docs", Some("Docs"));
+                    named_choice(ui, "Language", Some("Pick language"), &mut lang, &lang_opts, false);
+                    working_field(ui, theme, Some(&work), |ui| {
+                        ui.select(&mut voice, &[("Aoi", "Aoi")]).w_fill().disabled(true).aria_label("Voice");
+                    });
+                    group(ui, Style::column().flex_row().gap(theme.spacing.xsmall), "Tags", |ui| {
+                        ui.flow().gap(theme.spacing.xsmall).children(|ui| {
+                            status_badge(ui, theme, ReadoutTone::Active, "Online");
+                            status_badge(ui, theme, ReadoutTone::Warning, "Retrying");
+                        });
+                    });
+                });
+            });
+        });
+        ui.local_mut("nav-page", || 0_u8, |v| *v = page);
+        ui.local_mut("tab-page", || 0_u8, |v| *v = tab);
+        ui.local_mut("search-q", String::new, |v| *v = query);
+        ui.local_mut("lang", || 0_u8, |v| *v = lang);
+        ui.local_mut("voice", || "Aoi", |v| *v = voice);
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut page = ui.local("nav-page", || 0_u8);
+        let mut tab = ui.local("tab-page", || 0_u8);
+        let mut query = ui.local("search-q", String::new);
+        let mut lang = ui.local("lang", || 0_u8);
+        let mut voice = ui.local("voice", || "Aoi");
+        let work = FieldWork {
+            words: "Loading voices...".into(),
+            fraction: Some(0.45),
+            with_amount: Some("Loading voices... (45%)".into()),
+            own: true,
+        };
+        let lang_opts = [
+            NamedOption { value: 0_u8, label: "English".into(), also: vec!["en".into()] },
+            NamedOption { value: 1_u8, label: "Japanese".into(), also: vec!["ja".into()] },
+        ];
+        let tabs_items = [(0_u8, "General"), (1_u8, "Messages")];
+        let mut bar_seen = false;
+        view!(ui, theme, {
+            <row class="size-full">
+                <sidebar label="Navigation" width={180.0}>
+                    <sidebar_group_rule title="Sections">
+                        <sidebar_entry value={&mut page} id={0} label="General" icon={Some(IconName::Settings)} />
+                    </sidebar_group_rule>
+                </sidebar>
+                <col class="w-full p-md gap-sm">
+                    <tabs
+                        label="Views"
+                        value={&mut tab}
+                        items={&tabs_items}
+                        on_response={|_resp| { bar_seen = true; }}
+                    />
+                    <tab_panel label="General">
+                        <search_field value={&mut query} label="Search" shortcut="Ctrl K" />
+                        <message_bubble speaker="Mika" time="10:24" text="Hello!" translations={&["Bonjour"]} />
+                        <loading_readout message="Checking status" />
+                        <text_link label="Open docs" hint="Docs" />
+                        <named_choice label="Language" hint="Pick language" value={&mut lang} options={&lang_opts} />
+                        <working_field work={Some(&work)}>
+                            { ui.select(&mut voice, &[("Aoi", "Aoi")]).w_fill().disabled(true).aria_label("Voice"); }
+                        </working_field>
+                        <group label="Tags" class="flex-row gap-xs">
+                            <flow class="gap-xs">
+                                <status_badge tone={ReadoutTone::Active} label="Online" />
+                                <status_badge tone={ReadoutTone::Warning} label="Retrying" />
+                            </flow>
+                        </group>
+                    </tab_panel>
+                </col>
+            </row>
+        });
+        assert!(bar_seen);
+        ui.local_mut("nav-page", || 0_u8, |v| *v = page);
+        ui.local_mut("tab-page", || 0_u8, |v| *v = tab);
+        ui.local_mut("search-q", String::new, |v| *v = query);
+        ui.local_mut("lang", || 0_u8, |v| *v = lang);
+        ui.local_mut("voice", || "Aoi", |v| *v = voice);
+    }
+    for preset in PRESETS {
+        let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
+        let a = render_pixels(theme, 640.0, 520.0, move |ui| imp(ui, &theme));
+        let b = render_pixels(theme, 640.0, 520.0, move |ui| dec(ui, &theme));
+        assert_eq!(a, b, "expanded declarative tags differed for preset {}", preset.id);
+    }
+}
+
+#[test]
+fn dialog_tag_and_button_on_response_match_imperative_pixels() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        ui.column().fill().p(theme.spacing.medium).children(|ui| {
+            let btn = ui.button("Open").outline().response();
+            tooltip(ui, theme, &btn, "Opens the dialog");
+            dialog(ui, theme, "confirm", "Confirm action", |ui| {
+                ui.text("Proceed with the update?");
+            });
+        });
+    }
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut anchor = None;
+        view!(ui, theme, {
+            <col class="size-full p-md">
+                <button variant="outline" on_response={|r| { anchor = Some(r); }}>"Open"</button>
+                if let Some(ref btn) = anchor {
+                    { tooltip(ui, theme, btn, "Opens the dialog"); }
+                }
+                <dialog key={"confirm"} title="Confirm action">
+                    <text>"Proceed with the update?"</text>
+                </dialog>
+            </col>
+        });
+    }
+    for preset in PRESETS {
+        let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
+        let a = render_pixels(theme, 480.0, 320.0, move |ui| imp(ui, &theme));
+        let b = render_pixels(theme, 480.0, 320.0, move |ui| dec(ui, &theme));
+        assert_eq!(a, b, "dialog declarative tag differed for preset {}", preset.id);
+    }
+}

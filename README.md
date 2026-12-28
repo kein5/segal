@@ -148,6 +148,7 @@ SEGAL uses CPUI's built-in buttons, input fields and switches. `SegalTheme::to_c
 | [Theme preview](https://github.com/kein5/segal/blob/main/src/theme_preview.rs) | A card that draws a miniature interface from any palette, for choosing a theme. |
 | [Window frame](https://github.com/kein5/segal/blob/main/src/title_bar.rs) | The title bar, borders and controls to minimize, maximize or close the window. |
 | [Motion](https://github.com/kein5/segal/blob/main/src/motion.rs) | Eight [motion presets](#motion-presets) and the curves they sample. |
+| [Declarative syntax](https://github.com/kein5/segal/blob/main/src/declarative.rs) | Compile-time `view!` and `style!` macros lowering tags and token-backed utility classes directly to CPUI and SEGAL calls. See the [specification](https://github.com/kein5/segal/blob/main/docs/declarative-syntax.md). |
 
 ## Motion presets
 
