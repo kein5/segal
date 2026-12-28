@@ -9,6 +9,9 @@ const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
 
 const picker = document.querySelector("#theme");
+const logo = document.querySelector("header img");
+const darkLogo = logo.getAttribute("src");
+const lightLogo = darkLogo.replace("logo-horizontal-dark.svg", "logo-horizontal-light.svg");
 for (const {id, name} of themes) {
   picker.add(new Option(name, id));
 }
@@ -16,7 +19,10 @@ for (const {id, name} of themes) {
 let theme;
 function changeTheme() {
   theme = themes[picker.selectedIndex];
-  const style = document.documentElement.style;
+  const root = document.documentElement;
+  root.dataset.themeMode = theme.light ? "light" : "dark";
+  logo.src = theme.light ? lightLogo : darkLogo;
+  const style = root.style;
   style.setProperty("--canvas", theme.canvas);
   style.setProperty("--primary", theme.primary);
   for (const [step, brand, neutral] of theme.colors) {
@@ -97,6 +103,7 @@ function updatePreview() {
   const frame = main.querySelector(".stage iframe");
   if (!frame) return;
   frame.dataset.theme = theme.id;
+  frame.dataset.light = String(Boolean(theme.light));
   frame.dataset.reduced = reduced;
   frame.dispatchEvent(new Event("configure"));
 }

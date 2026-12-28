@@ -13,6 +13,7 @@ on:
       - 'mise.toml'
       - 'docs/brand/icon.svg'
       - 'docs/brand/logo-horizontal-dark.svg'
+      - 'docs/brand/logo-horizontal-light.svg'
       - '.github/workflows/pages.yml'
   pull_request:
     branches: [main]
@@ -51,7 +52,7 @@ jobs:
         run: |
           cargo install wasm-bindgen-cli --locked --version 0.2.130
           cp -R showcase _site
-          cp docs/brand/icon.svg docs/brand/logo-horizontal-dark.svg _site/
+          cp docs/brand/icon.svg docs/brand/logo-horizontal-dark.svg docs/brand/logo-horizontal-light.svg _site/
           sed -i 's|"\.\./docs/brand/|"|' _site/index.html
           wasm-bindgen --target web --no-typescript --out-dir _site/wasm --out-name showcase \
             target/wasm32-unknown-unknown/release/examples/showcase.wasm

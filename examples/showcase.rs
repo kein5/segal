@@ -182,9 +182,10 @@ fn main() {
         let path = if dir.is_empty() { String::new() } else { format!("{dir}/") };
         writeln!(
             data,
-            "{{id:{:?},name:{:?},path:{path:?},canvas:{:?},primary:{:?},colors:[",
+            "{{id:{:?},name:{:?},path:{path:?},light:{},canvas:{:?},primary:{:?},colors:[",
             preset.id,
             preset.name(),
+            preset.colors.is_light(),
             hex(p.canvas),
             hex(p.primary)
         )

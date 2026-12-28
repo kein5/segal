@@ -295,8 +295,8 @@ impl SegalPalette {
         Self::lilac()
     }
 
-    /// Gives every role its step. `on_primary` is the text on the brand fills, neutral 700 unless
-    /// a theme's fills need it darker.
+    /// Gives every role its step in a dark theme. `on_primary` is the text on the brand fills,
+    /// neutral 700 unless a theme's fills need it darker.
     pub(crate) const fn from_scales(
         brand: SegalScale,
         neutral: SegalScale,
@@ -333,6 +333,60 @@ impl SegalPalette {
             on_danger: neutral.get(S50),
             success: kept.speaker_c,
             on_success: neutral.get(S900),
+            speaker_a: kept.speaker_a,
+            speaker_b: kept.speaker_b,
+            speaker_c: kept.speaker_c,
+            speaker_d: kept.speaker_d,
+            readout_rule: brand.get(S500),
+            secondary_hover: neutral.get(S400),
+            highlight_tint: brand.get(S500).alpha(HIGHLIGHT_TINT_ALPHA),
+            warning_tint: kept.state_warning.alpha(STATE_TINT_ALPHA),
+            failed_tint: kept.state_failed.alpha(STATE_TINT_ALPHA),
+            shadow: neutral.get(S900).alpha(SHADOW_ALPHA),
+            scrim: neutral.get(S900).alpha(SCRIM_ALPHA),
+            selection: brand.get(S500).alpha(SELECTION_ALPHA),
+        }
+    }
+
+    /// Gives every role its step in a light theme. Both scales keep step 50 lightest and step 900
+    /// darkest; grounds and surfaces take the light end while text, borders and focus take the
+    /// darker end so every role meets the same contrast targets.
+    pub(crate) const fn from_light_scales(
+        brand: SegalScale,
+        neutral: SegalScale,
+        on_primary: Color,
+        kept: KeptColors,
+    ) -> Self {
+        use Step::*;
+        Self {
+            brand,
+            neutral,
+            canvas: neutral.get(S200),
+            rail: neutral.get(S300),
+            surface: neutral.get(S100),
+            surface_elevated: neutral.get(S50),
+            dialog: neutral.get(S50),
+            track: neutral.get(S400),
+            border: neutral.get(S400),
+            dialog_border: neutral.get(S500),
+            field_border: neutral.get(S500),
+            primary: brand.get(S500),
+            primary_hover: brand.get(S400),
+            primary_active: brand.get(S600),
+            selected: brand.get(S100),
+            on_primary,
+            focus: brand.get(S800),
+            text: neutral.get(S800),
+            secondary_text: neutral.get(S700),
+            description_text: neutral.get(S600),
+            state_active: brand.get(S600),
+            state_warning: kept.state_warning,
+            state_failed: kept.state_failed,
+            danger: kept.danger,
+            danger_active: kept.danger_active,
+            on_danger: neutral.get(S50),
+            success: kept.speaker_c,
+            on_success: neutral.get(S50),
             speaker_a: kept.speaker_a,
             speaker_b: kept.speaker_b,
             speaker_c: kept.speaker_c,
