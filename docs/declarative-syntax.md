@@ -130,11 +130,14 @@ bound `theme` automatically, following shadcn/ui composition patterns:
 - Feedback and display: `<status_badge />`, `<status_readout />`, `<status_alert />`,
   `<loading_readout />`, `<message_bubble />`, `<separator />`, `<kbd />`,
   `<skeleton />`, `<spinner />`, `<avatar />`, `<progress />`, `<step_meter />`,
-  `<empty_search />`, `<text_link />`
-- Controls and inputs: `<slider />`, `<input />`, `<textarea />`, `<checkbox />`,
+  `<empty_search />`, `<text_link />`, `<tooltip />`, `<identifier_label />`,
+  `<theme_preview_card />`, `<waterfall />`
+- Controls and inputs: `<slider />`, `<percent_slider />`, `<number_field />`,
+  `<input />`, `<textarea />`, `<checkbox />`,
   `<switch />` (`disabled`, `name`, `description`, `at_row_end`, `on_change`, or `options`),
-  `<radio_group />`, `<combobox />`, `<named_choice />`, `<working_field>`,
-  `<search_field />`, `<tabs />`, `<danger_button />`, `<round_action />`
+  `<radio_group />`, `<combobox />`, `<settings_command />`, `<named_choice />`,
+  `<working_field>`, `<search_field />`, `<tabs />`, `<danger_button />`,
+  `<round_action />`, `<notification_button />`
 
 Control flow (`if cond { ... } else { ... }`, `for pat in iter { ... }`) and
 escape blocks (`{ rust_stmts }`) are valid anywhere children are accepted.

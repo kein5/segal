@@ -49,31 +49,39 @@ function preview(id, name, height = 144, loading = "eager") {
 }
 
 let catalogSearch = "";
+let declarativeOnly = false;
+let apiMode = "declarative";
 
 function catalog() {
   main.innerHTML = heading("Components", "Native CPUI previews and Rust examples.",
-    '<input type="search" aria-label="Find a component" placeholder="Find a component…">') +
+    `<div class="tools"><label class="filter"><input type="checkbox" ${declarativeOnly ? "checked" : ""}>Declarative (<code>view!</code>) only</label>` +
+    '<input type="search" aria-label="Find a component" placeholder="Find a component…"></div>') +
     '<p class="results" role="status"></p>' +
-    '<div class="grid">' + components.map(([id, name, purpose, , height], index) =>
-      `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}">
+    '<div class="grid">' + components.map(([id, name, purpose, , declarative, height], index) =>
+      `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}" data-declarative="${Boolean(declarative)}">
         ${preview(id, name, height, index < 3 ? "eager" : "lazy")}
-        <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p></div></a>`).join("") +
+        <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p>${declarative ? '<span class="tag">view!</span>' : ""}</div></a>`).join("") +
     '</div>';
   const status = main.querySelector(".results");
-  const input = main.querySelector("input");
+  const filterBox = main.querySelector("input[type=checkbox]");
+  const input = main.querySelector("input[type=search]");
   input.value = catalogSearch;
   function searchText(text) {
     return text.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/[\s_\u2010-]+/g, " ").trim();
   }
   function filter() {
     catalogSearch = input.value;
+    declarativeOnly = filterBox.checked;
     const query = searchText(catalogSearch);
-    main.querySelectorAll(".tile").forEach(tile => {
-      tile.hidden = !searchText(tile.textContent).includes(query);
+    main.querySelectorAll(".tile").forEach((tile, index) => {
+      const [, name, purpose] = components[index];
+      const matchesQuery = searchText(`${name} ${purpose}`).includes(query);
+      const matchesApi = !declarativeOnly || tile.dataset.declarative === "true";
+      tile.hidden = !(matchesQuery && matchesApi);
     });
     const count = main.querySelectorAll(".tile:not([hidden])").length;
     let message = "";
-    if (query) {
+    if (query || declarativeOnly) {
       message = count
         ? `${count} component${count === 1 ? "" : "s"} found.`
         : "No components found. Try a different name.";
@@ -81,7 +89,8 @@ function catalog() {
     if (status.textContent !== message) status.textContent = message;
   }
   input.oninput = filter;
-  if (catalogSearch) filter();
+  filterBox.onchange = filter;
+  if (catalogSearch || declarativeOnly) filter();
 }
 
 function updatePreview() {
@@ -92,33 +101,65 @@ function updatePreview() {
   frame.dispatchEvent(new Event("configure"));
 }
 
-function detail([id, name, purpose, code, height]) {
+function detail([id, name, purpose, imperative, declarative, height]) {
+  let mode = declarative && apiMode === "declarative" ? "declarative" : "imperative";
+  const currentCode = () => mode === "declarative" && declarative ? declarative : imperative;
+  const switcher = declarative
+    ? `<div class="api-switch" role="group" aria-label="API style">
+        <button type="button" data-api="declarative" aria-pressed="${mode === "declarative"}">Declarative (<code>view!</code>)</button>
+        <button type="button" data-api="imperative" aria-pressed="${mode === "imperative"}">Imperative</button>
+      </div>`
+    : '<span class="api-note">Imperative API</span>';
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
     ${heading(name, purpose)}${preview(id, name, height)}
     <p class="live-hint">Live preview · Press Esc to leave the preview.</p>
-    <div class="bar"><h2>Rust example</h2><button>Copy code</button></div>
+    <div class="bar"><h2>Rust example</h2><div class="bar-actions">${switcher}<button type="button" class="copy">Copy code</button></div></div>
     <p>Use inside App::ui with a SegalTheme reference named theme.</p>
     <pre><code></code></pre></article>`;
-  if (location.protocol === "https:" || location.protocol === "http:") {
-    const frame = document.createElement("iframe");
+  const frame = (location.protocol === "https:" || location.protocol === "http:")
+    ? document.createElement("iframe")
+    : null;
+  if (frame) {
     frame.inert = true;
     frame.title = name + " live preview. Press Escape to leave.";
     frame.addEventListener("leave", () => {
-      const copy = main.querySelector(".bar button");
+      const copy = main.querySelector(".copy");
       frame.tabIndex = -1;
       copy.addEventListener("blur", () => frame.removeAttribute("tabindex"), {once:true});
       copy.focus();
     });
     frame.dataset.component = id;
+    frame.dataset.declarative = String(mode === "declarative");
     frame.src = "live.html";
     main.querySelector(".stage").append(frame);
     updatePreview();
   }
-  main.querySelector("code").textContent = code;
+  const codeBlock = main.querySelector("pre code");
+  const copyButton = main.querySelector(".copy");
+  codeBlock.textContent = currentCode();
   let resetTimer;
   let latestRequest = 0;
-  main.querySelector("button").onclick = async ({currentTarget: button}) => {
+  main.querySelectorAll(".api-switch button").forEach(button => {
+    button.onclick = () => {
+      if (button.dataset.api === mode) return;
+      mode = button.dataset.api;
+      apiMode = mode;
+      main.querySelectorAll(".api-switch button").forEach(other => {
+        other.setAttribute("aria-pressed", String(other.dataset.api === mode));
+      });
+      codeBlock.textContent = currentCode();
+      latestRequest++;
+      clearTimeout(resetTimer);
+      copyButton.textContent = "Copy code";
+      if (frame) {
+        frame.dataset.declarative = String(mode === "declarative");
+        updatePreview();
+      }
+    };
+  });
+  copyButton.onclick = async ({currentTarget: button}) => {
     const request = ++latestRequest;
+    const code = currentCode();
     let copied;
     try {
       await navigator.clipboard.writeText(code);
@@ -129,7 +170,7 @@ function detail([id, name, purpose, code, height]) {
     if (request !== latestRequest || !button.isConnected) return;
     if (!copied) {
       const range = document.createRange();
-      range.selectNodeContents(main.querySelector("code"));
+      range.selectNodeContents(codeBlock);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
     }

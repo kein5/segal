@@ -437,25 +437,33 @@ impl EmitCtx {
             "status_alert" => self.emit_status_alert(el),
             "loading_readout" => self.emit_loading_readout(el),
             "text_link" => self.emit_text_link(el),
+            "tooltip" => self.emit_tooltip(el),
+            "identifier_label" => self.emit_identifier_label(el),
             "kbd" => self.emit_kbd(el),
             "skeleton" => self.emit_skeleton(el),
             "spinner" => self.emit_spinner(el),
             "avatar" => self.emit_avatar(el),
             "progress" => self.emit_progress(el),
             "slider" => self.emit_slider(el),
+            "percent_slider" => self.emit_percent_slider(el),
+            "number_field" => self.emit_number_field(el),
             "input" => self.emit_input(el),
             "textarea" => self.emit_textarea(el),
             "checkbox" => self.emit_checkbox(el),
             "switch" => self.emit_switch(el),
             "radio_group" => self.emit_radio_group(el),
             "combobox" => self.emit_combobox(el),
+            "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
             "working_field" => self.emit_working_field(el),
             "tabs" => self.emit_tabs(el),
             "fold" => self.emit_fold(el),
             "danger_button" => self.emit_danger_button(el),
             "round_action" => self.emit_round_action(el),
+            "notification_button" => self.emit_notification_button(el),
             "step_meter" => self.emit_step_meter(el),
+            "theme_preview_card" => self.emit_theme_preview_card(el),
+            "waterfall" => self.emit_waterfall(el),
             "search_field" => self.emit_search_field(el),
             "empty_search" => self.emit_empty_search(el),
             "message_bubble" => self.emit_message_bubble(el),
@@ -1447,6 +1455,177 @@ impl EmitCtx {
         );
         let mut out = Vec::new();
         out.push(paren(panel, span));
+        out.extend(method_call("show", show_args, span));
+        out.extend(emit_code(";", span));
+        Ok(TokenStream::from_iter(out))
+    }
+
+    fn emit_tooltip(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "tooltip")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["target", "text"])?;
+        let target = attrs.require("target", span)?;
+        let text = attrs.require("text", span)?;
+        Ok(self.call_segal_fn("tooltip", &[target, text], span))
+    }
+
+    fn emit_identifier_label(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "identifier_label")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["key", "text", "font", "color"])?;
+        let key = attrs.require("key", span)?;
+        let text = attrs.require("text", span)?;
+        let font = attrs.require("font", span)?;
+        let color = attrs.opt_or("color", "__segal_theme.palette.text", span);
+        let args =
+            comma_join(&[TokenStream::from(TokenTree::Ident(self.ui_ident.clone())), key, text, font, color], span);
+        let mut out = Vec::new();
+        out.extend(emit_code("::segal_cpui::identifier_label", span));
+        out.push(paren(args, span));
+        out.extend(emit_code(";", span));
+        Ok(TokenStream::from_iter(out))
+    }
+
+    fn emit_percent_slider(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "percent_slider")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "range", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let range = attrs.require("range", span)?;
+        let call = self.call_segal_fn_expr("percent_slider", &[label, value, range], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), None, "changed", span))
+    }
+
+    fn emit_number_field(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "number_field")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "range", "step", "decimals", "on_change"])?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let range = attrs.require("range", span)?;
+        let step = attrs.require("step", span)?;
+        let decimals = attrs.opt_or("decimals", "0_usize", span);
+        let mut fields = Vec::new();
+        fields.extend(emit_code("label:", span));
+        fields.extend(label);
+        fields.extend(emit_code(", range:", span));
+        fields.extend(range);
+        fields.extend(emit_code(", step:", span));
+        fields.extend(step);
+        fields.extend(emit_code(", decimals:", span));
+        fields.extend(decimals);
+        let mut call = Vec::new();
+        call.extend(emit_code("::segal_cpui::NumberField", span));
+        call.push(brace(TokenStream::from_iter(fields), span));
+        let show_args = comma_join(
+            &[TokenStream::from(TokenTree::Ident(self.ui_ident.clone())), emit_code("__segal_theme", span), value],
+            span,
+        );
+        call.extend(method_call("show", show_args, span));
+        Ok(wrap_response_hooks(TokenStream::from_iter(call), attrs.opt_raw("on_change"), None, "changed", span))
+    }
+
+    fn emit_settings_command(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "settings_command")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["prompt", "pages", "on_select"])?;
+        let prompt = attrs.require("prompt", span)?;
+        let pages = attrs.require("pages", span)?;
+        let call = self.call_segal_fn_expr("settings_command", &[prompt, pages], span);
+        if let Some(handler) = attrs.opt_raw("on_select") {
+            let mut body = Vec::new();
+            body.extend(emit_code("let mut __segal_handler =", span));
+            body.extend(handler);
+            body.extend(emit_code("; __segal_handler(__segal_selected);", span));
+            let mut out = Vec::new();
+            out.extend(emit_code("if let Some(__segal_selected) =", span));
+            out.extend(call);
+            out.push(brace(TokenStream::from_iter(body), span));
+            Ok(TokenStream::from_iter(out))
+        } else {
+            let mut out = Vec::new();
+            out.extend(call);
+            out.extend(emit_code(";", span));
+            Ok(TokenStream::from_iter(out))
+        }
+    }
+
+    fn emit_notification_button(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "notification_button")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "unread", "open", "disabled", "on_click"])?;
+        let label = attrs.require("label", span)?;
+        let unread = attrs.opt_bool("unread", span);
+        let open = attrs.opt_bool("open", span);
+        let disabled = attrs.opt_bool("disabled", span);
+        let call = self.call_segal_fn_expr("notification_button", &[label, unread, open, disabled], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_click"), None, "clicked", span))
+    }
+
+    fn emit_theme_preview_card(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "theme_preview_card")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["name", "palette", "selected", "disabled", "description", "on_activate"])?;
+        let name = attrs.require("name", span)?;
+        let palette = attrs.require("palette", span)?;
+        let selected = attrs.opt_bool("selected", span);
+        let disabled = attrs.opt_bool("disabled", span);
+        let description = attrs.opt_some("description", span);
+        let mut fields = Vec::new();
+        fields.extend(emit_code("name:", span));
+        fields.extend(name);
+        fields.extend(emit_code(", palette:", span));
+        fields.extend(palette);
+        fields.extend(emit_code(", selected:", span));
+        fields.extend(selected);
+        fields.extend(emit_code(", disabled:", span));
+        fields.extend(disabled);
+        fields.extend(emit_code(", description:", span));
+        fields.extend(description);
+        let mut spec = Vec::new();
+        spec.extend(emit_code("::segal_cpui::ThemePreviewCard", span));
+        spec.push(brace(TokenStream::from_iter(fields), span));
+        let call = self.call_segal_fn_expr("theme_preview_card", &[TokenStream::from_iter(spec)], span);
+        if let Some(on_activate) = attrs.opt_raw("on_activate") {
+            let mut out = Vec::new();
+            out.extend(emit_code("if", span));
+            out.extend(call);
+            out.extend(emit_code(".activated", span));
+            out.push(brace(on_activate, span));
+            Ok(TokenStream::from_iter(out))
+        } else {
+            let mut out = Vec::new();
+            out.extend(call);
+            out.extend(emit_code(";", span));
+            Ok(TokenStream::from_iter(out))
+        }
+    }
+
+    fn emit_waterfall(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "waterfall")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "lanes", "least", "format"])?;
+        let label = attrs.require("label", span)?;
+        let lanes = attrs.require("lanes", span)?;
+        let least = attrs.require("least", span)?;
+        let format = attrs.require("format", span)?;
+        let mut fields = Vec::new();
+        fields.extend(emit_code("label:", span));
+        fields.extend(label);
+        fields.extend(emit_code(", lanes:", span));
+        fields.extend(lanes);
+        fields.extend(emit_code(", least:", span));
+        fields.extend(least);
+        fields.extend(emit_code(", format:", span));
+        fields.extend(format);
+        let mut out = Vec::new();
+        out.extend(emit_code("::segal_cpui::Waterfall", span));
+        out.push(brace(TokenStream::from_iter(fields), span));
+        let show_args = comma_join(
+            &[TokenStream::from(TokenTree::Ident(self.ui_ident.clone())), emit_code("__segal_theme", span)],
+            span,
+        );
         out.extend(method_call("show", show_args, span));
         out.extend(emit_code(";", span));
         Ok(TokenStream::from_iter(out))

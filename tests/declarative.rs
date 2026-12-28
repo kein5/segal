@@ -624,3 +624,114 @@ fn dialog_tag_and_button_on_response_match_imperative_pixels() {
         assert_eq!(a, b, "dialog declarative tag differed for preset {}", preset.id);
     }
 }
+
+#[test]
+fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
+    fn imp(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut quality = ui.local("q", || 35);
+        let mut scale = ui.local("s", || 100);
+        let mut chosen = ui.local("chosen", || false);
+        let pages = [(0, "Audio"), (1, "Display")];
+        let request = settings_command(ui, theme, "Find a setting", &pages);
+        let page = ui.local_mut(
+            "cmd-page",
+            || 0,
+            |cur| {
+                if let Some(&id) = request {
+                    *cur = id;
+                }
+                *cur
+            },
+        );
+        let p = theme.palette;
+        let load = [WaterfallSpan { kind: SpanKind::Work, start: 0, end: 180, color: p.speaker_b, label: "180 ms" }];
+        let lanes = [WaterfallLane { name: "Load", spans: &load, detail: "Load: 0 to 180 ms", ..Default::default() }];
+
+        ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
+            ui.text(format!("{} settings", pages[page].1));
+            property_row(ui, theme, "Quality", |ui| {
+                NumberField { label: "Quality", range: 1..=100, step: 1, decimals: 0 }.show(ui, theme, &mut quality);
+            });
+            percent_slider(ui, theme, "Scale (%)", &mut scale, 25..=200);
+            ui.row().gap(8.).children(|ui| {
+                notification_button(ui, theme, "Messages", false, false, false);
+                notification_button(ui, theme, "Unread messages", true, false, false);
+                notification_button(ui, theme, "Close messages", false, true, false);
+            });
+            identifier_label(ui, "en", "recordings/event-rehearsal-en.wav", cpui::Font::mono(13.), theme.palette.text);
+            let btn = ui.button("Archive").outline().response();
+            tooltip(ui, theme, &btn, "Move to archive");
+            let card = ThemePreviewCard {
+                name: "Lagoon",
+                palette: SegalPalette::from_colors(PRESETS[3].colors),
+                selected: chosen,
+                disabled: false,
+                description: Some("Color theme"),
+            };
+            if theme_preview_card(ui, theme, card).activated {
+                chosen = !chosen;
+            }
+            Waterfall { label: "Photo export", lanes: &lanes, least: 100, format: &|ms| format!("{ms} ms") }
+                .show(ui, theme);
+        });
+        ui.local_mut("q", || 35, |v| *v = quality);
+        ui.local_mut("s", || 100, |v| *v = scale);
+        ui.local_mut("chosen", || false, |v| *v = chosen);
+    }
+
+    fn dec(ui: &mut Ui<'_>, theme: &SegalTheme) {
+        let mut quality = ui.local("q", || 35);
+        let mut scale = ui.local("s", || 100);
+        let mut chosen = ui.local("chosen", || false);
+        let mut page = ui.local("cmd-page", || 0);
+        let pages = [(0, "Audio"), (1, "Display")];
+        let p = theme.palette;
+        let load = [WaterfallSpan { kind: SpanKind::Work, start: 0, end: 180, color: p.speaker_b, label: "180 ms" }];
+        let lanes = [WaterfallLane { name: "Load", spans: &load, detail: "Load: 0 to 180 ms", ..Default::default() }];
+        let mut btn = None;
+
+        view!(ui, theme, {
+            <settings_command prompt="Find a setting" pages={&pages} on_select={|&id| { page = id; }} />
+            <col class="w-full gap-sm">
+                <text>{format!("{} settings", pages[page].1)}</text>
+                <property_row label="Quality">
+                    <number_field label="Quality" value={&mut quality} range={1..=100} step={1} />
+                </property_row>
+                <percent_slider label="Scale (%)" value={&mut scale} range={25..=200} />
+                <row class="gap-2">
+                    <notification_button label="Messages" />
+                    <notification_button label="Unread messages" unread />
+                    <notification_button label="Close messages" open />
+                </row>
+                <identifier_label
+                    key={"en"}
+                    text="recordings/event-rehearsal-en.wav"
+                    font={cpui::Font::mono(13.)}
+                />
+                <button variant="outline" on_response={|resp| { btn = Some(resp); }}>"Archive"</button>
+                if let Some(ref btn) = btn {
+                    <tooltip target={btn} text="Move to archive" />
+                }
+                <theme_preview_card
+                    name="Lagoon"
+                    palette={SegalPalette::from_colors(PRESETS[3].colors)}
+                    selected={chosen}
+                    description="Color theme"
+                    on_activate={chosen = !chosen;}
+                />
+                <waterfall label="Photo export" lanes={&lanes} least={100} format={&|ms| format!("{ms} ms")} />
+            </col>
+        });
+        ui.local_mut("q", || 35, |v| *v = quality);
+        ui.local_mut("s", || 100, |v| *v = scale);
+        ui.local_mut("chosen", || false, |v| *v = chosen);
+        ui.local_mut("cmd-page", || 0, |v| *v = page);
+    }
+
+    for preset in PRESETS {
+        let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
+        let a = render_pixels(theme, 340.0, 560.0, move |ui| imp(ui, &theme));
+        let b = render_pixels(theme, 340.0, 560.0, move |ui| dec(ui, &theme));
+        assert_eq!(a, b, "showcase leaf tags differed for preset {}", preset.id);
+    }
+}
