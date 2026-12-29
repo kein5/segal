@@ -10,6 +10,10 @@ The design itself lives elsewhere and is not repeated here. See the
 stages, [design.md](design.md) for the shadcn/ui mapping, and
 [public-api-0.1.md](public-api-0.1.md) for the original API inventory from #211.
 
+The six presets and two modes below describe the original proposal.
+The [current catalog](../src/themes.rs) has nine presets, six dark and
+three light. Each preset has one mode.
+
 ## CPUI 0.4.2 update, 21 December 2026
 
 On 21 December the maintainer included [#238](https://github.com/kein5/segal/pull/238)

@@ -27,8 +27,8 @@ pub const DEFAULT_PRESET: &str = "graphite";
 /// The id of Lilac. In 0.1.0 it was the default theme and was called Dark Studio. Saved settings
 /// name it by this id, so the id stays.
 const LILAC_PRESET: &str = "dark_plum";
-/// The id of the light preset, Paper.
-const PAPER_PRESET: &str = "paper";
+/// Diurnal keeps the saved id of its former name, Paper.
+const DIURNAL_PRESET: &str = "paper";
 
 /// The two colors a theme is made of, together with whether it derives a light or dark palette.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,8 +44,8 @@ impl ThemeColors {
     /// Dark Plum and Lilac, the brand colors [`TOKENS`] was made for (`DESIGN.md` "Colors"). The
     /// other dark themes, the default too, are derived from the tokens of these two.
     pub(crate) const LILAC: Self = Self::from_rgb(0x261633, 0xa47af5);
-    /// The colors of the light preset, Paper.
-    pub(crate) const PAPER: Self = Self::from_rgb(0xf3f4f8, 0x4c58c2).with_light(true);
+    /// The original Paper palette, now called Diurnal.
+    pub(crate) const DIURNAL: Self = Self::from_rgb(0xf3f4f8, 0x4c58c2).with_light(true);
 
     /// Two colors as `0xrrggbb` for a dark theme.
     pub const fn from_rgb(base: u32, accent: u32) -> Self {
@@ -70,7 +70,8 @@ impl ThemeColors {
     }
 
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
-    /// colors. A preset this version does not know (one a newer version saved) is the default,
+    /// colors. Diurnal accepts its saved id `paper` and the aliases `Paper`, `diurnal` and `Diurnal`.
+    /// A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
     ///
     /// ```
@@ -89,6 +90,10 @@ impl ThemeColors {
         if preset == CUSTOM_PRESET {
             return custom;
         }
+        let preset = match preset {
+            "Paper" | "Diurnal" | "diurnal" => DIURNAL_PRESET,
+            id => id,
+        };
         PRESETS.iter().find(|known| known.id == preset).map_or(Self::DEFAULT, |known| known.colors)
     }
 
@@ -138,21 +143,25 @@ impl ThemePreset {
             "lagoon" => "Lagoon",
             "forest" => "Forest",
             "rose" => "Rose",
-            PAPER_PRESET => "Paper",
+            DIURNAL_PRESET => "Diurnal",
+            "tabloid" => "Tabloid",
+            "papyrus" => "Papyrus",
             id => id,
         }
     }
 }
 
 /// The presets, in the order the settings show them. The default first.
-pub const PRESETS: [ThemePreset; 7] = [
+pub const PRESETS: [ThemePreset; 9] = [
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
     ThemePreset { id: LILAC_PRESET, colors: ThemeColors::LILAC },
     ThemePreset { id: "midnight", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "lagoon", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: "rose", colors: ThemeColors::from_rgb(0x2a1523, 0xec7fc0) },
-    ThemePreset { id: PAPER_PRESET, colors: ThemeColors::PAPER },
+    ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
+    ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xe5e6e4, 0xa63232).with_light(true) },
+    ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
 ];
 
 /// Where a token's color comes from.
@@ -651,10 +660,10 @@ mod tests {
     #[test]
     fn theme_reference_matches_presets_and_default_tokens() {
         let expected = lines("preset");
-        // The TypeScript reference lists the six dark presets; Paper is the light preset added in Rust.
+        // The TypeScript reference lists the six dark presets only.
         let dark_presets = PRESETS.iter().filter(|preset| !preset.colors.is_light()).count();
         assert_eq!(dark_presets, expected.len());
-        assert_eq!(PRESETS.len(), expected.len() + 1);
+        assert_eq!(PRESETS.len(), expected.len() + 3);
         // The file keeps the order from when Lilac was the default.
         for expected in &expected {
             let preset = PRESETS.iter().find(|preset| preset.id == expected[1]).expect(expected[1]);
@@ -751,7 +760,10 @@ mod tests {
     #[test]
     fn every_preset_has_a_name_of_one_word() {
         let names = PRESETS.map(|preset| preset.name());
-        assert_eq!(names, ["Graphite", "Lilac", "Midnight", "Lagoon", "Forest", "Rose", "Paper"]);
+        assert_eq!(
+            names,
+            ["Graphite", "Lilac", "Midnight", "Lagoon", "Forest", "Rose", "Diurnal", "Tabloid", "Papyrus"]
+        );
         assert_eq!(ThemePreset { id: "my_own", colors: ThemeColors::DEFAULT }.name(), "my_own");
     }
 
@@ -980,15 +992,24 @@ mod tests {
     }
 
     #[test]
-    fn light_theme_preset_and_custom_light_colors_reach_every_contrast_target() {
-        let paper = PRESETS.iter().find(|preset| preset.id == PAPER_PRESET).unwrap();
-        assert_eq!(paper.name(), "Paper");
-        assert!(paper.colors.is_light());
-        let theme = SegalTheme::for_setting("paper", "#123456", "#abcdef");
-        assert_eq!(theme, SegalTheme::from_colors(paper.colors));
-        assert!(!theme.to_cpui_theme().is_dark());
-        assert_design_md_contrasts(&theme.palette, "paper");
+    fn diurnal_preserves_saved_paper_colors() {
+        let original = ThemeColors::from_rgb(0xf3f4f8, 0x4c58c2).with_light(true);
+        for name in ["paper", "Paper", "diurnal", "Diurnal"] {
+            assert_eq!(ThemeColors::for_setting(name, "#123456", "#abcdef"), original);
+        }
+    }
 
+    #[test]
+    fn light_presets_restore_as_light_cpui_themes() {
+        for preset in PRESETS.iter().filter(|preset| preset.colors.is_light()) {
+            let theme = SegalTheme::for_setting(preset.id, "#123456", "#abcdef");
+            assert_eq!(theme, SegalTheme::from_colors(preset.colors));
+            assert!(!theme.to_cpui_theme().is_dark());
+        }
+    }
+
+    #[test]
+    fn custom_light_colors_reach_every_contrast_target() {
         for (base, accent) in [
             (0xf3f4f8, 0x4c58c2),
             (0xfaf8f5, 0xb84a2a),

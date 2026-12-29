@@ -6,6 +6,10 @@ navigation and reduced motion without knowing how ASTAROT stores preferences.
 Use that window as the independent test consumer. Use ASTAROT to test upgrades
 of a real application.
 
+The six presets and two modes below describe the original proposal.
+The [current catalog](../src/themes.rs) has nine presets, six dark and
+three light. Each preset has one mode.
+
 ## Where the boundary belongs
 
 [CPUI](https://github.com/DEEIX-AI/cpui/tree/6987c46fff839ce23111bcb3754d167e0b4d6978#widgets)
