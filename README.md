@@ -14,12 +14,12 @@ Try the [48 component examples] or compare animations in the [motion playground]
 
 ## Getting started
 
-Create a project with `cargo new segal-demo`. For Segal 0.5.0, use these dependencies in `segal-demo/Cargo.toml`.
+Create a project with `cargo new segal-demo`. For Segal 0.5.1, use these dependencies in `segal-demo/Cargo.toml`.
 
 ```toml
 [dependencies]
 cpui = "=0.4.2"
-segal-cpui = "=0.5.0"
+segal-cpui = "=0.5.1"
 ```
 
 To try the code before publication, clone the repository next to `segal-demo` and replace the Segal dependency with this line.
