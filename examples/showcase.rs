@@ -174,12 +174,7 @@ fn main() {
         write!(data, "[\"{preset:?}\",{:?}", preset.intent()).unwrap();
         for reduced in [false, true] {
             let spec = theme.with_reduced_motion(reduced).motion.preset(preset);
-            write!(data, ",[{},\"{:?}\",[", spec.duration_ms, spec.playback).unwrap();
-            for i in 0..=40 {
-                let v = spec.sample(i as f32 / 40.);
-                write!(data, "[{:.4},{:.4},{:.2}],", v.opacity, v.scale, v.offset_x).unwrap();
-            }
-            data.push_str("]]");
+            write!(data, ",[{},\"{:?}\"]", spec.duration_ms, spec.playback).unwrap();
         }
         data.push_str("],\n");
     }
@@ -236,8 +231,9 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "buttons",
         "Buttons",
         "Trigger an action with a text label or a compact icon.",
-        imperative: |ui, _theme| {
-            ui.row().gap(8).children(|ui| {
+        imperative: |ui, theme| {
+            let row = style!(theme, "flex-row gap-sm");
+            ui.container(row).children(|ui| {
                 ui.button("Save changes").primary();
                 ui.button("Cancel").outline();
                 round_action(ui, IconName::Plus, "Add", false);
@@ -258,7 +254,8 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Status badge",
         "Show the current connection state in a few words.",
         imperative: |ui, theme| {
-            ui.row().gap(theme.spacing.small).children(|ui| {
+            let row = style!(theme, "flex-row gap-sm items-center");
+            ui.container(row).children(|ui| {
                 status_badge(ui, theme, ReadoutTone::Active, "Online");
                 status_badge(ui, theme, ReadoutTone::Warning, "Retrying");
                 status_badge(ui, theme, ReadoutTone::Failed, "Offline");
@@ -1570,6 +1567,20 @@ mod web {
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
         let preset = PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
         Ok(SegalTheme::from_colors(preset.colors).with_reduced_motion(reduced))
+    }
+
+    // One triplet per card in the same order as the generated catalog.
+    #[wasm_bindgen]
+    pub fn sample_motion(reduced: bool, elapsed_ms: f32) -> Vec<f32> {
+        let motion = SegalTheme::default().with_reduced_motion(reduced).motion;
+        MotionPreset::ALL
+            .into_iter()
+            .flat_map(|preset| {
+                let spec = motion.preset(preset);
+                let value = spec.sample(elapsed_ms / spec.duration_ms.max(1) as f32);
+                [value.opacity, value.scale, value.offset_x]
+            })
+            .collect()
     }
 
     #[wasm_bindgen]
