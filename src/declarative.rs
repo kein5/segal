@@ -63,6 +63,31 @@
 //!     });
 //! });
 //! ```
+//!
+//! Raw scale color utilities (`brand-50..900`, `neutral-50..900`) emit a compile-time
+//! `deprecated` warning because scale steps do not adapt across dark and light modes:
+//!
+//! ```compile_fail
+//! #![deny(deprecated)]
+//! use segal_cpui::{SegalTheme, style};
+//!
+//! let theme = SegalTheme::default();
+//! let _ = style!(theme, "bg-neutral-700");
+//! ```
+//!
+//! ```compile_fail
+//! #![deny(deprecated)]
+//! use segal_cpui::{SegalTheme, view};
+//!
+//! let theme = SegalTheme::default();
+//! cpui::doctest::show(move |ui| {
+//!     view!(ui, theme, {
+//!         <col class="hover:bg-brand-500">
+//!             <text class="text-neutral-200">"Swatch"</text>
+//!         </col>
+//!     });
+//! });
+//! ```
 
 pub use segal_cpui_macros::{style, view};
 

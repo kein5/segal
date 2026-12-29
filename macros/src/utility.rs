@@ -63,9 +63,17 @@ pub fn parse_string_literal(raw: &str) -> Result<String, String> {
     Ok(out)
 }
 
+/// Compiled utility method chain along with any compile-time deprecation warnings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CompiledClasses {
+    pub code: String,
+    pub warnings: Vec<String>,
+}
+
 #[derive(Default)]
 struct StyleAcc {
     methods: Vec<String>,
+    warnings: Vec<String>,
     border_present: bool,
     border_width: Option<String>,
     border_color: Option<String>,
@@ -76,7 +84,7 @@ struct StyleAcc {
 }
 
 impl StyleAcc {
-    fn finish(mut self, theme: &str) -> String {
+    fn finish(mut self, theme: &str) -> (String, Vec<String>) {
         if self.border_present {
             let width = self.border_width.unwrap_or_else(|| "1.0_f32".into());
             let color = self.border_color.unwrap_or_else(|| format!("{theme}.palette.border"));
@@ -90,12 +98,19 @@ impl StyleAcc {
             let color = self.ring_color.unwrap_or_else(|| format!("{theme}.palette.focus.alpha(0.55_f32)"));
             self.methods.push(format!(".ring({width}, {color})"));
         }
-        self.methods.concat()
+        (self.methods.concat(), self.warnings)
+    }
+
+    fn warn_raw_scale(&mut self, prefix: &str, token: &str, suggestion: &str) {
+        self.warnings.push(format!(
+            "raw scale utility `{prefix}{token}` does not adapt across dark and light modes; prefer a semantic SegalPalette role (for example {suggestion})"
+        ));
     }
 }
 
-/// Compiles a whitespace-separated utility class string into a chain of Rust method calls.
-pub fn compile_classes(classes: &str, target: Target, theme: &str) -> Result<String, String> {
+/// Compiles a whitespace-separated utility class string into a chain of Rust method calls and
+/// any compile-time warnings (such as raw scale color utilities).
+pub fn compile_classes(classes: &str, target: Target, theme: &str) -> Result<CompiledClasses, String> {
     let mut base = StyleAcc::default();
     let mut hover = Vec::new();
     let mut active = Vec::new();
@@ -116,24 +131,27 @@ pub fn compile_classes(classes: &str, target: Target, theme: &str) -> Result<Str
                 "unsupported variant prefix in `{raw_token}` (supported: `hover:`, `active:`, `focus-within:`)"
             ));
         } else {
-            apply_token(raw_token, target, theme, &mut base)?;
+            apply_token("", raw_token, target, theme, &mut base)?;
         }
     }
 
-    let mut out = base.finish(theme);
+    let (mut code, mut warnings) = base.finish(theme);
 
-    for (method, list) in [("hover", hover), ("active", active), ("focus_within", focus_within)] {
+    for (method, prefix, list) in
+        [("hover", "hover:", hover), ("active", "active:", active), ("focus_within", "focus-within:", focus_within)]
+    {
         if !list.is_empty() {
             let mut acc = StyleAcc::default();
             for token in list {
-                apply_token(token, Target::StateLook, theme, &mut acc)?;
+                apply_token(prefix, token, Target::StateLook, theme, &mut acc)?;
             }
-            let chain = acc.finish(theme);
-            out.push_str(&format!(".{method}(|__s| __s{chain})"));
+            let (chain, state_warnings) = acc.finish(theme);
+            code.push_str(&format!(".{method}(|__s| __s{chain})"));
+            warnings.extend(state_warnings);
         }
     }
 
-    Ok(out)
+    Ok(CompiledClasses { code, warnings })
 }
 
 fn ensure_state_allowed(target: Target, token: &str) -> Result<(), String> {
@@ -144,14 +162,14 @@ fn ensure_state_allowed(target: Target, token: &str) -> Result<(), String> {
     }
 }
 
-fn apply_token(token: &str, target: Target, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
+fn apply_token(prefix: &str, token: &str, target: Target, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
     match target {
         Target::Button => apply_button_token(token, acc),
-        Target::Icon => apply_icon_token(token, theme, acc),
-        Target::Text => apply_text_token(token, theme, acc),
-        Target::StateLook => apply_state_look_token(token, theme, acc),
-        Target::Style => apply_container_or_style_token(token, false, theme, acc),
-        Target::Container => apply_container_or_style_token(token, true, theme, acc),
+        Target::Icon => apply_icon_token(prefix, token, theme, acc),
+        Target::Text => apply_text_token(prefix, token, theme, acc),
+        Target::StateLook => apply_state_look_token(prefix, token, theme, acc),
+        Target::Style => apply_container_or_style_token(prefix, token, false, theme, acc),
+        Target::Container => apply_container_or_style_token(prefix, token, true, theme, acc),
     }
 }
 
@@ -168,11 +186,14 @@ fn apply_button_token(token: &str, acc: &mut StyleAcc) -> Result<(), String> {
     Err(format!("unsupported button utility `{token}` (supported on <button>: `w-*`)"))
 }
 
-fn apply_icon_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
+fn apply_icon_token(prefix: &str, token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
     if let Some(rest) = token.strip_prefix("text-")
         && let Some(color) = resolve_color(rest, theme)
     {
-        acc.methods.push(format!(".text_color({color})"));
+        if color.raw_scale {
+            acc.warn_raw_scale(prefix, token, "`text-default`, `text-secondary`, `text-muted`, or `text-primary`");
+        }
+        acc.methods.push(format!(".text_color({})", color.expr));
         return Ok(());
     }
     if let Some(rest) = token.strip_prefix("size-") {
@@ -183,7 +204,7 @@ fn apply_icon_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), 
     Err(format!("unsupported icon utility `{token}` (supported on <icon>: `text-<color>`, `size-*`)"))
 }
 
-fn apply_text_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
+fn apply_text_token(prefix: &str, token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
     match token {
         "italic" => {
             acc.methods.push(".italic()".into());
@@ -234,7 +255,10 @@ fn apply_text_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), 
             return Ok(());
         }
         if let Some(color) = resolve_color(rest, theme) {
-            acc.methods.push(format!(".text_color({color})"));
+            if color.raw_scale {
+                acc.warn_raw_scale(prefix, token, "`text-default`, `text-secondary`, `text-muted`, or `text-primary`");
+            }
+            acc.methods.push(format!(".text_color({})", color.expr));
             return Ok(());
         }
     }
@@ -265,8 +289,8 @@ fn apply_text_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), 
     Err(format!("unknown text utility `{token}`"))
 }
 
-fn apply_state_look_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
-    if apply_visual_token(token, theme, acc)? {
+fn apply_state_look_token(prefix: &str, token: &str, theme: &str, acc: &mut StyleAcc) -> Result<(), String> {
+    if apply_visual_token(prefix, token, theme, acc)? {
         return Ok(());
     }
     Err(format!(
@@ -275,13 +299,14 @@ fn apply_state_look_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Resul
 }
 
 fn apply_container_or_style_token(
+    prefix: &str,
     token: &str,
     allow_inherited_text: bool,
     theme: &str,
     acc: &mut StyleAcc,
 ) -> Result<(), String> {
     // 1. Visual tokens (bg, border, rounded, shadow, ring, opacity)
-    if apply_visual_token(token, theme, acc)? {
+    if apply_visual_token(prefix, token, theme, acc)? {
         return Ok(());
     }
 
@@ -502,7 +527,14 @@ fn apply_container_or_style_token(
                 return Ok(());
             }
             if let Some(color) = resolve_color(rest, theme) {
-                acc.methods.push(format!(".text_color({color})"));
+                if color.raw_scale {
+                    acc.warn_raw_scale(
+                        prefix,
+                        token,
+                        "`text-default`, `text-secondary`, `text-muted`, or `text-primary`",
+                    );
+                }
+                acc.methods.push(format!(".text_color({})", color.expr));
                 return Ok(());
             }
         }
@@ -523,13 +555,16 @@ fn apply_container_or_style_token(
     Err(format!("unknown utility class `{token}`"))
 }
 
-fn apply_visual_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<bool, String> {
+fn apply_visual_token(prefix: &str, token: &str, theme: &str, acc: &mut StyleAcc) -> Result<bool, String> {
     // Background color
     if let Some(rest) = token.strip_prefix("bg-") {
         let color = resolve_color(rest, theme).ok_or_else(|| {
             format!("unknown background color token `{token}` (use a SegalPalette role or brand/neutral step)")
         })?;
-        acc.methods.push(format!(".bg({color})"));
+        if color.raw_scale {
+            acc.warn_raw_scale(prefix, token, "`bg-surface`, `bg-canvas`, or `bg-primary`");
+        }
+        acc.methods.push(format!(".bg({})", color.expr));
         return Ok(true);
     }
 
@@ -555,8 +590,11 @@ fn apply_visual_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<bo
     }
     if let Some(rest) = token.strip_prefix("border-") {
         if let Some(color) = resolve_color(rest, theme) {
+            if color.raw_scale {
+                acc.warn_raw_scale(prefix, token, "`border-border`, `border-field-border`, or `border-primary`");
+            }
             acc.border_present = true;
-            acc.border_color = Some(color);
+            acc.border_color = Some(color.expr);
             return Ok(true);
         }
         if let Some(width) = parse_border_or_ring_width(rest)? {
@@ -574,8 +612,11 @@ fn apply_visual_token(token: &str, theme: &str, acc: &mut StyleAcc) -> Result<bo
     }
     if let Some(rest) = token.strip_prefix("ring-") {
         if let Some(color) = resolve_color(rest, theme) {
+            if color.raw_scale {
+                acc.warn_raw_scale(prefix, token, "`ring-focus` or `ring-primary`");
+            }
             acc.ring_present = true;
-            acc.ring_color = Some(color);
+            acc.ring_color = Some(color.expr);
             return Ok(true);
         }
         if let Some(width) = parse_border_or_ring_width(rest)? {
@@ -700,14 +741,25 @@ fn resolve_text_size(rest: &str, theme: &str) -> Result<Option<String>, String> 
     Ok(resolved)
 }
 
-fn resolve_color(name: &str, theme: &str) -> Option<String> {
+struct ResolvedColor {
+    expr: String,
+    raw_scale: bool,
+}
+
+fn resolve_color(name: &str, theme: &str) -> Option<ResolvedColor> {
     if let Some(step) = name.strip_prefix("brand-") {
         let step_variant = parse_step(step)?;
-        return Some(format!("{theme}.palette.brand.get(::segal_cpui::Step::{step_variant})"));
+        return Some(ResolvedColor {
+            expr: format!("{theme}.palette.brand.get(::segal_cpui::Step::{step_variant})"),
+            raw_scale: true,
+        });
     }
     if let Some(step) = name.strip_prefix("neutral-") {
         let step_variant = parse_step(step)?;
-        return Some(format!("{theme}.palette.neutral.get(::segal_cpui::Step::{step_variant})"));
+        return Some(ResolvedColor {
+            expr: format!("{theme}.palette.neutral.get(::segal_cpui::Step::{step_variant})"),
+            raw_scale: true,
+        });
     }
     let field = match name {
         "canvas" => "canvas",
@@ -750,7 +802,7 @@ fn resolve_color(name: &str, theme: &str) -> Option<String> {
         "selection" => "selection",
         _ => return None,
     };
-    Some(format!("{theme}.palette.{field}"))
+    Some(ResolvedColor { expr: format!("{theme}.palette.{field}"), raw_scale: false })
 }
 
 fn parse_step(step: &str) -> Option<&'static str> {
@@ -876,42 +928,69 @@ mod tests {
 
     #[test]
     fn compiles_container_tokens_and_combined_border() {
-        let code = compile_classes(
+        let compiled = compile_classes(
             "w-full p-sm gap-2 bg-surface border rounded-control hover:bg-surface-elevated",
             Target::Container,
             "t",
         )
         .unwrap();
         assert_eq!(
-            code,
+            compiled.code,
             ".w_fill().p(t.spacing.small).gap(8.0_f32).bg(t.palette.surface).rounded(t.radii.control).border(1.0_f32, t.palette.border).hover(|__s| __s.bg(t.palette.surface_elevated))"
         );
+        assert!(compiled.warnings.is_empty());
     }
 
     #[test]
     fn compiles_custom_border_width_color_and_style() {
-        let code = compile_classes("border-2 border-field-border border-dashed", Target::Style, "t").unwrap();
-        assert_eq!(code, ".border(2.0_f32, t.palette.field_border).border_dashed()");
+        let compiled = compile_classes("border-2 border-field-border border-dashed", Target::Style, "t").unwrap();
+        assert_eq!(compiled.code, ".border(2.0_f32, t.palette.field_border).border_dashed()");
+        assert!(compiled.warnings.is_empty());
     }
 
     #[test]
-    fn compiles_scale_colors_and_arbitrary_pixels() {
-        let code =
-            compile_classes("w-[84] h-[40] mt-[-4] bg-neutral-700 border-brand-500", Target::Container, "t").unwrap();
+    fn compiles_scale_colors_and_emits_raw_scale_warnings() {
+        let compiled = compile_classes(
+            "w-[84] h-[40] mt-[-4] bg-neutral-700 border-brand-500 ring-brand-200 hover:bg-neutral-600",
+            Target::Container,
+            "t",
+        )
+        .unwrap();
         assert_eq!(
-            code,
-            ".w(84.0_f32).h(40.0_f32).mt(-4.0_f32).bg(t.palette.neutral.get(::segal_cpui::Step::S700)).border(1.0_f32, t.palette.brand.get(::segal_cpui::Step::S500))"
+            compiled.code,
+            ".w(84.0_f32).h(40.0_f32).mt(-4.0_f32).bg(t.palette.neutral.get(::segal_cpui::Step::S700)).border(1.0_f32, t.palette.brand.get(::segal_cpui::Step::S500)).ring(3.0_f32, t.palette.brand.get(::segal_cpui::Step::S200)).hover(|__s| __s.bg(t.palette.neutral.get(::segal_cpui::Step::S600)))"
         );
+        assert_eq!(compiled.warnings.len(), 4);
+        assert!(compiled.warnings[0].contains("`bg-neutral-700`"));
+        assert!(compiled.warnings[1].contains("`border-brand-500`"));
+        assert!(compiled.warnings[2].contains("`ring-brand-200`"));
+        assert!(compiled.warnings[3].contains("`hover:bg-neutral-600`"));
+    }
+
+    #[test]
+    fn warns_on_raw_scale_text_and_icon_utilities() {
+        let text = compile_classes("text-heading text-brand-400", Target::Text, "t").unwrap();
+        assert_eq!(text.warnings.len(), 1);
+        assert!(text.warnings[0].contains("`text-brand-400`"));
+
+        let icon = compile_classes("text-neutral-300 size-4", Target::Icon, "t").unwrap();
+        assert_eq!(icon.warnings.len(), 1);
+        assert!(icon.warnings[0].contains("`text-neutral-300`"));
+
+        let inherited = compile_classes("text-neutral-100", Target::Container, "t").unwrap();
+        assert_eq!(inherited.warnings.len(), 1);
+        assert!(inherited.warnings[0].contains("`text-neutral-100`"));
     }
 
     #[test]
     fn compiles_text_utilities() {
-        let code =
+        let compiled =
             compile_classes("text-heading font-semibold text-primary truncate text-center", Target::Text, "t").unwrap();
         assert_eq!(
-            code,
+            compiled.code,
             ".text_size(t.typography.heading).font_semibold().text_color(t.palette.primary).truncate().text_align(::cpui::Align::Center)"
         );
+        assert!(compiled.warnings.is_empty());
     }
 
     #[test]

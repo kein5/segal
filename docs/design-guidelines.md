@@ -25,11 +25,14 @@ screens stay readable when themes or color modes change:
 
 Additional color and elevation rules:
 
-- **Avoid raw scale steps in theme-aware screens.** Although `brand-50..900`
-  and `neutral-50..900` exist in `SegalPalette` and `view!`, scale steps keep a
-  fixed lightest-to-darkest luminance order and do not adapt semantically across
-  dark and light themes. Prefer role tokens whenever a screen must work across
-  both modes.
+- **Avoid raw scale steps in theme-aware screens.** Scale steps (`brand-50..900`
+  and `neutral-50..900`) keep a fixed lightest-to-darkest luminance order and do
+  not adapt semantically across dark and light themes. `segal-cpui-macros` emits
+  a compile-time `deprecated` warning whenever `view!` or `style!` uses a raw
+  scale color utility (`bg-*`, `text-*`, `border-*`, `ring-*`, including state
+  prefixes and `when`). Prefer role tokens whenever a screen must work across
+  both modes, and suppress the warning with `#[allow(deprecated)]` only for
+  intentional palette swatches or fixtures.
 - **Prefer solid borders over overlapping alpha borders.** Use solid neutral
   roles (`border`, `field_border`) for dividers and control outlines so
   intersecting edges do not double-darken. Reserve alpha-blended roles
