@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (unreleased)
+## 0.5.0 - 2026-12-29
 
 - Add three light presets alongside the six dark presets. Diurnal keeps the saved ID `paper` from its earlier name, Paper. Tabloid and Papyrus are new presets. Graphite remains the default.
 - Use `ThemeColors::with_light(true)` to build a light palette from custom colors and `is_light()` to check the mode.
