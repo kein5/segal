@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+- Add three light presets alongside the six dark presets. Diurnal keeps the saved ID `paper` from its earlier name, Paper. Tabloid and Papyrus are new presets. Graphite remains the default.
+- Use `ThemeColors::with_light(true)` to build a light palette from custom colors and `is_light()` to check the mode.
+- Warn at compile time when `view!` or `style!` uses a fixed Brand or Neutral step. Use a role such as `bg-surface` to follow the current theme.
+- Render showcase previews in WebAssembly. Compare motion presets, browse the macro reference and switch between `view!` and function calls in 36 of the 48 component examples.
+
 ## 0.4.0 - 2026-12-28
 
 Segal 0.4.0 targets CPUI 0.4.2 and supports dark mode only. Graphite remains the default theme, and Lilac remains available as a preset.
