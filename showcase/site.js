@@ -393,36 +393,6 @@ function home() {
   livePreview("slider", "Slider", false, main.querySelector(".demo a"));
 }
 
-function reference() {
-  resetPreviewQueue();
-  main.innerHTML = heading("API reference", "Use these macros inside App::ui with ui: &mut cpui::Ui and theme: &SegalTheme.") +
-    `<article class="reference">
-      <pre><code>use cpui::IconName;
-use segal_cpui::*;</code></pre>
-      <section><h2>view!(ui, theme, { … })</h2>
-        <p>Build a CPUI view with nested tags. Put text in quoted strings and Rust expressions in braces. Use a self-closing tag for a leaf such as <code>&lt;round_action /&gt;</code>.</p>
-        <p>Set <code>class</code> to a literal utility list. On containers, <code>when={(active, "bg-selected")}</code> adds a style when the condition is true.</p>
-        <pre><code id="view-code"></code></pre>
-        <a href="#components/buttons">Explore Buttons →</a>
-      </section>
-      <section><h2>style!(theme, "classes") → cpui::Style</h2>
-        <p>Pass a theme and a string literal. The macro starts with a column and checks the utilities at compile time. Pass the result to <code>ui.container</code> to lay out child controls.</p>
-        <pre><code id="style-code"></code></pre>
-        <a href="#components/badge">Explore Status badge →</a>
-        <h3>Container utilities</h3>
-        <dl><dt>flex-row</dt><dd>Horizontal layout</dd>
-        <dt>items-center</dt><dd>Center on the cross axis</dd>
-        <dt>gap-sm</dt><dd>theme.spacing.small</dd>
-        <dt>px-md</dt><dd>theme.spacing.medium on both sides</dd>
-        <dt>rounded-control</dt><dd>theme.radii.control</dd>
-        <dt>bg-surface-elevated</dt><dd>theme.palette.surface_elevated</dd></dl>
-        <a href="https://github.com/kein5/segal/tree/main/macros/src">Macro implementation ↗</a>
-      </section>
-    </article>`;
-  main.querySelector("#view-code").textContent = components.find(([id]) => id === "buttons")[4];
-  main.querySelector("#style-code").textContent = components.find(([id]) => id === "badge")[3];
-}
-
 let motionFrame;
 function presets() {
   cancelAnimationFrame(motionFrame);

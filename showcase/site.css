@@ -193,7 +193,10 @@ button:disabled { color:var(--soft); cursor:default }
 .reference { max-width:800px; overflow-wrap:anywhere }
 .reference section { margin:40px 0; padding-top:28px; border-top:1px solid var(--line) }
 .reference h2 { font-family:monospace; margin-bottom:16px }
-.reference dd { max-width:42vw }
+.reference dl { grid-template-columns:1fr 1fr; font:inherit; color:var(--soft) }
+.reference dt,.reference dd { min-width:0; padding:12px 0; text-align:left }
+.reference dt { padding-right:20px; color:var(--code-ink) }
+.reference h2 { scroll-margin-top:20px }
 .transport { background:var(--panel-bg); padding:18px; border-radius:12px; margin-bottom:24px }
 .transport label { gap:8px }
 .transport select { font:inherit; color:inherit; background:var(--select-bg); padding:7px; border:1px solid var(--control-border); border-radius:6px }
@@ -220,7 +223,9 @@ button:disabled { color:var(--soft); cursor:default }
   .timeline input { flex-basis:100%; order:1 }
   .timeline span { margin-left:auto }
   nav { column-gap:12px; font-size:13px }
-  .reference dd { line-height:1.5 }
+  .reference dl { grid-template-columns:1fr }
+  .reference dt { border:0; padding:12px 0 4px }
+  .reference dd { padding-top:0 }
 }
 @media(min-height:700px) {
   .transport { position:sticky; top:0; z-index:1 }
