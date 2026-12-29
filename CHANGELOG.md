@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-12-29
+
+- Add the compact controls used by ASTAROT in #276. Use `SegalTheme::to_settings_cpui_theme()` and `compact_field_row` for dense settings pages. The new helpers also cover primary actions, notifications, toasts, status banners and state chips.
+- Draw compact node cards and drag previews with `paint_compact_card_frame` and `paint_compact_ghost_card`. Use `graph_ground()` for the canvas background and `PORT_IMAGE_COLOR` for image ports.
+- Shorten the default normal transition from 220 ms to 200 ms. Use `SegalMotion::continuous_enabled` to pause continuous animation when the window loses focus or motion is disabled.
+
 ## 0.5.0 - 2026-12-29
 
 - Add three light presets alongside the six dark presets. Diurnal keeps the saved ID `paper` from its earlier name, Paper. Tabloid and Papyrus are new presets. Graphite remains the default.
