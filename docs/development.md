@@ -5,8 +5,18 @@ Start with the [SEGAL design rules](../README.md), the [design guidelines](desig
 ## Development tools
 
 [Install mise](https://mise.jdx.dev/getting-started.html) and activate it in your shell.
-Review [mise.toml](../mise.toml), then run `mise trust` and `mise install rust cocogitto cargo-deny`
+Review [mise.toml](../mise.toml), then run `mise trust` and `mise install`
 from the repository root to install the tools used by CI.
+
+Run `mise run check:repo` in a full clone. It validates [hk](../hk.pkl), runs actionlint
+with ShellCheck on workflows, checks tracked shell scripts (.sh, .bash, .ksh, .bats),
+scans Git history with gitleaks and queries OSV for Cargo.lock. Review
+[temporary exceptions](../osv-scanner.toml) before they expire.
+
+Run `mise exec -- hk install` once per clone for pre-commit checks and Cocogitto
+commit messages. Gitleaks checks staged changes. The linters read the working
+copies of changed files, so stage any fixes before committing. When upgrading hk,
+update its Pkl schema reference in hk.pkl too.
 
 ## Component showcase
 

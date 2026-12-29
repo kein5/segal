@@ -1,5 +1,11 @@
 # Tools agents use
 
+## Repository skills
+
+[release-segal](../skills/release-segal/SKILL.md) covers the version PR, both crates.io
+packages, the annotated tag, GitHub release and clean consumer build. The
+`.agents/skills` and `.claude/skills` links share this repository's `skills/` directory.
+
 ## Recommended
 
 ### Before updating an external skill pin

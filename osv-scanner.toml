@@ -1,0 +1,25 @@
+# Recheck the maintenance notices when CPUI updates its window and accessibility stacks.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0192"
+effectiveUntil = 2027-02-21
+reason = "winit uses ab_glyph through sctk-adwaita, pulling in ttf-parser via owned_ttf_parser"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+effectiveUntil = 2027-02-21
+reason = "AccessKit and AT-SPI still require zbus 5, which depends on standalone zbus_names"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+effectiveUntil = 2027-02-21
+reason = "The zbus 5 accessibility stack still uses standalone zvariant"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+effectiveUntil = 2027-02-21
+reason = "zvariant 5.15.1 requires the matching zvariant_derive"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0724"
+effectiveUntil = 2027-01-12
+reason = "Linux AT-SPI uses zbus 5.19.0. The 5.19.1 D-Bus fix published on 2026-12-28 clears the 14-day wait on 2027-01-11"
