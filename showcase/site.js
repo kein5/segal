@@ -65,7 +65,7 @@ function showFallback(canvas) {
 }
 
 function renderKey(canvas) {
-  return `${theme.id}|${reduced}|${canvas.dataset.declarative}`;
+  return `${canvas.dataset.id}|${theme.id}|${reduced}|${canvas.dataset.declarative}`;
 }
 
 function drawCanvas(canvas) {
@@ -203,10 +203,10 @@ function catalog() {
     `<div class="tools"><label class="filter"><input type="checkbox" ${declarativeOnly ? "checked" : ""}>Declarative (<code>view!</code>) only</label>` +
     '<input type="search" aria-label="Find a component" placeholder="Find a component…"></div>') +
     '<p class="results" role="status"></p>' +
-    '<div class="grid">' + components.map(([id, name, purpose, , declarative, height]) =>
+    '<div class="grid">' + components.map(([id, name, purpose, imperative, declarative, height]) =>
       `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}" data-declarative="${Boolean(declarative)}">
         ${preview(id, name, height, Boolean(declarative))}
-        <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p>${declarative ? '<span class="tag">view!</span>' : ""}</div></a>`).join("") +
+        <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p>${declarative ? '<span class="tag">view!</span>' : ""} ${imperative.includes("style!(") ? '<span class="tag">style!</span>' : ""}</div></a>`).join("") +
     '</div>';
   const status = main.querySelector(".results");
   const filterBox = main.querySelector("input[type=checkbox]");
@@ -220,8 +220,8 @@ function catalog() {
     declarativeOnly = filterBox.checked;
     const query = searchText(catalogSearch);
     main.querySelectorAll(".tile").forEach((tile, index) => {
-      const [, name, purpose] = components[index];
-      const matchesQuery = searchText(`${name} ${purpose}`).includes(query);
+      const [, name, purpose, imperative] = components[index];
+      const matchesQuery = searchText(`${name} ${purpose} ${imperative.includes("style!(") ? "style!" : ""}`).includes(query);
       const matchesApi = !declarativeOnly || tile.dataset.declarative === "true";
       tile.hidden = !(matchesQuery && matchesApi);
     });
@@ -249,39 +249,43 @@ function updatePreview() {
   frame.dispatchEvent(new Event("configure"));
 }
 
+function livePreview(id, name, declarative, exitTarget) {
+  const frame = canUseWasm() ? document.createElement("iframe") : null;
+  if (frame) {
+    frame.inert = true;
+    frame.title = name + " live preview. Press Escape to leave.";
+    frame.addEventListener("leave", () => {
+      frame.tabIndex = -1;
+      exitTarget.addEventListener("blur", () => frame.removeAttribute("tabindex"), {once:true});
+      exitTarget.focus();
+    });
+    frame.dataset.component = id;
+    frame.dataset.declarative = String(declarative);
+    frame.src = "live.html";
+    main.querySelector(".stage").append(frame);
+    updatePreview();
+  }
+  return frame;
+}
+
 function detail([id, name, purpose, imperative, declarative, height]) {
   let mode = declarative && apiMode === "declarative" ? "declarative" : "imperative";
   const currentCode = () => mode === "declarative" && declarative ? declarative : imperative;
   const switcher = declarative
     ? `<div class="api-switch" role="group" aria-label="API style">
         <button type="button" data-api="declarative" aria-pressed="${mode === "declarative"}">Declarative (<code>view!</code>)</button>
-        <button type="button" data-api="imperative" aria-pressed="${mode === "imperative"}">Imperative</button>
+        <button type="button" data-api="imperative" aria-pressed="${mode === "imperative"}">Imperative${imperative.includes("style!(") ? " (style!)" : ""}</button>
       </div>`
     : '<span class="api-note">Imperative API</span>';
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
     ${heading(name, purpose)}${preview(id, name, height, mode === "declarative")}
     <p class="live-hint">Live preview · Press Esc to leave the preview.</p>
     <div class="bar"><h2>Rust example</h2><div class="bar-actions">${switcher}<button type="button" class="copy">Copy code</button></div></div>
-    <p>Use inside App::ui with a SegalTheme reference named theme.</p>
+    <p>Use inside App::ui with a SegalTheme reference named theme. <a class="inline" href="#api">Macro reference →</a></p>
     <pre><code></code></pre></article>`;
   const canvas = main.querySelector(".stage canvas");
   observePreviews();
-  const frame = canUseWasm() ? document.createElement("iframe") : null;
-  if (frame) {
-    frame.inert = true;
-    frame.title = name + " live preview. Press Escape to leave.";
-    frame.addEventListener("leave", () => {
-      const copy = main.querySelector(".copy");
-      frame.tabIndex = -1;
-      copy.addEventListener("blur", () => frame.removeAttribute("tabindex"), {once:true});
-      copy.focus();
-    });
-    frame.dataset.component = id;
-    frame.dataset.declarative = String(mode === "declarative");
-    frame.src = "live.html";
-    main.querySelector(".stage").append(frame);
-    updatePreview();
-  }
+  const frame = livePreview(id, name, mode === "declarative", main.querySelector(".copy"));
   const codeBlock = main.querySelector("pre code");
   const copyButton = main.querySelector(".copy");
   codeBlock.textContent = currentCode();
@@ -347,61 +351,190 @@ function palette() {
 preference.onchange = event => {
   if (reduced === event.matches) return;
   reduced = event.matches;
+  const reduce = main.querySelector("#reduce");
+  if (reduce) {
+    reduce.checked = reduced;
+    reduce.onchange();
+    return;
+  }
   for (const canvas of main.querySelectorAll(".stage canvas")) {
     delete canvas.dataset.renderedKey;
   }
   observePreviews();
   updatePreview();
-  if (!main.querySelector(".motion")) return;
-  const controls = "h1, input, button";
-  const index = [...main.querySelectorAll(controls)].indexOf(document.activeElement);
-  presets();
-  if (index >= 0) {
-    const target = main.querySelectorAll(controls)[index];
-    if (target.disabled) main.querySelector("input").focus();
-    else target.focus({preventScroll:true});
-  }
 };
 
-function presets() {
+function home() {
+  document.title = "SEGAL · Design system for CPUI";
+  main.innerHTML = `<div class="hero">
+    <div><span class="eyebrow">SEGAL / Rust + CPUI</span>
+      <h1 tabindex="-1">A design system<br>for CPUI.</h1>
+      <p>Build Rust interfaces with shared colors, spacing and motion. Explore ${components.length} components and try them across ${themes.length} themes.</p>
+      <div class="tools"><a class="cta" href="#components">Browse components →</a>
+      <a href="#api">API reference</a></div>
+    </div>
+    <section class="demo"><div class="bar"><h2>Try the slider</h2><span class="eyebrow">WebAssembly</span></div>
+      ${preview("slider", "Slider")}
+      <p class="live-hint">Drag to change the volume. Press Esc to leave.</p>
+      <a href="#components/slider">View Rust example →</a>
+    </section></div>
+    <div class="grid paths">
+      <a href="#tokens"><h2>Design tokens →</h2><p>Inspect the current palette, type scale and dimensions.</p>
+        <div class="ramp">${theme.colors.map(([step]) => `<span style="background:var(--brand-${step})"></span>`).join("")}</div></a>
+      <a href="#motion"><h2>Motion playground →</h2><p>Compare ${motion.length} presets on the same component, frame by frame.</p></a>
+      <a href="#api"><h2>Rust macros →</h2><p>Compose a view with <code>view!</code> and reuse container styles with <code>style!</code>.</p></a>
+    </div>`;
+  observePreviews();
+  livePreview("slider", "Slider", false, main.querySelector(".demo a"));
+}
+
+function reference() {
   resetPreviewQueue();
-  main.innerHTML = heading("Motion", "Play one cycle sampled from each SEGAL preset.",
-    `<label><input type="checkbox" ${reduced ? "checked" : ""}>Reduce motion</label>`) +
-    '<div class="grid">' + motion.map(([name, intent, normal, quiet]) => {
-      const [ms, playback] = reduced ? quiet : normal;
-      const label = ms ? "▶ Play" : "Off";
-      const accessibleName = ms ? `Play ${name}` : `${name} ${label}`;
-      return `<section class="motion"><div class="bar"><h2>${name}</h2>
-        <button aria-label="${accessibleName}" ${ms ? "" : "disabled"}>${label}</button></div>
-        <p>${intent} · ${ms} ms${playback === "Repeat" ? " · Repeats" : ""}</p>
-        <div class="stage"><div class="mark"></div></div></section>`;
-    }).join("") + "</div>";
-  main.querySelector("input").onchange = event => {
-    reduced = event.target.checked;
-    presets();
-    main.querySelector("input").focus({preventScroll:true});
+  main.innerHTML = heading("API reference", "Use these macros inside App::ui with ui: &mut cpui::Ui and theme: &SegalTheme.") +
+    `<article class="reference">
+      <pre><code>use cpui::IconName;
+use segal_cpui::*;</code></pre>
+      <section><h2>view!(ui, theme, { … })</h2>
+        <p>Build a CPUI view with nested tags. Put text in quoted strings and Rust expressions in braces. Use a self-closing tag for a leaf such as <code>&lt;round_action /&gt;</code>.</p>
+        <p>Set <code>class</code> to a literal utility list. On containers, <code>when={(active, "bg-selected")}</code> adds a style when the condition is true.</p>
+        <pre><code id="view-code"></code></pre>
+        <a href="#components/buttons">Explore Buttons →</a>
+      </section>
+      <section><h2>style!(theme, "classes") → cpui::Style</h2>
+        <p>Pass a theme and a string literal. The macro starts with a column and checks the utilities at compile time. Pass the result to <code>ui.container</code> to lay out child controls.</p>
+        <pre><code id="style-code"></code></pre>
+        <a href="#components/badge">Explore Status badge →</a>
+        <h3>Container utilities</h3>
+        <dl><dt>flex-row</dt><dd>Horizontal layout</dd>
+        <dt>items-center</dt><dd>Center on the cross axis</dd>
+        <dt>gap-sm</dt><dd>theme.spacing.small</dd>
+        <dt>px-md</dt><dd>theme.spacing.medium on both sides</dd>
+        <dt>rounded-control</dt><dd>theme.radii.control</dd>
+        <dt>bg-surface-elevated</dt><dd>theme.palette.surface_elevated</dd></dl>
+        <a href="https://github.com/kein5/segal/tree/main/macros/src">Macro implementation ↗</a>
+      </section>
+    </article>`;
+  main.querySelector("#view-code").textContent = components.find(([id]) => id === "buttons")[4];
+  main.querySelector("#style-code").textContent = components.find(([id]) => id === "badge")[3];
+}
+
+let motionFrame;
+function presets() {
+  cancelAnimationFrame(motionFrame);
+  const choices = ["buttons", "badge", "alert", "switch", "avatar", "status-card", "slider"];
+  main.innerHTML = heading("Motion playground", "Compare all presets on one clock. Drag the timeline to pause and inspect a frame.") +
+    `<div class="transport">
+      <div class="tools">
+        <label>Component <select id="subject"></select></label>
+        <label>Speed <select id="speed"><option value=".1">0.1×</option><option value=".25" selected>0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select></label>
+        <label class="filter"><input type="checkbox" id="short">First 250 ms</label>
+        <label class="filter"><input type="checkbox" id="loop" ${reduced ? "" : "checked"}>Loop</label>
+        <label class="filter"><input type="checkbox" id="reduce" ${reduced ? "checked" : ""}>Reduce motion</label>
+      </div>
+      <div class="timeline"><button disabled>Play all</button><button disabled>Restart</button>
+        <input disabled aria-label="Elapsed milliseconds" type="range" min="0" value="0">
+        <span></span></div>
+    </div>
+    <div class="grid comparisons">${motion.map(([name, intent]) =>
+      `<section class="motion"><div class="bar"><h2>${name}</h2><small></small></div>
+       <p>${intent}</p>${preview("buttons", "Buttons")}<div class="values"></div></section>`).join("")}</div>`;
+  const subject = main.querySelector("#subject");
+  for (const id of choices) {
+    const [, name] = components.find(row => row[0] === id);
+    subject.add(new Option(name, id));
+  }
+  const speed = main.querySelector("#speed");
+  const short = main.querySelector("#short");
+  const loop = main.querySelector("#loop");
+  const reduce = main.querySelector("#reduce");
+  const [play, restart, slider, clock] = main.querySelector(".timeline").children;
+  const cards = [...main.querySelectorAll(".motion")].map(section => ({
+    canvas: section.querySelector("canvas"), time: section.querySelector("small"),
+    values: section.querySelector(".values")
+  }));
+  let elapsed = 0, duration, playing = false, last;
+  function paint() {
+    const ms = Math.min(elapsed, duration);
+    slider.value = Math.round(ms);
+    clock.textContent = Math.round(ms) + " ms";
+    if (!wasmModule) return;
+    const samples = wasmModule.sample_motion(reduced, ms);
+    cards.forEach(({canvas, values}, i) => {
+      const [opacity, scale, x] = samples.subarray(i * 3, i * 3 + 3);
+      canvas.style.opacity = opacity;
+      canvas.style.transform = `translateX(${x}px) scale(${scale})`;
+      const label = `Opacity ${opacity.toFixed(2)}  ×${scale.toFixed(3)}  x ${x.toFixed(1)}px`;
+      if (values.textContent !== label) values.textContent = label;
+    });
+  }
+  function run(active) {
+    cancelAnimationFrame(motionFrame);
+    playing = active;
+    play.textContent = active ? "Pause" : "Play all";
+    if (active) {
+      if (elapsed >= duration) elapsed = 0;
+      last = performance.now();
+      motionFrame = requestAnimationFrame(tick);
+    }
+  }
+  function tick(now) {
+    elapsed += Math.max(0, now - last) * Number(speed.value);
+    last = now;
+    if (loop.checked) elapsed %= duration + 100;
+    else if (elapsed >= duration) run(false);
+    paint();
+    if (playing) motionFrame = requestAnimationFrame(tick);
+  }
+  function configure(reset = false) {
+    const specs = motion.map(row => row[reduced ? 3 : 2]);
+    duration = Math.max(...specs.map(([ms]) => ms));
+    short.disabled = duration <= 250;
+    if (short.checked) duration = Math.min(250, duration);
+    slider.max = duration;
+    elapsed = reset ? (reduced ? duration / 2 : 0) : Math.min(elapsed, duration);
+    cards.forEach(({canvas, time}, i) => {
+      const [ms, playback] = specs[i];
+      time.textContent = ms ? `${ms} ms · ${playback}` : "Off";
+      canvas.dataset.id = subject.value;
+      canvas.dataset.name = subject.selectedOptions[0].text;
+      canvas.setAttribute("aria-label", previewLabel(canvas.dataset.name));
+    });
+    observePreviews();
+    paint();
+  }
+  subject.onchange = short.onchange = () => configure();
+  reduce.onchange = () => {
+    reduced = reduce.checked;
+    if (reduced) {
+      run(false);
+      loop.checked = false;
+    }
+    configure(true);
   };
-  main.querySelectorAll(".motion").forEach((section, i) => {
-    section.querySelector("button").onclick = () => {
-      const [ms, , samples] = motion[i][reduced ? 3 : 2];
-      const mark = section.querySelector(".mark");
-      mark.getAnimations().forEach(animation => animation.cancel());
-      mark.animate(samples.map(([opacity, scale, x]) => ({
-        opacity, transform: `translateX(${x}px) scale(${scale})`
-      })), {duration:ms, fill:"forwards"});
-    };
+  play.onclick = () => run(!playing);
+  restart.onclick = () => { elapsed = 0; run(true); };
+  slider.oninput = () => { run(false); elapsed = Number(slider.value); paint(); };
+  reduce.onchange();
+  loadWasm().then(mod => {
+    if (!mod || !play.isConnected) return;
+    play.disabled = restart.disabled = slider.disabled = false;
+    paint();
+    if (!reduced) run(true);
   });
 }
 
 function route() {
-  const tab = location.hash.slice(1);
+  cancelAnimationFrame(motionFrame);
+  const tab = location.hash.slice(1) || "home";
   const component = components.find(([id]) => location.hash === `#components/${id}`);
-  const page = ["tokens", "motion"].includes(tab) ? tab : "components";
+  const page = ["home", "api", "tokens", "motion"].includes(tab) ? tab : "components";
   document.querySelectorAll("nav a").forEach(link => {
     if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  if (page === "tokens") palette();
+  if (page === "home") home();
+  else if (page === "api") reference();
+  else if (page === "tokens") palette();
   else if (page === "motion") presets();
   else if (component) detail(component);
   else catalog();

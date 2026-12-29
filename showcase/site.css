@@ -135,10 +135,6 @@ dd { text-align:right; margin:0 }
 .motion { padding:22px; border-top:1px solid var(--line) }
 .motion .bar { margin:0; flex-wrap:wrap; overflow-wrap:anywhere }
 .motion .stage { min-height:136px; margin-top:18px }
-.mark { width:44px; height:44px; border-radius:12px; background:var(--primary) }
-@media(forced-colors:active) {
-  .mark { background:CanvasText }
-}
 input[type=checkbox] { accent-color:var(--primary); width:18px; height:18px }
 [hidden] { display:none }
 @media(650px < width <= 960px) {
@@ -178,3 +174,60 @@ button:disabled { color:var(--soft); cursor:default }
 .stage:has(iframe:not([inert])) canvas { visibility:hidden }
 .live-hint { display:none; font-size:14px }
 .stage:has(iframe:not([inert])) + .live-hint { display:block }
+
+.hero { display:grid; grid-template-columns:1fr 1fr; gap:6%; align-items:center; margin:36px 0 88px }
+.hero h1 { margin:18px 0; font-size:clamp(44px,5.6vw,76px); line-height:1.04 }
+.hero p { max-width:46ch; font-size:17px }
+.eyebrow { font:600 13px monospace; letter-spacing:.06em; color:var(--highlight) }
+.hero .tools { margin-top:28px; gap:24px }
+.cta { border-radius:8px; background:var(--ink); color:var(--page-bg); padding:12px 18px; font-weight:600 }
+.cta:hover { background:var(--highlight); color:var(--page-bg) }
+.demo { min-width:0 }
+.demo .bar { margin:0 0 14px; flex-wrap:wrap }
+.demo .stage { position:relative; min-height:272px }
+.demo a,.reference a,.inline { color:var(--highlight) }
+.demo a { display:inline-block; margin-top:14px }
+.paths a { border-top:1px solid var(--line); padding:22px 0 }
+.ramp { display:flex; height:10px; border-radius:4px; overflow:hidden; margin-top:16px }
+.ramp span { flex:1 }
+.reference { max-width:800px; overflow-wrap:anywhere }
+.reference section { margin:40px 0; padding-top:28px; border-top:1px solid var(--line) }
+.reference h2 { font-family:monospace; margin-bottom:16px }
+.reference dd { max-width:42vw }
+.transport { background:var(--panel-bg); padding:18px; border-radius:12px; margin-bottom:24px }
+.transport label { gap:8px }
+.transport select { font:inherit; color:inherit; background:var(--select-bg); padding:7px; border:1px solid var(--control-border); border-radius:6px }
+.timeline { display:flex; align-items:center; gap:12px; margin-top:16px }
+.timeline button:first-child { min-width:90px; background:var(--pressed-bg) }
+.timeline input { min-width:0; flex:1; accent-color:var(--highlight); padding:0 }
+.timeline span { font:14px monospace; text-align:right; width:8ch }
+.comparisons { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px }
+.comparisons .motion { padding:14px 0; min-width:0 }
+.motion .bar { gap:4px 10px }
+.motion h2 { font-size:16px }
+.motion small,.values { font:12px monospace; color:var(--soft); white-space:pre }
+.motion p { font-size:14px }
+.motion .stage { padding:0; margin:12px 0; min-height:144px }
+@media(max-width:1080px) {
+  header .wrap { column-gap:18px }
+  nav { column-gap:16px }
+}
+@media(max-width:820px) {
+  .hero { grid-template-columns:1fr; gap:40px; margin:0 0 40px }
+}
+@media(max-width:540px) {
+  .timeline { flex-wrap:wrap }
+  .timeline input { flex-basis:100%; order:1 }
+  .timeline span { margin-left:auto }
+  nav { column-gap:12px; font-size:13px }
+  .reference dd { line-height:1.5 }
+}
+@media(min-height:700px) {
+  .transport { position:sticky; top:0; z-index:1 }
+}
+@media(max-width:540px) {
+  .transport { padding:12px }
+  .transport .tools { gap:8px 12px }
+  .transport label { font-size:13px; gap:4px }
+  .timeline { margin-top:10px; gap:8px }
+}
