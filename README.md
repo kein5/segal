@@ -68,7 +68,7 @@ This is **Graphite**, the default theme. Its accent color (`#9aa8f0`) sets the h
 
 The other dark presets are **Lilac**, **Midnight**, **Lagoon**, **Forest** and **Rose**. Lilac is the former Dark Studio with the same colors. Its saved ID is still `dark_plum`, so existing settings keep their look.
 
-Choose **Diurnal** for cool white with indigo accents, **Tabloid** for grey newsprint with red accents or **Papyrus** for yellowed paper with brown accents. Diurnal keeps Paper’s colors and saved ID `paper`.
+Choose **Diurnal** for cool white with indigo accents, **Tabloid** for white with muted green surfaces and accents or **Papyrus** for yellowed paper with brown accents. Diurnal keeps Paper’s colors and saved ID `paper`.
 
 <details><summary>Graphite hex values for all ten steps</summary>
 
