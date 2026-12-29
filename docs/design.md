@@ -24,6 +24,10 @@ composition and interaction. Start with concrete ASTAROT tasks. Keep CPUI in cha
 of input, focus and accessibility primitives. Add a SEGAL component where a screen
 needs shared layout, semantic colors, behavior or motion.
 
+For cross-cutting token usage, state handling, density, motion, Japanese copy
+and external design-system reference boundaries, see
+[design-guidelines.md](design-guidelines.md).
+
 Preserve the [color rules](../README.md), including 4.5:1 text contrast against
 the actual fill, existing tokens, reduced motion and compatibility with callers.
 Record conflicts in the PR for a decision before adopting the conflicting treatment.
