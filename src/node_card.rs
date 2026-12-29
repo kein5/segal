@@ -4,8 +4,8 @@
 //! - Header ([`CARD_HEADER_HEIGHT`], 40 px): a darker band (`palette.rail`) from edge to edge with
 //!   the icon of the kind of node, its name, and its switch. The right edge holds a resize strip
 //!   ([`RESIZE_REACH`]) with a vertical grip.
-//! - Ports ([`CARD_PORTS_TOP`], rows of [`PORT_ROW_HEIGHT`]): a circle (or vertical double-ring
-//!   capsule for multi-input ports) in the color of its type on the edge of the card, inputs on
+//! - Ports ([`CARD_PORTS_TOP`], rows of [`PORT_ROW_HEIGHT`]): a circle or double ring
+//!   in the color of its type on the edge of the card, inputs on
 //!   the left and outputs on the right, and its name beside it.
 //! - Settings (only while they are open): laid out with [`CardSettingsLayout`] and
 //!   [`card_setting_row`] / [`card_value_row`] / [`card_settings_foot`], either directly or through
@@ -15,7 +15,7 @@
 //!   that opens and closes the settings ([`card_drawer_handle`]). It moves down with the settings
 //!   and stays in the corner.
 //!
-//! Every line of text is centered on the shape beside it with [`crate::centered_line_top`].
+//! The compact canvas painters use fixed text offsets and circular sockets at all zoom levels.
 //! The height of a closed card depends on its ports alone, never on what the node does.
 
 use crate::state_mark::{ItemMark, paint_mark_in};
@@ -30,7 +30,7 @@ use cpui::{
 pub const CARD_WIDTH: f32 = 284.0;
 /// Extra horizontal padding on each side of the node widget canvas so port circles
 /// centered on `x = 0` and `x = CARD_WIDTH` never clip against the widget bounds.
-pub const PORT_OVERHANG: f32 = 8.0;
+pub const PORT_OVERHANG: f32 = PORT_RADIUS_COMPATIBLE + 4.0;
 /// Total logical width of the node widget canvas (`CARD_WIDTH + 2 * PORT_OVERHANG`).
 pub const CARD_WIDGET_WIDTH: f32 = CARD_WIDTH + PORT_OVERHANG * 2.0;
 
@@ -77,7 +77,7 @@ pub const TITLE_W: f32 = TOGGLE_X - TITLE_X - 8.0;
 pub const TITLE_H: f32 = CARD_HEADER_HEIGHT - 2.0 * TITLE_Y;
 
 /// How far the resize strip reaches either side of the right edge of the header.
-pub const RESIZE_REACH: f32 = PORT_OVERHANG;
+pub const RESIZE_REACH: f32 = 8.0;
 /// The resize strip spans the header band, staying above the first output port's hit circle.
 pub const RESIZE_BOTTOM: f32 = CARD_HEADER_HEIGHT;
 /// Size of the resize grip at rest, drawn inside the right edge of the header.
@@ -89,7 +89,7 @@ pub const RESIZE_GRIP_H: f32 = 26.0;
 pub const DRAWER_HANDLE_WIDTH: f32 = 56.0;
 const DRAWER_HANDLE_END: f32 = 4.0;
 /// How long the settings of a card take to open and to close, in seconds.
-pub const DRAWER_SECONDS: f32 = 0.2;
+pub const DRAWER_SECONDS: f32 = crate::SegalMotion::default_motion().normal;
 
 /// Card outer corner radius.
 pub const CARD_RADIUS: f32 = 12.0;
@@ -123,7 +123,7 @@ pub struct CardPortSpec<'a> {
     pub label: &'a str,
     pub color: Color,
     pub state: PortVisualState,
-    /// True for multi-input ports so they render with a distinct non-color shape (vertical double-ring capsule).
+    /// Multi-input ports use a double ring, elongated on standard cards and round on compact cards.
     pub multi: bool,
 }
 
@@ -137,7 +137,7 @@ pub struct CardFrameSpec<'a> {
     /// shield over the corner of the icon says so.
     pub confirmed: Option<bool>,
     pub toggle_on: bool,
-    /// Renders card contents at 52% opacity when the node is stopped or off.
+    /// Dim inactive nodes with stronger ink on light backgrounds.
     pub inactive_dimmed: bool,
     pub selected: bool,
     pub multi_selected: bool,
@@ -379,6 +379,8 @@ pub fn hit_test_at(width: f32, card_x: f32, card_y: f32, in_count: usize, out_co
 pub const PORT_AUDIO_COLOR: Color = Color::hex(0x2dd4bf);
 /// Standard violet/purple color for Text ports (fixed by type per screen rules).
 pub const PORT_TEXT_COLOR: Color = Color::hex(0xa78bfa);
+/// Image data on a dark graph.
+pub const PORT_IMAGE_COLOR: Color = Color::hex(0x38bdf8);
 /// Active green status dot color.
 pub const STATUS_ACTIVE_GREEN: Color = Color::hex(0x34d399);
 
@@ -423,18 +425,45 @@ pub fn paint_card_frame(
     feedback: CardFeedback,
     draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
 ) {
-    paint_frame(p, fonts, theme, spec, feedback, false, draw_icon);
+    paint_frame(p, CardStyle::Standard(fonts), theme, spec, feedback, false, draw_icon);
+}
+
+/// Paint a zoomable card with fixed text offsets, circular multi-input rings and a fading grip.
+pub fn paint_compact_card_frame(
+    p: &mut cpui::Painter<'_>,
+    theme: &SegalTheme,
+    spec: &CardFrameSpec<'_>,
+    feedback: CardFeedback,
+    draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
+) {
+    paint_frame(p, CardStyle::Compact, theme, spec, feedback, false, draw_icon);
+}
+
+#[derive(Clone, Copy)]
+enum CardStyle<'a> {
+    Standard(&'a FontSystem),
+    Compact,
+}
+
+impl CardStyle<'_> {
+    fn line_top(self, font: Font, middle: f32) -> f32 {
+        match self {
+            Self::Standard(fonts) => centered_line_top(fonts, font, middle),
+            Self::Compact => middle - font.size * 0.72,
+        }
+    }
 }
 
 fn paint_frame(
     p: &mut cpui::Painter<'_>,
-    fonts: &FontSystem,
+    style: CardStyle<'_>,
     theme: &SegalTheme,
     spec: &CardFrameSpec<'_>,
     feedback: CardFeedback,
     own_switch: bool,
     draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
 ) {
+    let compact = matches!(style, CardStyle::Compact);
     let width = spec.width;
     let toggle_x = width - 12. - TOGGLE_W;
     let palette = theme.palette;
@@ -442,7 +471,11 @@ fn paint_frame(
     let open = spec.settings.is_some_and(|rows| rows > 0.0);
     let ox = PORT_OVERHANG;
     let card_rect = Rect::new(ox, 0.0, width, h);
-    let content_alpha = if spec.inactive_dimmed { INACTIVE_OPACITY } else { 1.0 };
+    let content_alpha = match (spec.inactive_dimmed, palette.is_light()) {
+        (false, _) => 1.0,
+        (true, true) => crate::tokens::LIGHT_INACTIVE_OPACITY,
+        (true, false) => INACTIVE_OPACITY,
+    };
 
     // Focus, the resize grip and the switch colors always reflect the current state.
     let hover =
@@ -509,7 +542,7 @@ fn paint_frame(
     let fitted_title = fit_identifier(p, title_font, spec.title, toggle_x - TITLE_X - 8.);
     p.text(
         title_font,
-        (ox + TITLE_X, centered_line_top(fonts, title_font, HEADER_CENTER_Y)),
+        (ox + TITLE_X, style.line_top(title_font, HEADER_CENTER_Y)),
         &fitted_title,
         palette.text.alpha(content_alpha.max(0.76)),
     );
@@ -532,7 +565,7 @@ fn paint_frame(
     let words = fit_text_width(p, status_font, spec.status_text, room);
     p.text(
         status_font,
-        (ox + STATUS_TEXT_X, centered_line_top(fonts, status_font, foot_y)),
+        (ox + STATUS_TEXT_X, style.line_top(status_font, foot_y)),
         &words,
         status_color(theme, spec.mark),
     );
@@ -540,14 +573,25 @@ fn paint_frame(
         paint_level_meter(
             p,
             ox + width - 12.0 - handle - 26.0,
-            foot_y,
+            if compact { foot_y - 0.5 } else { foot_y },
             level.clamp(0.0, 1.0),
             STATUS_ACTIVE_GREEN,
             palette.border,
         );
     }
 
-    if spec.hovered || spec.focused || spec.selected || spec.resize_active {
+    if compact && !spec.resize_active {
+        let grip_alpha = if spec.focused {
+            1.0
+        } else if p.theme().motion_enabled(cpui::MotionEffect::Feedback) {
+            hover.max(selection)
+        } else {
+            f32::from(spec.hovered || spec.selected)
+        };
+        if grip_alpha > 0.0 {
+            p.rounded(Rect::new(ox + width - 5., 7., 3., 26.), 1.5, palette.focus.alpha(palette.focus.a * grip_alpha));
+        }
+    } else if spec.hovered || spec.focused || spec.selected || spec.resize_active {
         let (grip_w, grip_color) = if spec.resize_active {
             (RESIZE_GRIP_W + 2.0, palette.focus)
         } else if spec.selected || spec.focused {
@@ -564,7 +608,7 @@ fn paint_frame(
     let port_font = Font::ui(theme.typography.description);
     for (idx, port) in spec.in_ports.iter().enumerate() {
         let (cx, cy) = port_center_widget(PortDirection::In, idx);
-        paint_port_circle(p, (cx, cy), port, content_alpha, palette.focus, palette.surface);
+        paint_port(compact, p, (cx, cy), port, content_alpha, palette.focus, palette.surface);
         if spec.show_detail {
             let label_alpha = match port.state {
                 PortVisualState::Incompatible => INCOMPATIBLE_PORT_OPACITY,
@@ -575,7 +619,7 @@ fn paint_frame(
             let fitted = fit_identifier(p, port_font, port.label, max_w);
             p.text(
                 port_font,
-                (ox + PORT_LABEL_INSET, centered_line_top(fonts, port_font, cy)),
+                (ox + PORT_LABEL_INSET, style.line_top(port_font, cy)),
                 &fitted,
                 palette.secondary_text.alpha(label_alpha),
             );
@@ -584,7 +628,7 @@ fn paint_frame(
     for (idx, port) in spec.out_ports.iter().enumerate() {
         let (_, cy) = port_center_at(width, PortDirection::Out, idx);
         let cx = ox + width;
-        paint_port_circle(p, (cx, cy), port, content_alpha, palette.focus, palette.surface);
+        paint_port(compact, p, (cx, cy), port, content_alpha, palette.focus, palette.surface);
         if spec.show_detail {
             let label_alpha = match port.state {
                 PortVisualState::Incompatible => INCOMPATIBLE_PORT_OPACITY,
@@ -596,7 +640,7 @@ fn paint_frame(
             let tw = p.measure(port_font, &fitted);
             p.text(
                 port_font,
-                (ox + width - PORT_LABEL_INSET - tw, centered_line_top(fonts, port_font, cy)),
+                (ox + width - PORT_LABEL_INSET - tw, style.line_top(port_font, cy)),
                 &fitted,
                 palette.secondary_text.alpha(label_alpha),
             );
@@ -604,7 +648,7 @@ fn paint_frame(
     }
 }
 
-/// The words can take a second size on a graph drawn small, where the names of the ports do not fit.
+/// On a small graph the status can use a different size from the port labels.
 fn status_font(theme: &SegalTheme, detail: bool) -> Font {
     Font::ui(if detail { theme.typography.description } else { theme.typography.description.min(20.0) })
 }
@@ -620,6 +664,30 @@ fn status_color(theme: &SegalTheme, mark: ItemMark) -> Color {
 /// row, `opposite`, has its own name there.
 pub fn port_label_room(width: f32, opposite: bool) -> f32 {
     if opposite { width * 0.44 } else { width - 2. * PORT_LABEL_INSET }
+}
+
+fn feedback_strength(p: &cpui::Painter<'_>, animated: f32) -> f32 {
+    if p.response().focused() {
+        1.0
+    } else if p.theme().motion_enabled(cpui::MotionEffect::Feedback) {
+        animated
+    } else {
+        f32::from(p.response().hovered())
+    }
+}
+
+fn finish_card_button(ui: &mut Ui<'_>, key: &'static str, response: Response, keyboard: bool) -> (Response, bool) {
+    let lit_now = response.hovered() || response.focused();
+    let prev = ui.local_mut(key, || false, |old| std::mem::replace(old, lit_now));
+    if prev != lit_now && ui.theme().motion_enabled(cpui::MotionEffect::Feedback) {
+        ui.request_repaint();
+    }
+    if response.hovered() {
+        ui.set_cursor(CursorIcon::Pointer);
+    }
+    let keyed = keyboard && (ui.key_pressed_on(&response, Key::Enter) || ui.key_pressed_on(&response, Key::Space));
+    let pressed = response.clicked() || keyed;
+    (response, pressed)
 }
 
 /// The handle in the lower right corner of a card that opens and closes its settings: a chevron that
@@ -638,6 +706,8 @@ pub fn card_drawer_handle(
     keyboard: bool,
 ) -> (Response, bool) {
     let palette = theme.palette;
+    let prev_lit = ui.local("card-drawer-lit", || false);
+    let lit_t = ui.animate("card-drawer-lit", f32::from(prev_lit));
     let mut response = None;
     ui.row().w(card_width - DRAWER_HANDLE_END).h(CARD_FOOT_HEIGHT).justify_end().children(|ui| {
         let mut canvas = ui
@@ -649,14 +719,14 @@ pub fn card_drawer_handle(
             canvas = canvas.keys(&[Key::Enter, Key::Space]);
         }
         response = Some(canvas.paint(|p| {
-            let lit = p.response().hovered() || p.response().focused();
+            let t = feedback_strength(p, lit_t);
             // The chevron ends where the switch above it does.
             let middle = (DRAWER_HANDLE_WIDTH + DRAWER_HANDLE_END - 12.0 - 6.5, CARD_FOOT_HEIGHT * 0.5);
-            if lit && detail {
+            if t > 0.0 && detail {
                 p.rounded(
                     Rect::new(middle.0 - 13.0, middle.1 - 11.0, 26.0, 22.0),
                     theme.radii.small,
-                    palette.surface_elevated,
+                    palette.surface_elevated.alpha(palette.surface_elevated.a * t),
                 );
             }
             // Few pixels are left of it at a small zoom: a larger and heavier mark stays a chevron.
@@ -670,17 +740,12 @@ pub fn card_drawer_handle(
             p.stroke_path(
                 &mark,
                 StrokeStyle::new(stroke).cap(LineCap::Round).join(LineJoin::Round),
-                if lit { palette.text } else { palette.description_text },
+                palette.description_text.mix(palette.text, t),
             );
         }));
     });
     let response = response.expect("the handle is drawn");
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    let keyed = keyboard && (ui.key_pressed_on(&response, Key::Enter) || ui.key_pressed_on(&response, Key::Space));
-    let pressed = response.clicked() || keyed;
-    (response, pressed)
+    finish_card_button(ui, "card-drawer-lit", response, keyboard)
 }
 
 /// The words of the state at the foot of a card, as a button that leads to where what they say is
@@ -699,8 +764,9 @@ pub fn card_status_way(
     detail: bool,
     keyboard: bool,
 ) -> (Response, bool) {
+    let prev_lit = ui.local("card-status-lit", || false);
+    let lit_t = ui.animate("card-status-lit", f32::from(prev_lit));
     let mut response = None;
-    let fonts = ui.font_system().clone();
     // From the left of the mark, which belongs to the words.
     let start = STATUS_MARK_X - STATUS_MARK_SIZE;
     let room = status_room(card_width, settings);
@@ -714,12 +780,13 @@ pub fn card_status_way(
         if keyboard {
             canvas = canvas.keys(&[Key::Enter, Key::Space]);
         }
-        let (font, color, lit_color) = (status_font(theme, detail), status_color(theme, mark), theme.palette.text);
+        let (font, base_color, lit_color) = (status_font(theme, detail), status_color(theme, mark), theme.palette.text);
         response = Some(canvas.paint(|p| {
             let (left, middle) = (STATUS_TEXT_X - start, CARD_FOOT_HEIGHT * 0.5);
-            let color = if p.response().hovered() || p.response().focused() { lit_color } else { color };
+            let t = feedback_strength(p, lit_t);
+            let color = base_color.mix(lit_color, t);
             let words = fit_text_width(p, font, &words, room - STATUS_ARROW_WIDTH);
-            p.text(font, (left, centered_line_top(&fonts, font, middle)), &words, color);
+            p.text(font, (left, CardStyle::Compact.line_top(font, middle)), &words, color);
             let end = left + p.measure(font, &words) + 6.0;
             let mut arrow = Path::new();
             arrow.move_to(end, middle - 3.6).line_to(end + 3.6, middle).line_to(end, middle + 3.6);
@@ -727,12 +794,7 @@ pub fn card_status_way(
         }));
     });
     let response = response.expect("the button is drawn");
-    if response.hovered() {
-        ui.set_cursor(CursorIcon::Pointer);
-    }
-    let keyed = keyboard && (ui.key_pressed_on(&response, Key::Enter) || ui.key_pressed_on(&response, Key::Space));
-    let pressed = response.clicked() || keyed;
-    (response, pressed)
+    finish_card_button(ui, "card-status-lit", response, keyboard)
 }
 
 /// The room for the words of the state on a card that is `width` wide, beside the handle of its
@@ -1019,7 +1081,7 @@ impl<'a> NodeCard<'a> {
                             settings: has_settings.then_some(body),
                             ..spec.clone()
                         };
-                        paint_frame(p, &fonts, &flat, &spec, feedback, detail, draw_icon);
+                        paint_frame(p, CardStyle::Standard(&fonts), &flat, &spec, feedback, detail, draw_icon);
                         if !detail && body > 0.0 {
                             paint_settings_bars(p, &flat, layout, (width, settings_top), fields, body);
                         }
@@ -1140,6 +1202,38 @@ pub fn paint_ghost_card(
     in_count: usize,
     out_count: usize,
 ) {
+    paint_ghost(p, CardStyle::Standard(fonts), theme, at, zoom, title, draw_icon, icon_color, in_count, out_count);
+}
+
+/// Placement preview for [`paint_compact_card_frame`].
+#[allow(clippy::too_many_arguments)]
+pub fn paint_compact_ghost_card(
+    p: &mut cpui::Painter<'_>,
+    theme: &SegalTheme,
+    at: (f32, f32),
+    zoom: f32,
+    title: &str,
+    draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
+    icon_color: Color,
+    in_count: usize,
+    out_count: usize,
+) {
+    paint_ghost(p, CardStyle::Compact, theme, at, zoom, title, draw_icon, icon_color, in_count, out_count);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint_ghost(
+    p: &mut cpui::Painter<'_>,
+    style: CardStyle<'_>,
+    theme: &SegalTheme,
+    at: (f32, f32),
+    zoom: f32,
+    title: &str,
+    draw_icon: impl FnOnce(&mut cpui::Painter<'_>, (f32, f32), Color),
+    icon_color: Color,
+    in_count: usize,
+    out_count: usize,
+) {
     let palette = theme.palette;
     let w = CARD_WIDTH * zoom;
     let h = card_height(in_count, out_count) * zoom;
@@ -1172,7 +1266,7 @@ pub fn paint_ghost_card(
     let fitted = fit_identifier(p, font, title, TITLE_W * zoom);
     p.text(
         font,
-        (at.0 + TITLE_X * zoom, centered_line_top(fonts, font, at.1 + HEADER_CENTER_Y * zoom)),
+        (at.0 + TITLE_X * zoom, style.line_top(font, at.1 + HEADER_CENTER_Y * zoom)),
         &fitted,
         palette.text.alpha(0.85),
     );
@@ -1212,7 +1306,8 @@ fn paint_card_toggle(p: &mut cpui::Painter<'_>, x: f32, theme: &SegalTheme, on: 
     }
 }
 
-fn paint_port_circle(
+fn paint_port(
+    compact: bool,
     p: &mut cpui::Painter<'_>,
     center: (f32, f32),
     port: &CardPortSpec<'_>,
@@ -1227,7 +1322,7 @@ fn paint_port_circle(
         PortVisualState::Normal => (PORT_RADIUS, card_alpha.max(0.75)),
     };
     let color = port.color.alpha(alpha);
-    if port.multi {
+    if port.multi && !compact {
         // Multi-input socket: vertical double-ring capsule (taller than wide, distinct without relying on color alone).
         let half_w = r * 0.82;
         let half_h = r * 1.32;
@@ -1243,15 +1338,21 @@ fn paint_port_circle(
         p.rounded(Rect::new(center.0 - cw, center.1 - ch, cw * 2.0, ch * 2.0), cw, color);
         return;
     }
+    let disc = |p: &mut cpui::Painter<'_>, radius: f32, ink| {
+        p.rounded(Rect::new(center.0 - radius, center.1 - radius, 2. * radius, 2. * radius), radius, ink);
+    };
     if port.state == PortVisualState::KeyboardTarget {
-        let halo_r = r + 3.0;
-        p.rounded(
-            Rect::new(center.0 - halo_r, center.1 - halo_r, halo_r * 2.0, halo_r * 2.0),
-            halo_r,
-            focus_color.alpha(0.45),
-        );
+        disc(p, PORT_OVERHANG, focus_color.alpha(0.45));
     }
-    p.rounded(Rect::new(center.0 - r, center.1 - r, r * 2.0, r * 2.0), r, color);
+    // Cover the card border and incoming wires so they cannot fill the gap in the ring.
+    if compact {
+        disc(p, r, cutout_bg);
+    }
+    disc(p, r, color);
+    if port.multi {
+        disc(p, r * 0.70, cutout_bg);
+        disc(p, r * 0.38, color);
+    }
 }
 
 /// Five bars rising to the right, centered vertically on `center_y`.
@@ -1467,10 +1568,12 @@ mod tests {
         use cpui::{App, Context, Offscreen};
 
         struct PortProbe {
+            compact: bool,
             multi: bool,
         }
         impl App for PortProbe {
             fn ui(&mut self, ui: &mut Ui<'_>) {
+                let compact = self.compact;
                 let multi = self.multi;
                 let bg = Color::hex(0x181820);
                 ui.canvas(60.0, 60.0).paint(move |p| {
@@ -1482,15 +1585,15 @@ mod tests {
                         state: PortVisualState::Normal,
                         multi,
                     };
-                    paint_port_circle(p, (30.0, 30.0), &spec, 1.0, Color::hex(0xffffff), bg);
+                    paint_port(compact, p, (30.0, 30.0), &spec, 1.0, Color::hex(0xffffff), bg);
                 });
             }
         }
 
-        let measure_span = |multi: bool| -> (u32, u32) {
+        let measure_span = |compact: bool, multi: bool| -> (u32, u32) {
             let mut ctx = Context::new(SegalTheme::lilac().to_cpui_theme());
             let mut target = Offscreen::new(60.0, 60.0, 1.0).unwrap();
-            let mut app = PortProbe { multi };
+            let mut app = PortProbe { compact, multi };
             let _ = ctx.frame(&mut target, &mut app);
             let shot = target.snapshot();
             let bg = shot.pixels[0];
@@ -1508,8 +1611,9 @@ mod tests {
             (max_x - min_x + 1, max_y - min_y + 1)
         };
 
-        let (sw, sh) = measure_span(false);
-        let (mw, mh) = measure_span(true);
+        let (sw, sh) = measure_span(false, false);
+        let (mw, mh) = measure_span(false, true);
+        assert_eq!(measure_span(true, true), (sw, sh));
         assert!((sw as i32 - sh as i32).abs() <= 1, "single port is a circle: {sw}x{sh}");
         assert!(mh > mw + 3, "multi-input port is a taller vertical capsule: {mw}x{mh}");
         assert!(mh > sh, "multi-input capsule stands taller than single circle: single={sh}, multi={mh}");

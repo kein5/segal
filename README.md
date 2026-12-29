@@ -266,7 +266,7 @@ If `spec.duration_ms` is zero, apply the result immediately and skip the divisio
 
 Put new timings and curves in the preset collection so widgets can share them.
 
-The default `fast` token is 120 ms and `normal` is 220 ms.
+The default `fast` token is 120 ms and `normal` is 200 ms.
 
 With `with_reduced_motion(true)`, fades use the fast token. Existing CPUI widgets keep their own reduced-motion behavior.
 
@@ -275,7 +275,7 @@ With `with_reduced_motion(true)`, fades use the fast token. Existing CPUI widget
 | Preset | Intent | Default motion | Reduced motion |
 | --- | --- | --- | --- |
 | `Enter` | Reveal content in place | 120 ms ease-out · opacity 0 → 1 | Fade in |
-| `EnterForeground` | Introduce a new foreground element | 220 ms ease-out · scale 0.90 → 1 and opacity 0 → 1 | Fade in |
+| `EnterForeground` | Introduce a new foreground element | 200 ms ease-out · scale 0.90 → 1 and opacity 0 → 1 | Fade in |
 | `Exit` | Remove content from view | 120 ms ease-in · opacity 1 → 0 | Fade out |
 
 Keep the layout stable as content fades in. Scale foreground elements around their center. Stop accepting input as soon as dismissal starts.
@@ -285,10 +285,10 @@ Keep the layout stable as content fades in. Scale foreground elements around the
 | Preset | Intent | Default motion | Reduced motion |
 | --- | --- | --- | --- |
 | `ConfirmPress` | Acknowledge a press | 120 ms ease-in-out · scale 1 → 0.96 → 1 | Rest immediately |
-| `DrawAttention` | Draw attention to a target | 1,100 ms repeating ease-out · scale 1 → 1.5 and opacity 1 → 0 | Hide the ring immediately |
-| `ShowNotification` | Bring a notification into view | 220 ms ease-out · horizontal offset −24 → 0 logical px and opacity 0 → 1 | Fade in |
-| `OpenDialog` | Establish a dialog above its owner | 220 ms ease-out · scale 0.96 → 1 and opacity 0 → 1 | Fade in |
-| `AnnounceArrival` | Announce a new arrival | 440 ms damped spring · scale from 0.90 past 1, then settle at 1 | Fade in |
+| `DrawAttention` | Draw attention to a target | 1,000 ms repeating ease-out · scale 1 → 1.5 and opacity 1 → 0 | Hide the ring immediately |
+| `ShowNotification` | Bring a notification into view | 200 ms ease-out · horizontal offset −24 → 0 logical px and opacity 0 → 1 | Fade in |
+| `OpenDialog` | Establish a dialog above its owner | 200 ms ease-out · scale 0.96 → 1 and opacity 0 → 1 | Fade in |
+| `AnnounceArrival` | Announce a new arrival | 400 ms damped spring · scale from 0.90 past 1, then settle at 1 | Fade in |
 
 Keep the hit area fixed during a press. Draw the repeating cue on a separate ring and stop it when the user acknowledges it.
 

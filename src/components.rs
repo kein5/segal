@@ -43,9 +43,9 @@ const MIN_CONTROL_WIDTH_AT_100: f32 = 260.0;
 /// wide as the next one, and the room goes to the names.
 const CONTROL_COLUMN_WIDTH_AT_100: f32 = 320.0;
 /// The lowest a settings row gets, so that a switch stands in as high a row as a field does.
-const ROW_MIN_HEIGHT_AT_100: f32 = 52.0;
-/// The room over and under what a row holds: a field of the usual height fills the least height.
-const ROW_PADDING_AT_100: f32 = 6.0;
+const ROW_MIN_HEIGHT_AT_100: f32 = 40.0;
+/// A 30 px settings field and two 5 px insets fill the minimum height.
+const ROW_PADDING_AT_100: f32 = 5.0;
 // Leave room for the unscaled switch even at the smallest UI scale.
 const COMPACT_CONTROL_MIN_WIDTH: f32 = 44.0;
 const COMPACT_CONTROL_WIDTH_AT_100: f32 = 48.0;
@@ -495,6 +495,25 @@ pub fn setting_row_with_lead(
     render_setting_row(ui, theme, RowWords::Lead { label, lead, details }, RowMode::Standard, false, control, |_| {});
 }
 
+/// Use a short label column for related file and device fields, stacking on narrow pages.
+pub fn compact_field_row(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    description: Option<&str>,
+    control: impl FnOnce(&mut Ui<'_>) -> bool,
+) {
+    render_setting_row(
+        ui,
+        theme,
+        RowWords::Label { label, description },
+        RowMode::CompactField,
+        false,
+        control,
+        |_| {},
+    );
+}
+
 /// Pointer state of a settings row's label and control line (excluding any `under` content).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct RowInteraction {
@@ -597,6 +616,7 @@ pub fn setting_row_trailing_with_lead(
 
 #[derive(Clone, Copy)]
 enum RowMode {
+    CompactField,
     Standard,
     Trailing(TrailingControl),
 }
@@ -694,6 +714,10 @@ fn render_setting_row(
     let (window_width, _) = ui.window_size();
     let available = ui.available_width();
     let label_width = match mode {
+        RowMode::CompactField => {
+            let scale = (theme.ui_scaling_percent as f32 / 100.).max(1.);
+            (available >= 400. * scale).then_some(168. * scale)
+        }
         RowMode::Standard => row_label_width(window_width, available, theme),
         RowMode::Trailing(kind) => trailing_row_label_width(window_width, available, kind, theme),
     };
@@ -1026,12 +1050,49 @@ pub fn loading_readout(ui: &mut Ui<'_>, theme: &SegalTheme, text: &str, reserve_
     });
 }
 
+/// Group important messages without adding a stripe beside them.
+pub fn status_banner<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    tone: ReadoutTone,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> R {
+    let p = theme.palette;
+    let tint = match tone {
+        ReadoutTone::Warning => p.warning_tint,
+        ReadoutTone::Failed => p.failed_tint,
+        _ => p.primary.alpha(0.12),
+    };
+    ui.column()
+        .w_fill()
+        .bg(crate::tint_over(tint, p.surface))
+        .border(1., tint)
+        .rounded(theme.radii.control)
+        .p(theme.spacing.small)
+        .gap(theme.spacing.xsmall)
+        .children(body)
+}
+
+/// A short state label, with the state in words as well as color.
+pub fn state_chip(ui: &mut Ui<'_>, theme: &SegalTheme, words: &str, tone: ReadoutTone) {
+    let p = theme.palette;
+    let ink = tone.colors(&p).text;
+    ui.row()
+        .bg(crate::tint_over(ink.alpha(0.12), p.surface))
+        .rounded(theme.radii.group)
+        .px(theme.spacing.small)
+        .py(2.)
+        .children(|ui| {
+            ui.text(words).text_size(theme.typography.description).text_color(ink);
+        });
+}
+
 /// How high a line of a readout is for its text.
 const READOUT_LINE: f32 = 1.35;
 
 /// A state in a line of its own under what it is about: words on the ground they stand on, without
-/// a box. A warning and a failure have a triangle before them, so that the color is not alone in
-/// telling them from a remark.
+/// a box. A triangle marks warnings and a circled cross marks failures, so the shape conveys
+/// the state independently of color.
 ///
 /// One that comes or goes leaves the keyboard and the typing in the control under it. CPUI knows a
 /// container by its place among the containers beside it, and counts widgets apart from them.
@@ -1057,15 +1118,27 @@ impl Widget for Readout<'_> {
         };
         let size = theme.typography.readout;
         let gap = theme.spacing.xsmall + 2.0;
-        // An unbroken identifier can otherwise widen the row beyond its container.
+        // A fixed width can push a sibling action out of a flex row. Only force
+        // wrapping when a single word would overflow even on a line of its own.
+        use unicode_segmentation::UnicodeSegmentation;
         let reserved = if alert { size + 1.0 + gap } else { 0.0 };
-        let width = label_wrap_width(ui, None, reserved, Font::ui(size), text);
+        let room = ui.available_width() - reserved;
+        let width = (room > 0.0
+            && text.split_word_bounds().any(|word| ui.font_system().measure(Font::ui(size), word) > room))
+        .then_some(room);
         let mut words = None;
         ui.row().w_fill().py(2.0).gap(gap).items_start().children(|ui| {
             if alert {
                 // As high as a line, so that it stands beside the first one of words that wrap.
                 ui.row().h((size * READOUT_LINE).round()).items_center().children(|ui| {
-                    ui.icon(IconName::Warning).size(size + 1.0).text_color(color);
+                    if matches!(tone, ReadoutTone::Failed) {
+                        let side = size + 1.;
+                        ui.row().w(side).h(side).border(1., color).rounded(side / 2.).center().children(|ui| {
+                            ui.icon(IconName::Close).size(side * 0.72).text_color(color);
+                        });
+                    } else {
+                        ui.icon(IconName::Warning).size(size + 1.0).text_color(color);
+                    }
                 });
             }
             let label = ui.text(text);
@@ -1158,7 +1231,7 @@ mod tests {
     }
 
     #[test]
-    fn status_readout_draws_boxless_with_a_triangle_for_warnings_and_failures() {
+    fn status_readout_draws_distinct_boxless_warnings_and_failures() {
         struct Line(SegalTheme, ReadoutTone);
         impl App for Line {
             fn ui(&mut self, ui: &mut Ui<'_>) {
@@ -1169,6 +1242,7 @@ mod tests {
         let mut theme = SegalTheme::default();
         theme.palette.state_warning = Color::hex(WARNING);
 
+        theme.palette.state_failed = theme.palette.state_warning;
         let render = |tone| {
             let mut ctx = Context::new(theme.to_cpui_theme());
             let mut target = Offscreen::new(300., 60., 1.).unwrap();
@@ -1193,11 +1267,42 @@ mod tests {
         let canvas = warn_pixels.last().copied().unwrap();
         assert_eq!(warn_pixels[(10 * width + 250) as usize], canvas);
         assert_eq!(warn_pixels[0], canvas);
-        // Warning and failed tones reserve a leading warning triangle before the text.
+        let (failed_pixels, _, failed_bounds) = render(ReadoutTone::Failed);
+        assert_eq!(warn_bounds.x0, failed_bounds.x0);
+        assert_ne!(warn_pixels, failed_pixels, "the icons must differ even with identical ink");
         assert!(warn_bounds.x0 > info_bounds.x0 + 10.0, "warn={warn_bounds:?} info={info_bounds:?}");
         let icon_x = (warn_bounds.x0 as u32).min(width);
         let has_warning_icon = (0..30).any(|y| (0..icon_x).any(|x| warn_pixels[(y * width + x) as usize] != canvas));
         assert!(has_warning_icon, "warning readout should draw a leading icon before the text");
+    }
+
+    #[test]
+    fn wrapped_status_leaves_room_for_a_trailing_action() {
+        struct Notice(SegalTheme, &'static str);
+        impl App for Notice {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.row().w_fill().gap(8.).children(|ui| {
+                    status_readout(ui, &self.0, ReadoutTone::Failed, self.1);
+                    ui.button("Close").small().response();
+                });
+            }
+        }
+        let theme = SegalTheme::default();
+        for words in [
+            "Could not apply the workflow. Check the saved version and the running inputs.",
+            "適用できませんでした。保存した版と動作中の入力を確認してください。",
+        ] {
+            let mut ctx = Context::new(theme.to_settings_cpui_theme());
+            let mut target = Offscreen::new(240., 240., 1.).unwrap();
+            let mut app = Notice(theme, words);
+            for _ in 0..3 {
+                ctx.frame(&mut target, &mut app);
+            }
+            let tree = ctx.accessibility();
+            let bounds = |role| tree.nodes.iter().find(|(_, n)| n.role() == role).unwrap().1.bounds().unwrap();
+            let close = bounds(Role::Button);
+            assert!(bounds(Role::Status).x1 <= close.x0 && close.x1 <= 240., "{words}: {close:?}");
+        }
     }
 
     #[test]
@@ -1252,6 +1357,44 @@ mod tests {
             let snap = target.snapshot();
             assert_eq!(snap.width, width as u32);
             assert_eq!(snap.height, 400);
+        }
+    }
+
+    #[test]
+    fn compact_fields_stack_below_the_scaled_breakpoint() {
+        struct Field(SegalTheme, Rect, Rect);
+        impl App for Field {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let (_, row) = ui.column().w_fill().children_with_response(|ui| {
+                    compact_field_row(ui, &self.0, "Device", None, |ui| {
+                        let button = ui.button("Choose").response();
+                        self.2 = button.rect();
+                        button.focused()
+                    });
+                });
+                self.1 = row.rect();
+            }
+        }
+
+        for scale in [1., 2.] {
+            let theme = SegalTheme::default().with_ui_scaling((100. * scale) as i64);
+            let mut ctx = Context::new(theme.to_settings_cpui_theme());
+            let mut app = Field(theme, Rect::default(), Rect::default());
+            for width in [400. * scale, 400. * scale - 1.] {
+                let mut target = Offscreen::new(width, 300., 1.).unwrap();
+                for _ in 0..3 {
+                    ctx.frame(&mut target, &mut app);
+                }
+                let Field(_, row, button) = app;
+                if width >= 400. * scale {
+                    assert_eq!(row.h, 40. * scale);
+                    assert_eq!(button.y - row.y, 5. * scale);
+                    assert_eq!(button.x - row.x, 168. * scale + theme.spacing.medium);
+                } else {
+                    assert_eq!(button.x, row.x);
+                    assert!(row.h > 40. * scale);
+                }
+            }
         }
     }
 

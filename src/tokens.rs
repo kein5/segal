@@ -244,6 +244,16 @@ pub fn tint_over(tint: Color, ground: Color) -> Color {
 }
 
 impl SegalPalette {
+    /// Light palettes assign the canvas to neutral 200, dark ones to neutral 700.
+    pub fn is_light(&self) -> bool {
+        self.canvas == self.neutral.get(Step::S200)
+    }
+
+    /// Canvas behind nodes and wires, at the opposite end of the scale from the text.
+    pub fn graph_ground(&self) -> Color {
+        if self.is_light() { self.surface_elevated } else { self.neutral.get(Step::S900) }
+    }
+
     /// The Lilac theme's brand scale, built around the color it is named for.
     pub const LILAC_BRAND: SegalScale = SegalScale::new([
         Color::hex(0xeee8fe), // --primary_100_color
@@ -524,12 +534,36 @@ pub struct SegalMotion {
 
 impl SegalMotion {
     pub const fn default_motion() -> Self {
-        Self { fast: 0.12, normal: 0.22, reduced: false }
+        Self { fast: 0.12, normal: 0.20, reduced: false }
     }
 
     /// Effective transition duration in seconds (`0.0` when reduced motion is active).
     pub const fn effective_fast(self) -> f32 {
         if self.reduced { 0.0 } else { self.fast }
+    }
+
+    /// Effective reveal/panel transition duration in seconds (`0.0` when reduced motion is active).
+    pub const fn effective_normal(self) -> f32 {
+        if self.reduced { 0.0 } else { self.normal }
+    }
+
+    /// Standard ease-out [`cpui::Motion`] for fast control feedback transitions.
+    pub fn fast_motion(self) -> cpui::Motion {
+        cpui::Motion::new(self.effective_fast())
+    }
+
+    /// Standard ease-out [`cpui::Motion`] for reveal, drawer, and panel transitions.
+    pub fn normal_motion(self) -> cpui::Motion {
+        cpui::Motion::new(self.effective_normal())
+    }
+
+    /// Whether continuous foreground motion (indeterminate progress, spinners, active flow)
+    /// should advance and request display-refresh frames.
+    ///
+    /// Pauses under reduced motion, when feedback motion is disabled in the active CPUI theme,
+    /// or while the window is not focused.
+    pub fn continuous_enabled(self, ui: &cpui::Ui<'_>) -> bool {
+        !self.reduced && ui.theme().motion_enabled(cpui::MotionEffect::Feedback) && ui.window_focused()
     }
 }
 
@@ -685,7 +719,33 @@ impl SegalTheme {
             disabled_opacity: 0.5,
         }
     }
+
+    /// Projects this theme onto a [`cpui::Theme`] with tightened control heights for dense
+    /// settings pages: 30 px fields and primary buttons, 26 px compact controls and rows
+    /// (scaled evenly with UI scaling).
+    pub fn to_settings_cpui_theme(&self) -> cpui::Theme {
+        let scale = (self.ui_scaling_percent as f32 / 100.0).max(0.4);
+        let even = |base: f32| ((base * scale).max(20.0) / 2.0).round() * 2.0;
+        cpui::Theme {
+            control_height_sm: even(26.0),
+            control_height: even(30.0),
+            control_height_lg: even(30.0),
+            row_height: even(26.0),
+            disabled_opacity: if self.palette.is_light() { LIGHT_INACTIVE_OPACITY } else { 0.5 },
+            ..self.to_cpui_theme()
+        }
+    }
 }
+
+/// Keep dark ink legible when dimming text against a light surface.
+pub(crate) const LIGHT_INACTIVE_OPACITY: f32 = 0.82;
+
+/// Opaque fill for a disabled primary action.
+pub const DISABLED_PRIMARY: Color = Color::hex(0x3b3c46);
+/// Outline for a disabled primary action.
+pub const DISABLED_EDGE: Color = Color::hex(0x9294a4);
+/// Label for a disabled primary action.
+pub const DISABLED_LABEL: Color = Color::hex(0xb0b2c2);
 
 /// Computes the WCAG 2.x contrast ratio (`1.0..=21.0`) between two opaque sRGB colors.
 pub fn contrast_ratio(a: Color, b: Color) -> f32 {
@@ -814,6 +874,74 @@ mod tests {
             let scaled = theme.with_ui_scaling(percent);
             assert_eq!(scaled.ui_scaling_percent, bound);
             assert_eq!(scaled, theme.with_ui_scaling(bound), "{percent}%");
+        }
+    }
+
+    #[test]
+    fn motion_tokens_provide_consistent_durations_and_continuous_gate() {
+        let normal = SegalMotion::default_motion();
+        assert_eq!(normal.effective_fast(), 0.12);
+        assert_eq!(normal.effective_normal(), 0.20);
+        assert_eq!(normal.fast_motion(), cpui::Motion::new(0.12));
+        assert_eq!(normal.normal_motion(), cpui::Motion::new(0.20));
+
+        let reduced = SegalMotion { reduced: true, ..normal };
+        assert_eq!(reduced.effective_fast(), 0.0);
+        assert_eq!(reduced.effective_normal(), 0.0);
+        assert_eq!(reduced.fast_motion(), cpui::Motion::new(0.0));
+        assert_eq!(reduced.normal_motion(), cpui::Motion::new(0.0));
+
+        struct Probe {
+            theme: SegalTheme,
+            enabled: bool,
+        }
+        impl cpui::App for Probe {
+            fn ui(&mut self, ui: &mut cpui::Ui<'_>) {
+                self.enabled = self.theme.motion.continuous_enabled(ui);
+            }
+        }
+        let check = |theme: SegalTheme, cpui_theme: cpui::Theme, focused: bool| {
+            let mut ctx = cpui::Context::new(cpui_theme);
+            ctx.set_window_focused(focused);
+            let mut target = cpui::Offscreen::new(64.0, 32.0, 1.0).unwrap();
+            let mut app = Probe { theme, enabled: false };
+            let _ = ctx.frame(&mut target, &mut app);
+            app.enabled
+        };
+
+        let base = SegalTheme::lilac();
+        assert!(check(base, base.to_cpui_theme(), true));
+        assert!(!check(base, base.to_cpui_theme(), false));
+        assert!(!check(base.with_reduced_motion(true), base.with_reduced_motion(true).to_cpui_theme(), true));
+        assert!(!check(base, base.to_cpui_theme().with_motion_effect(cpui::MotionEffect::Feedback, false), true,));
+    }
+
+    #[test]
+    fn dense_settings_and_graph_roles_follow_each_preset() {
+        for preset in crate::PRESETS {
+            let theme = SegalTheme::from_colors(preset.colors);
+            let light = preset.colors.is_light();
+            let p = theme.palette;
+            assert_eq!(p.is_light(), light, "{}", preset.id);
+            assert_eq!(p.graph_ground(), if light { p.surface_elevated } else { p.neutral.get(Step::S900) });
+            for (percent, small, field) in [(40, 20., 20.), (100, 26., 30.), (125, 32., 38.), (200, 52., 60.)] {
+                let scaled = theme.with_ui_scaling(percent);
+                let t = scaled.to_settings_cpui_theme();
+                assert_eq!((t.control_height_sm, t.row_height), (small, small));
+                assert_eq!((t.control_height, t.control_height_lg), (field, field));
+                assert_eq!(t.disabled_opacity, if light { 0.82 } else { 0.5 });
+                assert_eq!(t.accent, scaled.to_cpui_theme().accent);
+            }
+        }
+    }
+
+    #[test]
+    fn disabled_action_contrast() {
+        assert!(contrast_ratio(DISABLED_LABEL, DISABLED_PRIMARY) >= 5.2);
+        assert!(contrast_ratio(DISABLED_EDGE, DISABLED_PRIMARY) >= 3.5);
+        let palette = SegalPalette::lilac();
+        for ground in [palette.surface_elevated, palette.surface, palette.canvas, palette.rail] {
+            assert!(contrast_ratio(DISABLED_EDGE, ground) >= 3.0);
         }
     }
 }

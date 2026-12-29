@@ -287,13 +287,13 @@ mod tests {
         let hidden = MotionValues::HIDDEN;
         let cases = [
             (Enter, 120, hidden, rest),
-            (EnterForeground, 220, MotionValues { scale: 0.9, ..hidden }, rest),
+            (EnterForeground, 200, MotionValues { scale: 0.9, ..hidden }, rest),
             (Exit, 120, rest, hidden),
             (ConfirmPress, 120, rest, rest),
-            (DrawAttention, 1100, rest, MotionValues { scale: 1.5, ..hidden }),
-            (ShowNotification, 220, MotionValues { offset_x: -24.0, ..hidden }, rest),
-            (OpenDialog, 220, MotionValues { scale: 0.96, ..hidden }, rest),
-            (AnnounceArrival, 440, MotionValues { scale: 0.9, ..rest }, rest),
+            (DrawAttention, 1000, rest, MotionValues { scale: 1.5, ..hidden }),
+            (ShowNotification, 200, MotionValues { offset_x: -24.0, ..hidden }, rest),
+            (OpenDialog, 200, MotionValues { scale: 0.96, ..hidden }, rest),
+            (AnnounceArrival, 400, MotionValues { scale: 0.9, ..rest }, rest),
         ];
         assert_eq!(cases.map(|case| case.0), MotionPreset::ALL);
         for (preset, ms, start, end) in cases {

@@ -66,11 +66,11 @@ pub use compact_controls::{IconTools, notification_button, percent_slider};
 pub use compact_text::{centered_line_top, identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
     NARROW_BREAKPOINT, ReadoutTone, RowDescription, RowInteraction, SETTING_CONTENT_MAX_WIDTH_BASE, TrailingControl,
-    lead_description, loading_readout, restart_offer, section_header, setting_content_max_width, setting_group,
-    setting_group_with_hint, setting_row, setting_row_label_width, setting_row_trailing,
+    compact_field_row, lead_description, loading_readout, restart_offer, section_header, setting_content_max_width,
+    setting_group, setting_group_with_hint, setting_row, setting_row_label_width, setting_row_trailing,
     setting_row_trailing_with_lead, setting_row_with_focus, setting_row_with_lead, setting_toggle_row,
-    setting_toggle_row_with_lead, status_alert, status_badge, status_readout, text_link, text_link_if,
-    trailing_row_label_width,
+    setting_toggle_row_with_lead, state_chip, status_alert, status_badge, status_banner, status_readout, text_link,
+    text_link_if, trailing_row_label_width,
 };
 pub use conversation::{
     action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,
@@ -83,7 +83,7 @@ pub use fonts::{
 pub use graph_canvas::{GraphCanvas, GraphCanvasResponse, GraphView, Wire, WireShape, WireState};
 pub use item_list::{
     ItemCommand, ItemConfirmation, ItemEvent, ItemFace, ItemLabels, ItemLine, ItemList, ItemRow, StatusCard,
-    StatusLine, item_name_room, item_sidebar_width,
+    StatusLine, item_name_room, item_sidebar_width, list_detail,
 };
 pub use motion::{MotionCurve, MotionPreset, MotionSpec, MotionValues, Playback};
 pub use named_choice::{NamedOption, named_choice};
@@ -106,10 +106,10 @@ pub use widgets::{
     AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,
     SidebarEntry, SkeletonShape, SpinnerSize, SwitchOptions, ToastPlacement, ToastTone, avatar, checkbox, combobox,
     confirm_dialog, danger_button, danger_theme, dialog, fading_tab_panel, focus_when_shown, fold, group,
-    history_skeleton, idle_danger_theme, input, kbd, on_raised, place_toasts, progress, radio_group, scaled_switch,
-    separator, settings_command, sidebar, sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group,
-    sidebar_group_rule, sidebar_group_with_action, sidebar_item, sidebar_width, skeleton, slider, spinner, tab_panel,
-    table, tabs, textarea, toast, tooltip,
+    history_skeleton, idle_danger_theme, input, kbd, named_primary, on_raised, place_toasts, primary_action, progress,
+    radio_group, scaled_switch, separator, settings_command, sidebar, sidebar_action, sidebar_compact_width,
+    sidebar_entry, sidebar_group, sidebar_group_rule, sidebar_group_with_action, sidebar_item, sidebar_width, skeleton,
+    slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
 };
 pub use working_field::{FieldWork, working_field};
 pub use workspace::{

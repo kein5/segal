@@ -398,19 +398,42 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
             Some((from, to)) if to < i && i <= from => i - 1,
             _ => i,
         };
-        // A row that changed places slides there from the old one, one row in the theme's motion,
-        // fading in. The placed row does not: it and its focus ring are where it was put at once,
-        // and the rows it passed show the move. Every row is asked for its place, in view or not,
-        // so that a row the move brings into view comes from its old place too.
+        // A row that changed places slides there from the old one: one row in `fast`, and larger
+        // jumps (such as sorting the whole list) capped to `normal` instead of scaling linearly
+        // with distance. The placed row does not slide: it and its focus ring are where it was put
+        // at once, and the rows it passed show the move. Every row is asked for its place, in view
+        // or not, so that a row the move brings into view comes from its old place too.
+        let reorder_motion = !theme.motion.reduced && ui.theme().motion_enabled(cpui::MotionEffect::Reorder);
         let dragged = ui.drag_payload::<Drag<Id>>().and_then(|drag| (self.drag == Some(drag.1)).then_some(drag.0));
-        let slides: Vec<f32> = (0..rows.len())
+        let slides: Vec<(f32, f32)> = (0..rows.len())
             .map(|i| {
                 let id = rows[source(i)].id;
                 let picked = moving.is_some_and(|(_, to)| to == i);
-                if picked || dragged == Some(id) || placed == Some(id) || !reordered {
-                    0.
+                let snap = picked || dragged == Some(id) || placed == Some(id) || !reordered || !reorder_motion;
+                let span = ui.local_mut(
+                    ("row-slot-span", id),
+                    || (i, 1.0_f32),
+                    |(prev, span)| {
+                        if snap {
+                            (*prev, *span) = (i, 1.0);
+                        } else if *prev != i {
+                            *span = (i as f32 - *prev as f32).abs().max(1.0);
+                            *prev = i;
+                        }
+                        *span
+                    },
+                );
+                if snap {
+                    ui.animate_with(("row-slot", id), i as f32, cpui::Motion::new(0.0));
+                    (0., height)
                 } else {
-                    (ui.animate(("row-slot", id), i as f32) - i as f32) * height
+                    let motion = if span > 1.0 {
+                        cpui::Motion::new(theme.motion.effective_normal() / span)
+                    } else {
+                        theme.motion.fast_motion()
+                    };
+                    let offset = (ui.animate_with(("row-slot", id), i as f32, motion) - i as f32) * height;
+                    (offset, height * span)
                 }
             })
             .collect();
@@ -453,7 +476,8 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         line: face.line,
                         mark: mark.map(|mark| (mark, mark_left(scale, self.mark_center))),
                         unsaved: face.unsaved,
-                        slide: slides[i],
+                        slide: slides[i].0,
+                        slide_range: slides[i].1,
                     },
                 };
                 let (name, switch, menu) = view.controls(ui, theme, labels, i, rows.len());
@@ -629,6 +653,7 @@ struct RowFace<'a> {
     unsaved: bool,
     /// How far below its place the row is drawn while it slides there.
     slide: f32,
+    slide_range: f32,
 }
 
 impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
@@ -672,10 +697,11 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         let base = ui.theme();
         let ringless = cpui::Theme { ring: base.ring.alpha(0.), ..base };
         let slide = face.slide;
+        let range = face.slide_range.max(height);
         // On its way the row crosses the one that was placed, so it starts unseen and shows as it
         // comes clear of that row.
         let place = ui.row().w_fill().h(height).items_center();
-        place.when(slide != 0., |r| r.offset(0., slide).opacity(1. - (slide.abs() / height).min(1.))).children(|ui| {
+        place.when(slide != 0., |r| r.offset(0., slide).opacity(1. - (slide.abs() / range).min(1.))).children(|ui| {
             ui.row()
                 .w_fill()
                 .h(height - ROW_GAP)
@@ -688,7 +714,6 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                 .when(!locked && !picked && !active, |r| r.hover(|r| r.bg(theme.palette.surface)))
                 .when(!locked, |r| r.active(|r| r.bg(theme.palette.primary_active)))
                 .children(|ui| {
-                    let fonts = ui.font_system().clone();
                     let name = ui
                         .column()
                         .w_fill()
@@ -713,7 +738,7 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                                     ])
                                     .aria_role(Role::Button)
                                     .aria_label(&full)
-                                    .paint(|p| paint_name(p, &fonts, theme, i, row.name, face, turn))
+                                    .paint(|p| paint_name(p, theme, i, row.name, face, turn))
                             })
                         });
                     if !locked && !ui.is_dragging() {
@@ -847,15 +872,15 @@ fn name_width(p: &Painter<'_>, s: f32, start: f32, position: &str) -> f32 {
     (p.size().0 - start - reserve).max(0.)
 }
 
-fn paint_name(
-    p: &mut Painter<'_>,
-    fonts: &cpui::FontSystem,
-    theme: &SegalTheme,
-    i: usize,
-    name: &str,
-    face: RowFace<'_>,
-    turn: f32,
-) {
+/// Keep the route and title inside one selection and keyboard target.
+pub fn list_detail(p: &mut Painter<'_>, font: Font, words: &str, y: f32, color: Color) {
+    let inset = 24.;
+    let room = (p.size().0 - inset - 8.).max(0.);
+    let shown = crate::compact_text::middle_ellipsis(words, room, |text| p.measure(font, text));
+    p.text(font, (inset, y + 3.), &shown, color);
+}
+
+fn paint_name(p: &mut Painter<'_>, theme: &SegalTheme, i: usize, name: &str, face: RowFace<'_>, turn: f32) {
     let RowFace { picked, visible: detail, line, mark, unsaved, .. } = face;
     let s = scale(theme);
     let (w, h) = p.size();
@@ -863,13 +888,10 @@ fn paint_name(
     let small = Font::ui(12. * s);
     let title = Font::ui(14. * s);
     let position = if picked { format!("#{}", i + 1) } else { String::new() };
-    // Each line is centered in its own band, whatever line height the font has.
-    let first = ROW_INSET_Y + TITLE_HEIGHT * s / 2.;
     let second = ROW_INSET_Y + TITLE_HEIGHT * s;
-    let top = |font, center| crate::centered_line_top(fonts, font, center);
     if picked {
         let grip = DETAIL_HEIGHT * s;
-        p.text(small, (w - p.measure(small, &position), top(small, first)), &position, c.secondary_text);
+        p.text(small, (w - p.measure(small, &position), ROW_INSET_Y), &position, c.secondary_text);
         p.icon(IconName::GripVertical, Rect::new(w - grip, second, grip, grip), c.focus);
     }
     if let Some((mark, left)) = mark {
@@ -878,22 +900,22 @@ fn paint_name(
         paint_item_mark(p, theme, mark, (left, ((h - size) / 2.).round()), size, turn);
     }
     // Paint the leading inset inside the canvas to keep the full name target.
-    let center = if detail.is_some() || line.is_some() { first } else { h / 2. };
+    let y = if detail.is_some() || line.is_some() { ROW_INSET_Y } else { (h - TITLE_HEIGHT * s) / 2. };
     let x = name_start(s, mark.map(|(_, left)| left));
     let width = name_width(p, s, x, &position);
     let dot = if unsaved { (UNSAVED_GAP + UNSAVED_SIZE) * mark_scale(s) } else { 0. };
     let shown = fit_title(p, s, name, (width - dot).max(0.));
-    p.text(title, (x, top(title, center)), &shown, c.text);
+    p.text(title, (x, y), &shown, c.text);
     if unsaved {
         let size = UNSAVED_SIZE * mark_scale(s);
         let left = x + p.measure(title, &shown) + UNSAVED_GAP * mark_scale(s);
-        p.rounded(Rect::new(left, center - size / 2., size, size), size / 2., c.secondary_text);
+        p.rounded(Rect::new(left, y + (TITLE_HEIGHT * s - size) / 2., size, size), size / 2., c.secondary_text);
     }
     if let Some(line) = line {
         line.paint(p, theme, Rect::new(x, second, width, DETAIL_HEIGHT * s), 12. * s);
     } else if let Some(text) = detail {
         let line = crate::sentence_prefix(text, width, |v| p.measure(small, v));
-        p.text(small, (x, top(small, second + DETAIL_HEIGHT * s / 2.)), line, c.secondary_text);
+        p.text(small, (x, second), line, c.secondary_text);
     }
 }
 
@@ -2179,5 +2201,49 @@ mod tests {
             frame(&mut app, &mut ctx, 200);
             assert!(!frame(&mut app, &mut ctx, 200).1, "reduced {reduced}: at rest");
         }
+    }
+
+    #[test]
+    fn bulk_reorder_settles_within_normal_duration_and_respects_reorder_effect() {
+        use std::time::{Duration, Instant};
+        let start = Instant::now();
+        let theme = SegalTheme::lilac();
+        // 1. Bulk reorder (reversing 20 rows): finishes within normal motion (~200 ms)
+        //    rather than multiplying duration by 19 rows (> 2 seconds).
+        let mut app = Movable { theme, list: ItemList::default(), names: &MANY, order: (0..MANY.len()).collect() };
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut target = Offscreen::new(320.0, 320.0, 1.0).expect("offscreen");
+        let mut ms = 0;
+        let mut step = |ctx: &mut Context, app: &mut Movable, delta_ms: u64| {
+            ms += delta_ms;
+            ctx.input.time = Some(start + Duration::from_millis(ms));
+            ctx.frame(&mut target, app)
+        };
+        for d in [0, 16, 16, 200] {
+            step(&mut ctx, &mut app, d);
+        }
+        app.order.reverse();
+        let mut repaints = false;
+        for _ in 0..5 {
+            repaints |= step(&mut ctx, &mut app, 45).repaint;
+        }
+        assert!(repaints, "bulk reorder animates");
+        // After ~225 ms total, all rows have settled and no more frames are requested.
+        let settled = step(&mut ctx, &mut app, 45);
+        assert!(!settled.repaint, "20-row bulk reorder must settle within normal duration");
+
+        // 2. Disabling MotionEffect::Reorder snaps immediately even when Feedback motion is on.
+        let mut ctx_no_reorder =
+            Context::new(theme.to_cpui_theme().with_motion_effect(cpui::MotionEffect::Reorder, false));
+        ctx_no_reorder.set_window_focused(true);
+        let mut app2 = Movable { theme, list: ItemList::default(), names: &MOVABLE, order: vec![0, 1, 2, 3] };
+        for d in [0, 16, 16, 200] {
+            step(&mut ctx_no_reorder, &mut app2, d);
+        }
+        app2.order = vec![3, 2, 1, 0];
+        let after = step(&mut ctx_no_reorder, &mut app2, 16);
+        assert_eq!(slots(&ctx_no_reorder), [3., 2., 1., 0.], "snaps immediately without reorder motion");
+        assert!(!after.repaint);
     }
 }
