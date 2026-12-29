@@ -735,3 +735,31 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
         assert_eq!(a, b, "showcase leaf tags differed for preset {}", preset.id);
     }
 }
+
+#[test]
+#[allow(deprecated)]
+fn raw_scale_utilities_still_lower_when_deprecation_warning_is_allowed() {
+    let theme = SegalTheme::default();
+    let expected =
+        Style::column().bg(theme.palette.neutral.get(Step::S700)).border(1.0, theme.palette.brand.get(Step::S500));
+    let actual = style!(theme, "bg-neutral-700 border-brand-500");
+    assert_eq!(actual, expected);
+
+    let imp = render_pixels(theme, 160.0, 60.0, move |ui| {
+        ui.column()
+            .fill()
+            .bg(theme.palette.neutral.get(Step::S700))
+            .when(true, |c| c.border(1.0, theme.palette.brand.get(Step::S500)))
+            .children(|ui| {
+                ui.text("Swatch").text_color(theme.palette.neutral.get(Step::S50));
+            });
+    });
+    let dec = render_pixels(theme, 160.0, 60.0, move |ui| {
+        view!(ui, theme, {
+            <col class="size-full bg-neutral-700" when={(true, "border-brand-500")}>
+                <text class="text-neutral-50">"Swatch"</text>
+            </col>
+        });
+    });
+    assert_eq!(imp, dec);
+}

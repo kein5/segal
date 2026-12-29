@@ -39,11 +39,12 @@ fn expand_style_inner(input: TokenStream) -> Result<TokenStream, (Span, String)>
     if rest.len() > 2 || (rest.len() == 2 && !matches!(&rest[1], TokenTree::Punct(p) if p.as_char() == ',')) {
         return Err((rest[1].span(), "unexpected tokens after class string".into()));
     }
-    let chain = compile_classes(&class_str, Target::Style, "__segal_theme").map_err(|e| (lit_span, e))?;
+    let compiled = compile_classes(&class_str, Target::Style, "__segal_theme").map_err(|e| (lit_span, e))?;
     let mut body = Vec::new();
     body.extend(emit_theme_binding(theme_tokens, Span::call_site()));
+    body.extend(emit_warnings(&compiled.warnings, lit_span));
     body.extend(emit_code("::cpui::Style::column()", Span::call_site()));
-    body.extend(emit_code(&chain, lit_span));
+    body.extend(emit_code(&compiled.code, lit_span));
     Ok(TokenStream::from(brace(TokenStream::from_iter(body), Span::call_site())))
 }
 
@@ -548,9 +549,11 @@ impl EmitCtx {
             _ => unreachable!(),
         }
 
+        let mut warnings = Vec::new();
         if let Some((lit_span, classes)) = class_attr {
             let compiled = compile_classes(&classes, Target::Container, "__segal_theme").map_err(|e| (lit_span, e))?;
-            chain.extend(emit_code(&compiled, lit_span));
+            warnings.extend(emit_warnings(&compiled.warnings, lit_span));
+            chain.extend(emit_code(&compiled.code, lit_span));
         }
 
         for (aspan, method, arg) in extra_methods {
@@ -559,14 +562,15 @@ impl EmitCtx {
 
         for (wspan, cond, lit_span, classes) in when_attrs {
             let compiled = compile_classes(&classes, Target::Container, "__segal_theme").map_err(|e| (lit_span, e))?;
+            warnings.extend(emit_warnings(&compiled.warnings, lit_span));
             let mut closure = emit_code("|__c| __c", wspan);
-            closure.extend(emit_code(&compiled, lit_span));
+            closure.extend(emit_code(&compiled.code, lit_span));
             let args = comma_join(&[cond, closure], wspan);
             chain.extend(method_call("when", args, wspan));
         }
 
         let child_closure = self.emit_ui_closure(&el.children, span)?;
-        if let Some(handler) = on_response {
+        let stmt = if let Some(handler) = on_response {
             let mut inner = Vec::new();
             inner.extend(emit_code("let (_, __segal_resp) =", span));
             inner.extend(chain);
@@ -576,12 +580,14 @@ impl EmitCtx {
             inner.extend(handler);
             inner.extend(emit_code("; __segal_handler(__segal_resp);", span));
             let block = TokenStream::from(brace(TokenStream::from_iter(inner), span));
-            Ok(self.wrap_with_key(key_attr, block, span))
+            self.wrap_with_key(key_attr, block, span)
         } else {
             chain.extend(method_call("children", child_closure, span));
             chain.extend(emit_code(";", span));
-            Ok(self.wrap_with_key(key_attr, TokenStream::from_iter(chain), span))
-        }
+            self.wrap_with_key(key_attr, TokenStream::from_iter(chain), span)
+        };
+        warnings.extend(stmt);
+        Ok(TokenStream::from_iter(warnings))
     }
 
     fn emit_text(&self, el: &ElementNode, tag: &str) -> Result<TokenStream, (Span, String)> {
@@ -599,19 +605,22 @@ impl EmitCtx {
         }
         let content = extract_single_text_child(&el.children, span, tag)?;
         let mut out = Vec::new();
-        out.push(TokenTree::Ident(self.ui_ident.clone()));
-        out.extend(method_call(tag, content, span));
+        let mut expr = Vec::new();
+        expr.push(TokenTree::Ident(self.ui_ident.clone()));
+        expr.extend(method_call(tag, content, span));
         if let Some((lit_span, classes)) = class_attr {
             let compiled = compile_classes(&classes, Target::Text, "__segal_theme").map_err(|e| (lit_span, e))?;
-            out.extend(emit_code(&compiled, lit_span));
+            out.extend(emit_warnings(&compiled.warnings, lit_span));
+            expr.extend(emit_code(&compiled.code, lit_span));
         }
         if let Some(role) = aria_role {
-            out.extend(method_call("aria_role", role, span));
+            expr.extend(method_call("aria_role", role, span));
         }
         if let Some(label) = aria_label {
-            out.extend(method_call("aria_label", label, span));
+            expr.extend(method_call("aria_label", label, span));
         }
-        out.extend(emit_code(";", span));
+        expr.extend(emit_code(";", span));
+        out.extend(expr);
         Ok(TokenStream::from_iter(out))
     }
 
@@ -706,9 +715,11 @@ impl EmitCtx {
         if let Some(lbl) = aria_label {
             expr.extend(method_call("aria_label", lbl, span));
         }
+        let mut warnings = Vec::new();
         if let Some((lit_span, classes)) = class_attr {
             let compiled = compile_classes(&classes, Target::Button, "__segal_theme").map_err(|e| (lit_span, e))?;
-            expr.extend(emit_code(&compiled, lit_span));
+            warnings.extend(emit_warnings(&compiled.warnings, lit_span));
+            expr.extend(emit_code(&compiled.code, lit_span));
         }
 
         if on_click.is_some() || on_response.is_some() {
@@ -725,10 +736,12 @@ impl EmitCtx {
                 inner.extend(handler);
                 inner.extend(emit_code("; __segal_handler(__segal_resp);", span));
             }
-            Ok(TokenStream::from(brace(TokenStream::from_iter(inner), span)))
+            warnings.push(brace(TokenStream::from_iter(inner), span));
+            Ok(TokenStream::from_iter(warnings))
         } else {
             expr.extend(emit_code(";", span));
-            Ok(TokenStream::from_iter(expr))
+            warnings.extend(expr);
+            Ok(TokenStream::from_iter(warnings))
         }
     }
 
@@ -746,13 +759,16 @@ impl EmitCtx {
         }
         let name = name.ok_or_else(|| (span, "`<icon>` requires `name={IconName::...}`".into()))?;
         let mut out = Vec::new();
-        out.push(TokenTree::Ident(self.ui_ident.clone()));
-        out.extend(method_call("icon", name, span));
+        let mut expr = Vec::new();
+        expr.push(TokenTree::Ident(self.ui_ident.clone()));
+        expr.extend(method_call("icon", name, span));
         if let Some((lit_span, classes)) = class_attr {
             let compiled = compile_classes(&classes, Target::Icon, "__segal_theme").map_err(|e| (lit_span, e))?;
-            out.extend(emit_code(&compiled, lit_span));
+            out.extend(emit_warnings(&compiled.warnings, lit_span));
+            expr.extend(emit_code(&compiled.code, lit_span));
         }
-        out.extend(emit_code(";", span));
+        expr.extend(emit_code(";", span));
+        out.extend(expr);
         Ok(TokenStream::from_iter(out))
     }
 
@@ -775,15 +791,17 @@ impl EmitCtx {
         let span = el.name.span();
         let attrs = AttrMap::collect(el, &["label", "class", "style"])?;
         let label = attrs.require("label", span)?;
+        let mut warnings = Vec::new();
         let style_ts = match (attrs.find("class"), attrs.find("style")) {
             (Some(_), Some(_)) => {
                 return Err((span, "`<group>` cannot specify both `class` and `style`".into()));
             }
             (Some(class_attr), None) => {
                 let (lit_span, classes) = expect_string_attr(class_attr)?;
-                let chain = compile_classes(&classes, Target::Style, "__segal_theme").map_err(|e| (lit_span, e))?;
+                let compiled = compile_classes(&classes, Target::Style, "__segal_theme").map_err(|e| (lit_span, e))?;
+                warnings.extend(emit_warnings(&compiled.warnings, lit_span));
                 let mut ts = emit_code("::cpui::Style::column()", lit_span);
-                ts.extend(emit_code(&chain, lit_span));
+                ts.extend(emit_code(&compiled.code, lit_span));
                 ts
             }
             (None, Some(style_attr)) => expect_expr_attr(style_attr)?,
@@ -792,7 +810,7 @@ impl EmitCtx {
         let body = self.emit_ui_closure(&el.children, span)?;
         let args =
             comma_join(&[TokenStream::from(TokenTree::Ident(self.ui_ident.clone())), style_ts, label, body], span);
-        let mut out = Vec::new();
+        let mut out = warnings;
         out.extend(emit_code("::segal_cpui::group", span));
         out.push(paren(args, span));
         out.extend(emit_code(";", span));
@@ -1947,6 +1965,35 @@ fn set_span_recursive(stream: TokenStream, span: Span) -> TokenStream {
             }
         })
         .collect()
+}
+
+fn emit_warnings(warnings: &[String], span: Span) -> TokenStream {
+    let mut out = Vec::new();
+    for msg in warnings {
+        let mut note_lit = Literal::string(msg);
+        note_lit.set_span(span);
+
+        let mut note_args = Vec::new();
+        note_args.extend(emit_code("note =", span));
+        note_args.push(TokenTree::Literal(note_lit));
+
+        let mut deprecated_attr = Vec::new();
+        deprecated_attr.extend(emit_code("deprecated", span));
+        deprecated_attr.push(paren(TokenStream::from_iter(note_args), span));
+
+        let mut attr_group = Group::new(Delimiter::Bracket, TokenStream::from_iter(deprecated_attr));
+        attr_group.set_span(span);
+
+        let mut block_body = Vec::new();
+        block_body.extend(emit_code("#", span));
+        block_body.push(TokenTree::Group(attr_group));
+        block_body.extend(emit_code("const fn raw_scale_utility() {} raw_scale_utility();", span));
+
+        out.extend(emit_code("const", span));
+        out.push(brace(TokenStream::from_iter(block_body), span));
+        out.extend(emit_code(";", span));
+    }
+    TokenStream::from_iter(out)
 }
 
 fn compile_error(span: Span, msg: &str) -> TokenStream {

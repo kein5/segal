@@ -202,7 +202,11 @@ only through `SegalPalette` semantic roles and ten-step scales (`bg-*`,
   `on-danger`, `success`, `on-success`, `highlight-tint`, `warning-tint`,
   `failed-tint`, `readout-rule`, `shadow`, `scrim`, `selection`,
   `speaker-a`..`speaker-d`
-- Scales: `brand-50`..`brand-900`, `neutral-50`..`neutral-900`
+- Scales (deprecated in utilities): `brand-50`..`brand-900`,
+  `neutral-50`..`neutral-900` — still compile for palette swatches and
+  migration, but emit a compile-time `deprecated` warning because raw steps do
+  not adapt across dark and light modes (suppress with `#[allow(deprecated)]`
+  when intentional)
 
 ### Corner radii and borders
 
