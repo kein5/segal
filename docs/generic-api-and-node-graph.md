@@ -12,6 +12,10 @@ acceptance tests. Prototype components privately before exporting them.
 Winc is licensed under GPL-3.0-or-later. This design draws only on the
 reported UX observations and patterns. We neither read nor imported its code.
 
+The six presets and two modes below describe the original proposal.
+The [current catalog](../src/themes.rs) has nine presets, six dark and
+three light. Each preset has one mode.
+
 ## People and acceptance targets
 
 An independent developer wants to add a theme chooser to a settings window
@@ -122,7 +126,7 @@ and `light`. Match exact strings only. Localize display names in the host.
 **Rust compatibility is separate.** The [current lookup](../src/themes.rs)
 compares string IDs and returns the default colors for an unknown ID.
 Only the host can preserve the original string. The public `PRESETS` array
-has length six in its type. Keep that legacy array and its [fixture](../tests/data/theme_tokens.txt)
+includes its length in its type. Keep that legacy array and its [fixture](../tests/data/theme_tokens.txt)
 unchanged during migration. Add new presets to the slice-backed catalog
 behind `PresetId::ALL` and test their IDs and colors separately.
 

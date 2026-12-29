@@ -7,7 +7,7 @@
 
 Segal is a design system for CPUI. It gives Rust applications a shared theme for controls, settings layouts and notifications. Settings rows stack when the window narrows.
 
-Graphite is the default dark theme. In version 0.1.0 the default was Dark Studio, which is now called Lilac. Segal also includes the light preset Paper.
+Graphite is the default dark theme. In version 0.1.0 the default was Dark Studio, which is now called Lilac. The three light presets are Diurnal, Tabloid and Papyrus.
 
 ## Getting started
 
@@ -66,7 +66,9 @@ See the [build instructions](https://github.com/kein5/segal/blob/main/docs/devel
 
 This is **Graphite**, the default theme. Its accent color (`#9aa8f0`) sets the hue of the Brand scale, and its base color (`#1f1f22`) does the same for Neutral. The white outlines mark the primary color and the window background.
 
-The other presets are **Lilac**, **Midnight**, **Lagoon**, **Forest**, **Rose** and the light preset **Paper**. Lilac is the former Dark Studio with the same colors. Its saved ID is still `dark_plum`, so existing settings keep their look.
+The other dark presets are **Lilac**, **Midnight**, **Lagoon**, **Forest** and **Rose**. Lilac is the former Dark Studio with the same colors. Its saved ID is still `dark_plum`, so existing settings keep their look.
+
+Choose **Diurnal** for cool white with indigo accents, **Tabloid** for grey newsprint with red accents or **Papyrus** for yellowed paper with brown accents. Diurnal keeps Paper’s colors and saved ID `paper`.
 
 <details><summary>Graphite hex values for all ten steps</summary>
 
@@ -128,7 +130,7 @@ SEGAL uses CPUI's built-in buttons, input fields and switches. `SegalTheme::to_c
 
 | Source | What it controls |
 | --- | --- |
-| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of seven presets (six dark and one light) or supply a base and an accent color. |
+| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of nine presets (six dark and three light) or supply a base and an accent color. |
 | [Fonts](https://github.com/kein5/segal/blob/main/src/fonts.rs) | System font fallback and optional fonts supplied by the application or selected by the user. |
 | [Layout](https://github.com/kein5/segal/blob/main/src/components.rs) and [settings surfaces](https://github.com/kein5/segal/blob/main/src/setting_surface.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
 | [Widgets](https://github.com/kein5/segal/blob/main/src/widgets.rs) | Colors and dimensions for sidebars, dialogs, progress bars and notifications. |

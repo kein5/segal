@@ -12,8 +12,13 @@ const picker = document.querySelector("#theme");
 const logo = document.querySelector("header img");
 const darkLogo = logo.getAttribute("src");
 const lightLogo = darkLogo.replace("logo-horizontal-dark.svg", "logo-horizontal-light.svg");
-for (const {id, name} of themes) {
-  picker.add(new Option(name, id));
+for (const light of [false, true]) {
+  const group = document.createElement("optgroup");
+  group.label = light ? "Light" : "Dark";
+  for (const theme of themes) {
+    if (theme.light === light) group.append(new Option(theme.name, theme.id));
+  }
+  picker.append(group);
 }
 
 let wasmModule = null;
@@ -157,7 +162,7 @@ function observePreviews() {
 
 let theme;
 function changeTheme() {
-  theme = themes[picker.selectedIndex];
+  theme = themes.find(item => item.id === picker.value);
   const root = document.documentElement;
   root.dataset.themeMode = theme.light ? "light" : "dark";
   logo.src = theme.light ? lightLogo : darkLogo;
