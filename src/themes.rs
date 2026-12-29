@@ -160,7 +160,7 @@ pub const PRESETS: [ThemePreset; 9] = [
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: "rose", colors: ThemeColors::from_rgb(0x2a1523, 0xec7fc0) },
     ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
-    ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xe5e6e4, 0xa63232).with_light(true) },
+    ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
 ];
 

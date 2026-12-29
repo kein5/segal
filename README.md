@@ -124,7 +124,13 @@ Choose from nine presets or supply your own base and accent colors. Graphite is 
 | Dark | Graphite, Lilac, Midnight, Lagoon, Forest, Rose |
 | Light | Diurnal, Tabloid, Papyrus |
 
-Diurnal keeps Paper’s saved ID (`paper`). Lilac keeps the original Dark Studio ID (`dark_plum`).
+| Light preset | Background and accents |
+| --- | --- |
+| Diurnal | Cool white with indigo accents |
+| Tabloid | White with muted green surfaces and accents |
+| Papyrus | Yellowed paper with brown accents |
+
+Diurnal keeps Paper’s colors and saved ID (`paper`). Lilac keeps the original Dark Studio ID (`dark_plum`).
 
 ## Color system
 
