@@ -274,6 +274,30 @@ pub fn notification_button(
     open: bool,
     disabled: bool,
 ) -> Response {
+    bell(ui, theme, label, unread, open, disabled, false)
+}
+
+/// Notification button with a fixed seven-pixel dot in the upper right corner.
+pub fn compact_notification_button(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    unread: bool,
+    open: bool,
+    disabled: bool,
+) -> Response {
+    bell(ui, theme, label, unread, open, disabled, true)
+}
+
+fn bell(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    unread: bool,
+    open: bool,
+    disabled: bool,
+    compact: bool,
+) -> Response {
     let mut colors = ui.theme();
     if unread {
         colors.foreground = theme.palette.primary_hover;
@@ -290,7 +314,11 @@ pub fn notification_button(
             // so a dot placed from the box's corner would hang in empty space.
             let r = response.rect();
             let (dot, reach) = ((icon * 0.44).round(), icon * 0.34);
-            let at = (r.x + r.w / 2. + reach - dot / 2., r.y + r.h / 2. - reach - dot / 2.);
+            let (at, dot) = if compact {
+                ((r.x + r.w - 10., r.y + 4.), 7.)
+            } else {
+                ((r.x + r.w / 2. + reach - dot / 2., r.y + r.h / 2. - reach - dot / 2.), dot)
+            };
             ui.overlay(cpui::Place::At(at.0, at.1)).w(dot).h(dot).rounded(dot / 2.).bg(dot_color).children(|_| {});
         }
         response

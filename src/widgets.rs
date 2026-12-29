@@ -647,12 +647,18 @@ cpui::actions! {
 /// it is shown when dropped. Call once per event. The default action is the locale's OK
 /// button. A custom action replaces it and keeps the four-second timeout unless overridden.
 pub fn toast<'u, 'a>(ui: &'u mut Ui<'a>, tone: ToastTone, text: impl Display) -> Toast<'u, 'a> {
+    let notice = compact_toast(ui, tone, text);
+    if matches!(tone, ToastTone::Info) { notice.icon(IconName::Info) } else { notice }
+}
+
+/// A [`toast`] with no leading icon on informational messages.
+pub fn compact_toast<'u, 'a>(ui: &'u mut Ui<'a>, tone: ToastTone, text: impl Display) -> Toast<'u, 'a> {
     // CPUI 0.4 skips the transparent corner button on Tab until the pointer enters.
     // An action closes its toast on Enter or Escape and can be replaced by the caller.
     let ok = ui.locale().ok;
     let toast = ui.toast(text).action(ok, ToastAction::Dismiss).duration(std::time::Duration::from_secs(4));
     match tone {
-        ToastTone::Info => toast.icon(IconName::Info),
+        ToastTone::Info => toast,
         ToastTone::Success => toast.primary().icon(IconName::Success),
         ToastTone::Warning => toast.warning(),
         ToastTone::Failed => toast.danger(),
@@ -913,13 +919,13 @@ fn indeterminate_progress(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone
     let (track, fill) = (theme.palette.track, progress_fill(theme, tone));
     // Xwayland can keep delivering frames while minimized. Leave the bar
     // visible but still while another window has focus.
-    let still = theme.motion.reduced || ui.theme().motion <= 0.0 || !ui.window_focused();
+    let still = !theme.motion.continuous_enabled(ui);
     // Where the lit part starts, from just outside the left end to just outside the right one.
     let start = if still {
         (1.0 - PROGRESS_SEGMENT) / 2.0
     } else {
         let turn = ui.elapsed().as_secs_f32() / PROGRESS_PERIOD;
-        ui.request_repaint_after(std::time::Duration::from_millis(40));
+        ui.request_repaint();
         turn.fract() * (1.0 + PROGRESS_SEGMENT) - PROGRESS_SEGMENT
     };
     ui.canvas(Sizing::FILL, PROGRESS_HEIGHT).aria_role(Role::ProgressIndicator).aria_label(label).paint(|painter| {
@@ -932,6 +938,27 @@ fn indeterminate_progress(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone
             let height = width.min(h);
             painter.rounded(Rect::new(left, (h - height) / 2.0, width, height), height / 2.0, fill);
         }
+    })
+}
+
+/// Primary action in a review footer.
+pub fn primary_action(ui: &mut Ui<'_>, label: &str, disabled: bool) -> Response {
+    named_primary(ui, label, label, disabled, false)
+}
+
+/// Keep CPUI's disabled semantics, with independent fill, border and label colors.
+pub fn named_primary(ui: &mut Ui<'_>, label: &str, name: &str, disabled: bool, small: bool) -> Response {
+    let mut colors = ui.theme();
+    if disabled {
+        colors.surface = crate::tokens::DISABLED_PRIMARY;
+        colors.border_strong = crate::tokens::DISABLED_EDGE;
+        colors.foreground = crate::tokens::DISABLED_LABEL;
+        colors.disabled_opacity = 1.;
+    }
+    ui.with_theme(colors, |ui| {
+        let button = ui.button(label).aria_label(name).disabled(disabled);
+        let button = if small { button.small() } else { button };
+        if disabled { button.outline() } else { button.primary() }.response()
     })
 }
 
@@ -1321,6 +1348,32 @@ mod tests {
     const START_LABEL: &str = "サーバーの起動";
 
     #[test]
+    fn primary_actions_keep_their_names_and_scope_disabled_colors() {
+        struct Actions(usize);
+        impl App for Actions {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let base = ui.theme();
+                if named_primary(ui, "Use", "Use model", true, true).clicked() {
+                    self.0 += 10;
+                }
+                assert_eq!(ui.theme().surface, base.surface);
+                assert_eq!(ui.theme().disabled_opacity, base.disabled_opacity);
+                if primary_action(ui, "Register", false).clicked() {
+                    self.0 += 1;
+                }
+            }
+        }
+        let theme = SegalTheme::default();
+        let mut bench = Bench::new(theme, Actions(0));
+        let small = bench.node(Role::Button, "Use model");
+        assert!(small.is_disabled());
+        assert_eq!(rect_of(&small).h, theme.to_cpui_theme().control_height_sm);
+        bench.click(Role::Button, "Use model");
+        bench.click(Role::Button, "Register");
+        assert_eq!(bench.app.0, 1);
+    }
+
+    #[test]
     fn unknown_progress_schedules_only_while_visible_and_moving() {
         struct Bar(Option<SegalTheme>);
         impl App for Bar {
@@ -1345,9 +1398,8 @@ mod tests {
                     app.0 = None;
                 }
                 let out = ctx.frame(&mut target, &mut app);
-                let delay = out.wake.map(|at| at.saturating_duration_since(now));
-                assert!(!out.repaint);
-                assert_eq!(delay, (!reduced && tick != 23 && tick < 25).then_some(Duration::from_millis(40)));
+                assert!(out.wake.is_none());
+                assert_eq!(out.repaint, !reduced && tick != 23 && tick < 25);
             }
         }
     }

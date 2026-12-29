@@ -166,11 +166,11 @@ Typography:{description:12,readout:13,body:14,subheading:15,body_large:16,title:
 };
 const motion = [
 ["Enter","Reveal content in place",[120,"Once"],[120,"Once"]],
-["EnterForeground","Introduce a new foreground element",[220,"Once"],[120,"Once"]],
+["EnterForeground","Introduce a new foreground element",[200,"Once"],[120,"Once"]],
 ["Exit","Remove content from view",[120,"Once"],[120,"Once"]],
 ["ConfirmPress","Acknowledge a press",[120,"Return"],[0,"Once"]],
-["DrawAttention","Draw attention to a target",[1100,"Repeat"],[0,"Once"]],
-["ShowNotification","Bring a notification into view",[220,"Once"],[120,"Once"]],
-["OpenDialog","Establish a dialog above its owner",[220,"Once"],[120,"Once"]],
-["AnnounceArrival","Announce a new arrival",[440,"Once"],[120,"Once"]],
+["DrawAttention","Draw attention to a target",[1000,"Repeat"],[0,"Once"]],
+["ShowNotification","Bring a notification into view",[200,"Once"],[120,"Once"]],
+["OpenDialog","Establish a dialog above its owner",[200,"Once"],[120,"Once"]],
+["AnnounceArrival","Announce a new arrival",[400,"Once"],[120,"Once"]],
 ];

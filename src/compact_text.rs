@@ -95,19 +95,20 @@ pub fn identifier_label_with_focus(
     ui.key(key, |ui| {
         let clipped = ui.local("clipped", || false);
         let mut next = clipped;
-        let fonts = ui.font_system().clone();
         let canvas = ui
             .canvas(cpui::Sizing::FILL, (font.size * 1.5).ceil())
             .aria_role(cpui::accesskit::Role::Label)
             .aria_label(text);
         let response = if clipped { canvas.focusable() } else { canvas }.paint(|p| {
-            let (w, h) = p.size();
+            let (w, _) = p.size();
             if w <= 0. {
                 return;
             }
             let fitted = middle_ellipsis(text, w, |v| p.measure(font, v));
             next = fitted != text;
-            p.text(font, (0., centered_line_top(&fonts, font, h / 2.)), &fitted, color);
+            // `at` is the top of the font's own line, and the canvas is as tall as one: from its
+            // top, the words stand in its middle, level with what is beside them.
+            p.text(font, (0., 0.), &fitted, color);
         });
         if next != clipped {
             ui.local_mut("clipped", || false, |value| *value = next);
