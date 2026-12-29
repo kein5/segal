@@ -1,6 +1,6 @@
 # Developing SEGAL
 
-Start with the [SEGAL design rules](../README.md) and the decisions in the relevant design document, including §8 where applicable. If the Rust implementation differs, follow the current code and flag the discrepancy in the PR. Keep any proposal to change an existing decision explicit.
+Start with the [SEGAL design rules](../README.md), the [design guidelines](design-guidelines.md) and the decisions in the relevant design document, including §8 where applicable. If the Rust implementation differs, follow the current code and flag the discrepancy in the PR. Keep any proposal to change an existing decision explicit.
 
 ## Development tools
 
