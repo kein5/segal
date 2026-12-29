@@ -43,9 +43,9 @@ const MIN_CONTROL_WIDTH_AT_100: f32 = 260.0;
 /// wide as the next one, and the room goes to the names.
 const CONTROL_COLUMN_WIDTH_AT_100: f32 = 320.0;
 /// The lowest a settings row gets, so that a switch stands in as high a row as a field does.
-const ROW_MIN_HEIGHT_AT_100: f32 = 52.0;
-/// The room over and under what a row holds: a field of the usual height fills the least height.
-const ROW_PADDING_AT_100: f32 = 6.0;
+const ROW_MIN_HEIGHT_AT_100: f32 = 40.0;
+/// A 30 px settings field and two 5 px insets fill the minimum height.
+const ROW_PADDING_AT_100: f32 = 5.0;
 // Leave room for the unscaled switch even at the smallest UI scale.
 const COMPACT_CONTROL_MIN_WIDTH: f32 = 44.0;
 const COMPACT_CONTROL_WIDTH_AT_100: f32 = 48.0;
@@ -1357,6 +1357,44 @@ mod tests {
             let snap = target.snapshot();
             assert_eq!(snap.width, width as u32);
             assert_eq!(snap.height, 400);
+        }
+    }
+
+    #[test]
+    fn compact_fields_stack_below_the_scaled_breakpoint() {
+        struct Field(SegalTheme, Rect, Rect);
+        impl App for Field {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let (_, row) = ui.column().w_fill().children_with_response(|ui| {
+                    compact_field_row(ui, &self.0, "Device", None, |ui| {
+                        let button = ui.button("Choose").response();
+                        self.2 = button.rect();
+                        button.focused()
+                    });
+                });
+                self.1 = row.rect();
+            }
+        }
+
+        for scale in [1., 2.] {
+            let theme = SegalTheme::default().with_ui_scaling((100. * scale) as i64);
+            let mut ctx = Context::new(theme.to_settings_cpui_theme());
+            let mut app = Field(theme, Rect::default(), Rect::default());
+            for width in [400. * scale, 400. * scale - 1.] {
+                let mut target = Offscreen::new(width, 300., 1.).unwrap();
+                for _ in 0..3 {
+                    ctx.frame(&mut target, &mut app);
+                }
+                let Field(_, row, button) = app;
+                if width >= 400. * scale {
+                    assert_eq!(row.h, 40. * scale);
+                    assert_eq!(button.y - row.y, 5. * scale);
+                    assert_eq!(button.x - row.x, 168. * scale + theme.spacing.medium);
+                } else {
+                    assert_eq!(button.x, row.x);
+                    assert!(row.h > 40. * scale);
+                }
+            }
         }
     }
 
