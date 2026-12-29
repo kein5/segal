@@ -264,7 +264,7 @@ The default `fast` token is 120 ms and `normal` is 220 ms.
 
 With `with_reduced_motion(true)`, fades use the fast token. Existing CPUI widgets keep their own reduced-motion behavior.
 
-### Showing and hiding content
+**Showing and hiding content**
 
 | Preset | Intent | Default motion | Reduced motion |
 | --- | --- | --- | --- |
@@ -274,7 +274,7 @@ With `with_reduced_motion(true)`, fades use the fast token. Existing CPUI widget
 
 Keep the layout stable as content fades in. Scale foreground elements around their center. Stop accepting input as soon as dismissal starts.
 
-### Feedback, notifications and dialogs
+**Feedback, notifications and dialogs**
 
 | Preset | Intent | Default motion | Reduced motion |
 | --- | --- | --- | --- |
