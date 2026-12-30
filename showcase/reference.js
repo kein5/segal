@@ -161,6 +161,7 @@ view!(ui, theme, {
       ["<spinner label=\"Loading\" size={SpinnerSize::Small} />", "label size", "row.spinner"],
       ["<avatar name=\"Sam\" size={AvatarSize::Medium} />", "name size image", "row.avatar"],
       ["<kbd keys={&[\"Ctrl\", \"K\"]} />", "keys", "row.kbd"],
+      ["<context_menu target={&report}><menu_item label=\"Pin\" options={pin} /></context_menu>", "target", "row.context_menu"],
       ["<dropdown_menu trigger={&button}><menu_item label=\"Delete\" options={options} /></dropdown_menu>", "trigger disabled_reason", "row.dropdown_menu"],
       ["<tooltip target={&response} text=\"Save\" />", "target text", "row.tooltip"],
       ["<identifier_label key=\"file\" text=\"out.wav\" font={cpui::Font::mono(13.)} />", "key text font color", "row.identifier_label"],

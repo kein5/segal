@@ -686,6 +686,22 @@ pub fn popover<R>(
     })
 }
 
+pub(crate) fn menu_theme(base: &Theme, theme: &SegalTheme) -> Theme {
+    let p = theme.palette;
+    Theme { muted: p.secondary_hover, danger: p.state_failed, ..popup_theme(base, theme) }
+}
+
+/// Open commands at the pointer when the user right-clicks the target.
+/// Use [PointMenu](crate::PointMenu) for an explicit position.
+pub fn context_menu<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    target: &Response,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
+    ui.with_theme(menu_theme(&ui.theme(), theme), |ui| ui.context_menu(target).children(on_raised(theme, body)))
+}
+
 /// A command menu. CPUI handles arrow navigation, activation and dismissal.
 pub fn dropdown_menu<R>(
     ui: &mut Ui<'_>,
@@ -693,9 +709,7 @@ pub fn dropdown_menu<R>(
     trigger: &Response,
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> Option<R> {
-    let p = theme.palette;
-    let scoped = Theme { muted: p.secondary_hover, danger: p.state_failed, ..popup_theme(&ui.theme(), theme) };
-    ui.with_theme(scoped, |ui| ui.dropdown_menu(trigger).children(on_raised(theme, body)))
+    ui.with_theme(menu_theme(&ui.theme(), theme), |ui| ui.dropdown_menu(trigger).children(on_raised(theme, body)))
 }
 
 /// A group label with optional keycaps. For a command's own binding use [MenuItemOptions::shortcut].
@@ -3832,6 +3846,33 @@ mod tests {
         assert!(b.app.0);
         b.click_at(680., 380.);
         assert!(!b.app.0);
+    }
+    #[test]
+    fn context_menu_opens_on_secondary_click_and_runs_a_command() {
+        let mut b = Bench::new(
+            SegalTheme::default().with_reduced_motion(true),
+            Sample(false, |ui, t, chosen| {
+                ui.with_theme(t.to_settings_cpui_theme(), |ui| {
+                    let target = ui.button("Report").response();
+                    context_menu(ui, t, &target, |ui| {
+                        if menu_item(ui, t, "Copy", Default::default()).clicked() {
+                            *chosen = true;
+                        }
+                    });
+                });
+            }),
+        );
+        b.click(Role::Button, "Report");
+        assert!(!b.has(Role::MenuItem, "Copy"));
+        let r = rect_of(&b.node(Role::Button, "Report"));
+        assert_eq!(r.h, 30.);
+        b.ctx.input.pointer = Some((r.x + 5., r.y + 5.));
+        b.ctx.input.secondary = true;
+        b.frames(3);
+        assert_eq!(rect_of(&b.node(Role::MenuItem, "Copy")).h, 26.);
+        b.click(Role::MenuItem, "Copy");
+        assert!(b.app.0);
+        assert!(!b.has(Role::MenuItem, "Copy"));
     }
     #[test]
     fn dropdown_menu_explains_disabled_items_and_activates_commands() {

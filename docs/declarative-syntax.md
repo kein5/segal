@@ -128,7 +128,7 @@ bound `theme` automatically, following shadcn/ui composition patterns:
   `<sidebar_item />`, `<sidebar_entry />`, `<tab_panel>`, `<dialog>`, `<fold>`,
   `<message_scroller>`, `<graph_canvas>`, `<detail_panel>`
 - Feedback and display: `<status_badge />`, `<status_readout />`, `<status_alert />`,
-  `<loading_readout />`, `<message_bubble />`, `<separator />`, `<kbd />`,
+  `<loading_readout />`, `<message_bubble />`, `<separator />`, `<context_menu target={&response}>`, `<menu_item />`, `<kbd />`,
   `<skeleton />`, `<spinner />`, `<avatar />`, `<progress />`, `<step_meter />`,
   `<empty_search />`, `<text_link />`, `<tooltip />`, `<identifier_label />`,
   `<theme_preview_card />`, `<waterfall />`
