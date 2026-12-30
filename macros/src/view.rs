@@ -475,6 +475,7 @@ impl EmitCtx {
             "segmented" => self.emit_segmented(el),
             "field" => self.emit_field(el),
             "empty" => self.emit_empty(el),
+            "popover" => self.emit_popover(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1416,6 +1417,15 @@ impl EmitCtx {
         let hint = attrs.require("hint", span)?;
         let body = self.emit_ui_closure(&el.children, span)?;
         Ok(self.call_segal_fn("empty", &[kind, title, hint, body], span))
+    }
+
+    fn emit_popover(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["trigger", "width"])?;
+        let trigger = attrs.require("trigger", span)?;
+        let width = attrs.opt_or("width", "None", span);
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("popover", &[trigger, width, body], span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

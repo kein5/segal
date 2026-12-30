@@ -1377,6 +1377,47 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "popover",
+        "Popover",
+        "Fit the filters to their content or set a width for a full-width input.",
+        imperative: |ui, theme| {
+            let trigger = ui.button("Filters").outline().response();
+            let mut installed = ui.local("installed", || true);
+            popover(ui, theme, &trigger, None, |ui| {
+                checkbox(ui, theme, "Installed only", &mut installed, false, false);
+                if ui.button("Apply").primary().clicked() {
+                    ui.close_popover();
+                }
+            });
+            let edit = ui.button("Rename").outline().response();
+            let mut name = ui.local("name", String::new);
+            popover(ui, theme, &edit, 220., |ui| {
+                input(ui, theme, "Name", &mut name, EditMode::Editable);
+            });
+            ui.local_mut("name", String::new, |v| *v = name);
+            ui.local_mut("installed", || true, |v| *v = installed);
+        },
+        declarative: |ui, theme| {
+            let trigger = ui.button("Filters").outline().response();
+            let mut installed = ui.local("installed", || true);
+            view!(ui, theme, {
+                <popover trigger={&trigger}>
+                    <checkbox label="Installed only" value={&mut installed} />
+                    <button variant="primary" on_click={ui.close_popover()}>"Apply"</button>
+                </popover>
+            });
+            let edit = ui.button("Rename").outline().response();
+            let mut name = ui.local("name", String::new);
+            view!(ui, theme, {
+                <popover trigger={&edit} width={220.}>
+                    <input label="Name" value={&mut name} />
+                </popover>
+            });
+            ui.local_mut("name", String::new, |v| *v = name);
+            ui.local_mut("installed", || true, |v| *v = installed);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1607,7 +1648,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 41);
+        assert_eq!(checked, 42);
     }
 
     #[test]
@@ -1623,7 +1664,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 53);
+        assert_eq!(total, 54);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
