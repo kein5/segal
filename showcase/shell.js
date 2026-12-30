@@ -33,7 +33,7 @@ async function start() {
     } catch { /* The inline English catalog also works offline. */ }
   }
   language.value = document.documentElement.lang = Object.keys(dictionary).length ? lang : "en";
-  language.previousElementSibling.textContent = languages[language.value][0] + " ﹀";
+  language.previousElementSibling.textContent = languages[language.value][0] + " ▾";
   language.ariaLabel = t("language");
   pages.forEach(link => link.textContent = t(link.hash.slice(1)));
   document.querySelector("nav").ariaLabel = t("nav");
@@ -55,15 +55,21 @@ language.onchange = () => {
 menu.onclick = () => menu.ariaExpanded = String(menu.ariaExpanded !== "true");
 document.querySelector("nav").onclick = () => menu.ariaExpanded = "false";
 
+const wide = matchMedia("(min-width: 961px)");
+wide.onchange = () => {
+  const rail = main.querySelector(".rail");
+  if (rail) rail.open = wide.matches;
+};
+
 function workbench(rail, body, title = "menu") {
   main.innerHTML = `<details class="rail" open><summary>${t(title)}</summary><div>${rail}</div></details><div class="body">${body}</div>`;
-  main.querySelector("details").open = matchMedia("(min-width: 961px)").matches;
+  main.querySelector("details").open = wide.matches;
 }
 
 function searchEntries() {
   return [
     ...Array.from(pages, a => [a.hash, a.textContent, english[a.hash.slice(1)]]),
-    ...components.map(row => ["#components/" + row[0], componentName(row), purposeOf(row), ...row.slice(0,5)]),
+    ...components.map(row => ["#components/" + row[0], componentName(row), purposeOf(row), t("alias." + row[0]), english["alias." + row[0]], ...row.slice(0,5)]),
     ...apiEntries(),
     ...motion.map(([name, intent]) => ["#motion/" + name, name, intent, t("motion." + name)]),
     ...Object.entries(tokenGroups()).flatMap(([key, items]) =>
@@ -82,7 +88,11 @@ function findResults() {
     const page = document.createElement("small");
     page.textContent = t(hash.slice(1).split("/")[0]);
     link.append(page);
-    link.onclick = () => finder.close();
+    link.onclick = () => {
+      finder.close();
+      if (hash.startsWith("#tokens/")) tokenSearch = "";
+      if (hash === location.hash) route();
+    };
     results.append(link);
   }
   if (!results.children.length) results.textContent = t("none");
