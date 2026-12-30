@@ -31,6 +31,7 @@ struct Sample {
     imperative: Draw,
     declarative: Option<Draw>,
     use_declarative: bool,
+    dropdown: bool,
     theme: SegalTheme,
     width: f32,
 }
@@ -84,6 +85,13 @@ impl App for Sample {
         #[cfg(target_arch = "wasm32")]
         web::apply_config(ui, &mut self.theme, &mut self.use_declarative);
         let draw = if self.use_declarative { self.declarative.unwrap_or(self.imperative) } else { self.imperative };
+        // Leave room below the trigger for the entire menu in the 144 px preview.
+        if self.dropdown {
+            ui.with_theme(self.theme.to_settings_cpui_theme(), |ui| {
+                ui.column().fill().pt(6.).pl(54.).children(|ui| draw(ui, &self.theme));
+            });
+            return;
+        }
         ui.column().fill().center().children(|ui| {
             ui.column().w(self.width).items_center().children(|ui| draw(ui, &self.theme));
         });
@@ -95,10 +103,24 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> 
     let settle_motion = reduced
         || matches!(
             id,
-            "spinner" | "skeleton" | "bottom-bar" | "state-mark" | "working-field" | "tooltip" | "command-list"
+            "spinner"
+                | "skeleton"
+                | "bottom-bar"
+                | "state-mark"
+                | "working-field"
+                | "tooltip"
+                | "command-list"
+                | "dropdown-menu"
         );
     let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(settle_motion);
-    let mut app = Sample { imperative: draw, declarative: None, use_declarative: false, theme, width: column(id) };
+    let mut app = Sample {
+        imperative: draw,
+        declarative: None,
+        use_declarative: false,
+        dropdown: id == "dropdown-menu",
+        theme,
+        width: column(id),
+    };
     let mut ctx = Context::new(theme.to_cpui_theme());
     let mut target = Offscreen::with_fonts(300., height(id), 2., &fonts()).unwrap().with_threads(1).with_hinting(true);
     if matches!(id, "tooltip" | "command-list") {
@@ -108,8 +130,33 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> 
             ctx.input.keys.push(cpui::Key::Tab);
         }
     }
+    if app.dropdown {
+        // Only the catalog preview drives input. The live example starts closed.
+        ctx.set_window_focused(true);
+        ctx.frame(&mut target, &mut app);
+        for key in [cpui::Key::Tab, cpui::Key::Enter] {
+            ctx.input.keys.push(key);
+            ctx.frame(&mut target, &mut app);
+            ctx.frame(&mut target, &mut app);
+        }
+        let tree = ctx.accessibility();
+        let row = tree
+            .nodes
+            .iter()
+            .find(|(_, node)| node.role() == cpui::accesskit::Role::MenuItem && node.is_disabled())
+            .and_then(|(_, node)| node.bounds());
+        if let Some(r) = row {
+            ctx.input.pointer = Some(((r.x0 + r.x1) as f32 / 2., (r.y0 + r.y1) as f32 / 2.));
+        }
+    }
     for _ in 0..3 {
         ctx.frame(&mut target, &mut app);
+    }
+    #[cfg(test)]
+    if app.dropdown {
+        let tree = ctx.accessibility();
+        assert!(tree.nodes.iter().any(|(_, n)| n.role() == cpui::accesskit::Role::Tooltip));
+        assert!(tree.nodes.iter().any(|(_, n)| n.value() == Some("Read only")));
     }
     let shot = target.snapshot();
     (shot.width, shot.height, shot.pixels.clone())
@@ -1418,6 +1465,41 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "dropdown-menu",
+        "Dropdown Menu",
+        "Group commands and show unavailable actions.",
+        imperative: |ui, theme| {
+            let trigger = ui.button("Options").outline().response();
+            let mut pinned = ui.local("pin", || false);
+            let pin = MenuItemOptions { checked: Some(pinned), ..Default::default() };
+            let delete = MenuItemOptions { destructive: true, disabled_reason: Some("Read only"), ..Default::default() };
+            dropdown_menu(ui, theme, &trigger, |ui| {
+                menu_heading(ui, theme, "View", &[]);
+                if menu_item(ui, theme, "Pin", pin).clicked() {
+                    pinned = !pinned;
+                }
+                menu_separator(ui, theme);
+                menu_item(ui, theme, "Delete", delete);
+            });
+            ui.local_mut("pin", || false, |v| *v = pinned);
+        },
+        declarative: |ui, theme| {
+            let trigger = ui.button("Options").outline().response();
+            let mut pinned = ui.local("pin", || false);
+            let pin = MenuItemOptions { checked: Some(pinned), ..Default::default() };
+            let delete = MenuItemOptions { destructive: true, disabled_reason: Some("Read only"), ..Default::default() };
+            view!(ui, theme, {
+                <dropdown_menu trigger={&trigger}>
+                    <menu_heading label="View" />
+                    <menu_item label="Pin" options={pin} on_click={pinned = !pinned} />
+                    <menu_separator />
+                    <menu_item label="Delete" options={delete} />
+                </dropdown_menu>
+            });
+            ui.local_mut("pin", || false, |v| *v = pinned);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1648,7 +1730,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 42);
+        assert_eq!(checked, 43);
     }
 
     #[test]
@@ -1664,7 +1746,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 54);
+        assert_eq!(total, 55);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
@@ -1776,6 +1858,7 @@ mod web {
                 imperative,
                 declarative: declarative_draw,
                 use_declarative: declarative,
+                dropdown: id == "dropdown-menu",
                 theme,
                 width: column(id),
             },

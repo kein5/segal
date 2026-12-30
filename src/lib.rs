@@ -115,6 +115,7 @@ pub use widgets::{
 };
 pub use widgets::{EmptyKind, empty};
 pub use widgets::{FieldOptions, field};
+pub use widgets::{MenuItemOptions, dropdown_menu, menu_heading, menu_item, menu_separator};
 pub use widgets::{Segment, segmented};
 pub use widgets::{ToggleOptions, toggle};
 pub use working_field::{FieldWork, working_field};

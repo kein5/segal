@@ -686,6 +686,81 @@ pub fn popover<R>(
     })
 }
 
+/// A command menu. CPUI handles arrow navigation, activation and dismissal.
+pub fn dropdown_menu<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    trigger: &Response,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
+    let p = theme.palette;
+    let scoped = Theme { muted: p.secondary_hover, danger: p.state_failed, ..popup_theme(&ui.theme(), theme) };
+    ui.with_theme(scoped, |ui| ui.dropdown_menu(trigger).children(on_raised(theme, body)))
+}
+
+/// A group label with optional keycaps. For a command's own binding use [MenuItemOptions::shortcut].
+pub fn menu_heading(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, keys: &[&str]) {
+    if keys.is_empty() {
+        ui.menu_label(label);
+    } else {
+        ui.row().w_fill().items_center().children(|ui| {
+            ui.menu_label(label);
+            ui.spacer();
+            kbd(ui, theme, keys);
+        });
+    }
+}
+
+/// Separate adjacent groups without adding a focus stop.
+pub fn menu_separator(ui: &mut Ui<'_>, theme: &SegalTheme) {
+    ui.with_theme(Theme { border: theme.palette.border, ..ui.theme() }, |ui| ui.menu_separator());
+}
+
+#[derive(Default)]
+pub struct MenuItemOptions<'a> {
+    pub icon: Option<IconName>,
+    pub shortcut: Option<cpui::Shortcut>,
+    pub checked: Option<bool>,
+    /// Disable the command and explain why on hover and to assistive technology.
+    pub disabled_reason: Option<&'a str>,
+    pub destructive: bool,
+}
+
+/// A checkable command stays open. The caller owns both its state and any keyboard shortcut.
+pub fn menu_item(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, options: MenuItemOptions<'_>) -> Response {
+    let scoped = Theme { danger: theme.palette.state_failed, ..ui.theme() };
+    ui.with_theme(scoped, |ui| {
+        let row = |ui: &mut Ui<'_>| {
+            let mut item = ui.menu_item(label);
+            if let Some(icon) = options.icon {
+                item = item.icon(icon);
+            }
+            if let Some(key) = options.shortcut {
+                item = item.shortcut(key);
+            }
+            if let Some(checked) = options.checked {
+                item = item.checked(checked);
+            }
+            if let Some(reason) = options.disabled_reason {
+                item = item.disabled(true).aria_description(reason);
+            }
+            if options.destructive {
+                item = item.danger();
+            }
+            item.response()
+        };
+        if let Some(reason) = options.disabled_reason {
+            // Disabled menu rows do not receive pointer events. Keep the command inert
+            // and use the surrounding box only as the tooltip anchor.
+            let (item, anchor) = ui.column().w_fill().children_with_response(row);
+            tooltip(ui, theme, &anchor, reason);
+            item
+        } else {
+            row(ui)
+        }
+    })
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3716,6 +3791,59 @@ mod tests {
         assert!(b.app.0);
         b.click_at(680., 380.);
         assert!(!b.app.0);
+    }
+    #[test]
+    fn dropdown_menu_explains_disabled_items_and_activates_commands() {
+        let mut b = Bench::new(
+            SegalTheme::default().with_reduced_motion(true),
+            Sample(false, |ui, t, chosen| {
+                let trigger = ui.button("Options").response();
+                dropdown_menu(ui, t, &trigger, |ui| {
+                    menu_heading(ui, t, "Actions", &["Ctrl", "K"]);
+                    let delete = menu_item(
+                        ui,
+                        t,
+                        "Delete",
+                        MenuItemOptions { destructive: true, disabled_reason: Some("Locked"), ..Default::default() },
+                    );
+                    assert!(!delete.clicked());
+                    menu_separator(ui, t);
+                    if menu_item(
+                        ui,
+                        t,
+                        "Copy",
+                        MenuItemOptions { shortcut: Some(cpui::Shortcut::command('c')), ..Default::default() },
+                    )
+                    .clicked()
+                    {
+                        *chosen = true;
+                    }
+                });
+            }),
+        );
+        b.click(Role::Button, "Options");
+        let delete = b.node(Role::MenuItem, "Delete");
+        assert!(delete.is_disabled());
+        assert_eq!(delete.description(), Some("Locked"));
+        let row = rect_of(&delete);
+        assert_eq!(row.h, rect_of(&b.node(Role::MenuItem, "Copy")).h);
+        let visible = |b: &Bench<Sample<bool>>| {
+            b.ctx.accessibility().nodes.iter().any(|(_, node)| node.value() == Some("Locked"))
+        };
+        assert!(!visible(&b));
+        b.ctx.input.pointer = Some((row.x + row.w / 2., row.y + row.h / 2.));
+        b.frames(12);
+        assert!(visible(&b));
+        assert!(b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
+        b.ctx.input.pointer = None;
+        b.frames(3);
+        assert!(!visible(&b));
+        b.click(Role::MenuItem, "Delete");
+        assert!(b.has(Role::MenuItem, "Copy"));
+        b.key(Key::Down);
+        b.key(Key::Enter);
+        assert!(b.app.0);
+        assert!(!b.has(Role::MenuItem, "Copy"));
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {

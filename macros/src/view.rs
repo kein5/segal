@@ -476,6 +476,29 @@ impl EmitCtx {
             "field" => self.emit_field(el),
             "empty" => self.emit_empty(el),
             "popover" => self.emit_popover(el),
+            "menu_separator" => {
+                ensure_no_children(el, "menu_separator")?;
+                ensure_no_attrs(el, "menu_separator")?;
+                Ok(self.call_segal_fn("menu_separator", &[], el.name.span()))
+            }
+            "menu_heading" => {
+                ensure_no_children(el, "menu_heading")?;
+                let span = el.name.span();
+                let attrs = AttrMap::collect(el, &["label", "keys"])?;
+                let label = attrs.require("label", span)?;
+                let keys = attrs.opt_or("keys", "&[]", span);
+                Ok(self.call_segal_fn("menu_heading", &[label, keys], span))
+            }
+            "menu_item" => {
+                ensure_no_children(el, "menu_item")?;
+                let span = el.name.span();
+                let attrs = AttrMap::collect(el, &["label", "options", "on_click", "on_response"])?;
+                let label = attrs.require("label", span)?;
+                let options = attrs.opt_or("options", "::segal_cpui::MenuItemOptions::default()", span);
+                let call = self.call_segal_fn_expr("menu_item", &[label, options], span);
+                Ok(wrap_response_hooks(call, attrs.opt_raw("on_click"), attrs.opt_raw("on_response"), "clicked", span))
+            }
+            "dropdown_menu" => self.emit_dropdown_menu(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1426,6 +1449,14 @@ impl EmitCtx {
         let width = attrs.opt_or("width", "None", span);
         let body = self.emit_ui_closure(&el.children, span)?;
         Ok(self.call_segal_fn("popover", &[trigger, width, body], span))
+    }
+
+    fn emit_dropdown_menu(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["trigger"])?;
+        let trigger = attrs.require("trigger", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("dropdown_menu", &[trigger, body], span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
