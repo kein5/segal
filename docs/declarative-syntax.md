@@ -215,6 +215,10 @@ and extra arguments are compile errors.
   `truncate`, `select-text`, `text-left` (`text-start`), `text-center`,
   `text-right` (`text-end`), `line-clamp-[N]`, `leading-[N]`, `tracking-[N]`
 
+Use a positive integer for column spans and line limits. Both `col-span-2` and
+`col-span-[2]` span two columns. Both `line-clamp-2` and `line-clamp-[2]` limit
+text to two lines. Zero is a compile error in either form.
+
 ### Colors (strictly via `SegalPalette`)
 
 To preserve SEGAL's ten color rules and contrast checks, color utilities resolve

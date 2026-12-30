@@ -273,7 +273,7 @@ fn apply_text_token(prefix: &str, token: &str, theme: &str, acc: &mut StyleAcc) 
         return Ok(());
     }
     if let Some(rest) = token.strip_prefix("line-clamp-") {
-        let lines = parse_u32_or_bracket(rest)?;
+        let lines = parse_positive_count(rest)?;
         acc.methods.push(format!(".line_clamp({lines})"));
         return Ok(());
     }
@@ -447,7 +447,7 @@ fn apply_container_or_style_token(
         }
     }
     if let Some(rest) = token.strip_prefix("col-span-") {
-        let cols = parse_u32_or_bracket(rest)?;
+        let cols = parse_positive_count(rest)?;
         acc.methods.push(format!(".col_span({cols})"));
         return Ok(());
     }
@@ -910,9 +910,13 @@ fn parse_opacity(part: &str) -> Result<String, String> {
     Ok(format!("{val:?}_f32"))
 }
 
-fn parse_u32_or_bracket(part: &str) -> Result<u32, String> {
+fn parse_positive_count(part: &str) -> Result<u32, String> {
     let inner = part.strip_prefix('[').and_then(|s| s.strip_suffix(']')).unwrap_or(part);
-    inner.trim().parse::<u32>().map_err(|_| format!("expected positive integer, found `{part}`"))
+    inner
+        .trim()
+        .parse::<std::num::NonZeroU32>()
+        .map(std::num::NonZeroU32::get)
+        .map_err(|_| format!("expected positive integer, found `{part}`"))
 }
 
 #[cfg(test)]
@@ -991,6 +995,24 @@ mod tests {
             ".text_size(t.typography.heading).font_semibold().text_color(t.palette.primary).truncate().text_align(::cpui::Align::Center)"
         );
         assert!(compiled.warnings.is_empty());
+    }
+
+    #[test]
+    fn column_spans_and_line_limits_require_positive_counts() {
+        for (prefix, target) in
+            [("col-span", Target::Container), ("col-span", Target::Style), ("line-clamp", Target::Text)]
+        {
+            for value in ["0", "[0]", "00", "[00]", "4294967296", "-1"] {
+                let class = format!("{prefix}-{value}");
+                assert_eq!(
+                    compile_classes(&class, target, "t").err(),
+                    Some(format!("expected positive integer, found `{value}`"))
+                );
+            }
+            for value in ["1", "[2]", "4294967295"] {
+                assert!(compile_classes(&format!("{prefix}-{value}"), target, "t").is_ok());
+            }
+        }
     }
 
     #[test]
