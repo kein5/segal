@@ -163,6 +163,7 @@ view!(ui, theme, {
       ["<kbd keys={&[\"Ctrl\", \"K\"]} />", "keys", "row.kbd"],
       ["<context_menu target={&report}><menu_item label=\"Pin\" options={pin} /></context_menu>", "target", "row.context_menu"],
       ["<badge label=\"Rust\" remove=\"Remove Rust\" on_remove={visible = false} />", "label style remove on_remove", "row.badge"],
+      ["<row h={height}><vertical_separator /></row>", "", "row.vertical_separator"],
       ["<dropdown_menu trigger={&button}><menu_item label=\"Delete\" options={options} /></dropdown_menu>", "trigger disabled_reason", "row.dropdown_menu"],
       ["<tooltip target={&response} text=\"Save\" />", "target text", "row.tooltip"],
       ["<identifier_label key=\"file\" text=\"out.wav\" font={cpui::Font::mono(13.)} />", "key text font color", "row.identifier_label"],

@@ -117,7 +117,7 @@ pub fn action_row<A, B>(
             ui.with_theme(joined, |ui| {
                 let first = group(ui, style, navigation, navigate);
                 ui.column().w(1).h(theme.spacing.large).children(|ui| {
-                    ui.with_theme(Theme { border: theme.palette.border, ..joined }, |ui| ui.vertical_separator());
+                    crate::vertical_separator(ui, theme);
                 });
                 let second = group(ui, style, actions, act);
                 (first, second)
