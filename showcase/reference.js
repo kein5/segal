@@ -175,6 +175,7 @@ view!(ui, theme, {
           ['<spinner label="Loading" size={SpinnerSize::Small} />', 'Busy indicator. SpinnerSize and AvatarSize each offer Small, Medium and Large.'],
           ['<avatar name="Sam" size={AvatarSize::Medium} />', 'Initials or optional image={Some(&amp;bitmap)}.'],
           ['<kbd keys={&["Ctrl", "K"]} />', 'Keyboard shortcut.'],
+          ['<dropdown_menu trigger={&button}><menu_item label="Delete" options={options} /></dropdown_menu>', 'Set MenuItemOptions.disabled_reason to Some("Read only") to disable the command and show the reason on hover.'],
           ['<tooltip target={&response} text="Save" />', 'Hint for a CPUI response.'],
           ['<identifier_label key="file" text="out.wav" font={cpui::Font::mono(13.)} />', 'Identifier with a hashable key. Optional color defaults to theme.palette.text.'],
           ['<message_bubble speaker="Sam" time="10:24" text="Hi" />', 'Chat message. Optional translations={&amp;["Salut"]} and local flag.'],
