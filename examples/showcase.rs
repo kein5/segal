@@ -1329,6 +1329,35 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "field",
+        "Field",
+        "Keep a hint visible during validation with show_hint_on_error.",
+        imperative: |ui, theme| {
+            let mut name = ui.local("plan", String::new);
+            let error = name.trim().is_empty().then_some("Enter a plan name.");
+            let options = FieldOptions {
+                required: true,
+                hint: Some("Shown in the list."),
+                error,
+                show_hint_on_error: true,
+            };
+            field(ui, theme, "Plan", options, |ui| {
+                input(ui, theme, "Plan", &mut name, EditMode::Editable);
+            });
+            ui.local_mut("plan", String::new, |v| *v = name);
+        },
+        declarative: |ui, theme| {
+            let mut name = ui.local("plan", String::new);
+            let error = name.trim().is_empty().then_some("Enter a plan name.");
+            view!(ui, theme, {
+                <field label="Plan" required hint="Shown in the list." error={error} show_hint_on_error>
+                    <input label="Plan" value={&mut name} />
+                </field>
+            });
+            ui.local_mut("plan", String::new, |v| *v = name);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1559,7 +1588,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 39);
+        assert_eq!(checked, 40);
     }
 
     #[test]
@@ -1575,7 +1604,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 51);
+        assert_eq!(total, 52);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
