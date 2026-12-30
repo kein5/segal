@@ -327,7 +327,7 @@ function detail(row) {
   const frame = livePreview(id, name, mode === "declarative", main.querySelector(".copy"));
   const codeBlock = main.querySelector("pre code");
   const copyButton = main.querySelector(".copy");
-  codeBlock.textContent = currentCode();
+  codeBlock.innerHTML = highlight(currentCode());
   let resetTimer;
   let latestRequest = 0;
   main.querySelectorAll(".api-switch button").forEach(button => {
@@ -338,7 +338,7 @@ function detail(row) {
       main.querySelectorAll(".api-switch button").forEach(other => {
         other.setAttribute("aria-pressed", String(other.dataset.api === mode));
       });
-      codeBlock.textContent = currentCode();
+      codeBlock.innerHTML = highlight(currentCode());
       latestRequest++;
       clearTimeout(resetTimer);
       copyButton.textContent = t("code");
@@ -429,7 +429,7 @@ function palette() {
       button.setAttribute("aria-pressed", button.dataset.format === copyFormat));
     main.querySelectorAll("[data-rust]").forEach(button => {
       const code = button.querySelector("code");
-      code.textContent = button.dataset[copyFormat];
+      code.innerHTML = highlight(button.dataset[copyFormat], copyFormat === "utility");
       button.hidden = !matches(tokenSearch, button.dataset.rust, button.dataset.utility, button.textContent);
       button.onclick = () => copyText(status, code.textContent, code, "");
     });

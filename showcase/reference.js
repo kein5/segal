@@ -270,16 +270,6 @@ view!(ui, theme, {
   ],
 };
 
-function highlight(source) {
-  const parts = source.split(/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|<\/?\w+|\b\w+!|\b(?:let|if|else|use|for|mut|in)\b|\b\w+(?==))/g);
-  return parts.map((part, i) => {
-    const safe = escapeHTML(part);
-    if (!(i % 2)) return safe;
-    const kind = part.startsWith('"') ? "literal" : part.startsWith("//") ? "comment" : "keyword";
-    return `<span class="${kind}">${safe}</span>`;
-  }).join("");
-}
-
 function apiEntries() {
   return Object.entries(sections).flatMap(([id, blocks]) => [
     ["#api/" + id, t(id), english[id], ...blocks.flatMap(b => [t(b.text), english[b.text], t(b.subtitle), b.code])],
@@ -302,7 +292,7 @@ function apiBlock(id, block, index) {
   return `<table><thead><tr><th>${t("sample")}</th><th>${t("attributes")}</th>
     <th>${t(id === "errors" ? "diagnostic" : "description")}</th><th></th></tr></thead><tbody>` +
     rows.map(([source, attrs, key], i) =>
-      `<tr id="${id}-row-${index}-${i}"><td><code>${highlight(source)}</code></td>
+      `<tr id="${id}-row-${index}-${i}"><td><code>${highlight(source, apiGroups.utilities.includes(id))}</code></td>
        <td>${attrs.split(" ").map(a => a ? `<code class="tag">${a}</code>` : "—").join(" ")}</td>
        <td>${id === "errors" ? `<code lang="en">${escapeHTML(key)}</code>` : escapeHTML(t(key))}</td><td>${copy}</td></tr>`).join("") +
     "</tbody></table>";
