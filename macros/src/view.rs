@@ -307,6 +307,8 @@ impl Parser {
                 return Err((s, "expected tag name after `<`".into()));
             }
         };
+        let tag_str = name.to_string();
+        let mut seen = std::collections::HashSet::new();
         let mut attrs = Vec::new();
         let self_closing = loop {
             if self.is_punct(0, '/') && self.is_punct(1, '>') {
@@ -337,13 +339,28 @@ impl Parser {
             } else {
                 AttrValue::Flag
             };
+            let key = attr_name.to_string();
+            let variant_flag =
+                tag_str == "button" && matches!(key.as_str(), "primary" | "outline" | "ghost" | "danger" | "link");
+            let flag_only = variant_flag
+                || matches!(
+                    (tag_str.as_str(), key.as_str()),
+                    ("button", "icon_only") | ("scroll", "both_axes" | "stick_to_end" | "scrollbar_gutter")
+                );
+            if flag_only && !matches!(value, AttrValue::Flag) {
+                return Err((attr_name.span(), format!("flag `{key}` on `<{name}>` does not accept a value")));
+            }
+            // Button shorthands and the explicit variant attribute set the same property.
+            let key = if variant_flag { "variant".to_owned() } else { key };
+            if !seen.insert(key.clone()) {
+                return Err((attr_name.span(), format!("duplicate attribute `{key}` on `<{name}>`")));
+            }
             attrs.push(Attr { name: attr_name, value });
         };
 
         let children = if self_closing {
             Vec::new()
         } else {
-            let tag_str = name.to_string();
             let children = self.parse_nodes(Some(&tag_str))?;
             self.pos += 2; // `</`
             let close_name = match self.next() {
@@ -478,7 +495,7 @@ impl EmitCtx {
     fn emit_container(&self, el: &ElementNode, tag: &str) -> Result<TokenStream, (Span, String)> {
         let span = el.name.span();
         let mut class_attr: Option<(Span, String)> = None;
-        let mut when_attrs: Vec<(Span, TokenStream, Span, String)> = Vec::new();
+        let mut when_attr = None;
         let mut extra_methods: Vec<(Span, &'static str, Option<TokenStream>)> = Vec::new();
         let mut key_attr: Option<TokenStream> = None;
         let mut on_response: Option<TokenStream> = None;
@@ -488,18 +505,10 @@ impl EmitCtx {
         for attr in &el.attrs {
             let aname = attr.name.to_string();
             match aname.as_str() {
-                "class" => {
-                    let (s, text) = expect_string_attr(attr)?;
-                    if let Some((_, existing)) = &mut class_attr {
-                        existing.push(' ');
-                        existing.push_str(&text);
-                    } else {
-                        class_attr = Some((s, text));
-                    }
-                }
+                "class" => class_attr = Some(expect_string_attr(attr)?),
                 "when" => {
                     let (cond, lit_span, classes) = parse_when_attr(attr)?;
-                    when_attrs.push((attr.name.span(), cond, lit_span, classes));
+                    when_attr = Some((attr.name.span(), cond, lit_span, classes));
                 }
                 "w" => extra_methods.push((attr.name.span(), "w", Some(expect_expr_attr(attr)?))),
                 "h" => extra_methods.push((attr.name.span(), "h", Some(expect_expr_attr(attr)?))),
@@ -560,7 +569,7 @@ impl EmitCtx {
             chain.extend(method_call(method, arg.unwrap_or_default(), aspan));
         }
 
-        for (wspan, cond, lit_span, classes) in when_attrs {
+        if let Some((wspan, cond, lit_span, classes)) = when_attr {
             let compiled = compile_classes(&classes, Target::Container, "__segal_theme").map_err(|e| (lit_span, e))?;
             warnings.extend(emit_warnings(&compiled.warnings, lit_span));
             let mut closure = emit_code("|__c| __c", wspan);
@@ -1694,10 +1703,15 @@ impl EmitCtx {
                 TokenStream::from_iter(inner)
             }
             _ => {
+                let choices = if tag == "setting_toggle_row" {
+                    "a `value={&mut bool}` attribute, a single `<switch />` child, or"
+                } else {
+                    "a single `<switch />` child or"
+                };
                 return Err((
                     span,
                     format!(
-                        "`<{tag}>` expects either a `value={{&mut bool}}` attribute, a single `<switch />` child, or a single `{{ expr }}` block returning whether the control is focused"
+                        "`<{tag}>` expects {choices} a single `{{ expr }}` block returning whether the control is focused"
                     ),
                 ));
             }
@@ -1872,10 +1886,16 @@ fn parse_when_attr(attr: &Attr) -> Result<(TokenStream, Span, String), (Span, St
         .iter()
         .position(|t| matches!(t, TokenTree::Punct(p) if p.as_char() == ','))
         .ok_or_else(|| (group.span(), "`when` expects `(condition, \"classes...\")`".into()))?;
+    if comma == 0 {
+        return Err((group.span(), "missing condition in `when`".into()));
+    }
     let cond: TokenStream = tuple_tokens[..comma].iter().cloned().collect();
     let rest = &tuple_tokens[comma + 1..];
     if rest.is_empty() {
         return Err((group.span(), "missing class string literal in `when={(condition, \"...\")}`".into()));
+    }
+    if rest.len() > 1 && !(rest.len() == 2 && matches!(&rest[1], TokenTree::Punct(p) if p.as_char() == ',')) {
+        return Err((rest[1].span(), "unexpected tokens after class string in `when`".into()));
     }
     match &rest[0] {
         TokenTree::Literal(lit) => {
