@@ -289,12 +289,18 @@ function apiBlock(id, block, index) {
   }
   const copy = `<button>${t("copy")}</button>`;
   if (code) return `<div class="snippet"><div class="bar">Rust ${copy}</div><pre><code>${highlight(code)}</code></pre></div>`;
+  const copyExample = `<button type="button" class="copy-example" title="${t("code")}">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M15 5V2H2v13h3 M9 9h13v13H9Z"/>
+      <path d="m4 12 5 5 11-11"/>
+    </svg><span role="status">${t("code")}</span></button>`;
   return `<table><thead><tr><th>${t("sample")}</th><th>${t("attributes")}</th>
-    <th>${t(id === "errors" ? "diagnostic" : "description")}</th><th></th></tr></thead><tbody>` +
+    <th>${t(id === "errors" ? "diagnostic" : "description")}</th></tr></thead><tbody>` +
     rows.map(([source, attrs, key], i) =>
-      `<tr id="${id}-row-${index}-${i}"><td><code>${highlight(source, apiGroups.utilities.includes(id))}</code></td>
+      `<tr id="${id}-row-${index}-${i}"><td><div class="example-cell">${copyExample}
+         <code>${highlight(source, apiGroups.utilities.includes(id))}</code></div></td>
        <td>${attrs.split(" ").map(a => a ? `<code class="tag">${a}</code>` : "—").join(" ")}</td>
-       <td>${id === "errors" ? `<code lang="en">${escapeHTML(key)}</code>` : escapeHTML(t(key))}</td><td>${copy}</td></tr>`).join("") +
+       <td>${id === "errors" ? `<code lang="en">${escapeHTML(key)}</code>` : escapeHTML(t(key))}</td></tr>`).join("") +
     "</tbody></table>";
 }
 

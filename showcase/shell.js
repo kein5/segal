@@ -50,6 +50,7 @@ language.onchange = () => {
   try { localStorage.setItem("segal-language", language.value); } catch {}
   const url = new URL(location);
   url.searchParams.set("lang", language.value);
+  url.searchParams.set("theme", picker.value);
   location.assign(url);
 };
 menu.onclick = () => menu.ariaExpanded = String(menu.ariaExpanded !== "true");
@@ -136,7 +137,19 @@ async function copyText(button, text, element, reset = t("copy")) {
     getSelection().addRange(range);
     message = t("selected");
   }
-  button.textContent = message;
+  const status = button.querySelector('[role="status"]');
+  if (status) {
+    reset = t("code");
+    button.title = message;
+    button.classList.toggle("copied", message === t("copied"));
+  }
+  (status || button).textContent = message;
   clearTimeout(button.reset);
-  button.reset = setTimeout(() => button.textContent = reset, 1800);
+  button.reset = setTimeout(() => {
+    if (status) {
+      button.title = reset;
+      button.classList.remove("copied");
+    }
+    (status || button).textContent = reset;
+  }, 1800);
 }

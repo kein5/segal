@@ -105,7 +105,6 @@
   "motionIntro": "時間軸をドラッグして一時停止",
   "homeTitle": "CPUI のための\nデザインシステム",
   "homeIntro": "コンポーネント {n} 種・テーマ {m} 種",
-  "drag": "ドラッグで音量調整、Esc で終了",
   "usage": "App::ui で使う例です。theme の型は &SegalTheme です。",
   "name.buttons": "ボタン",
   "purpose.buttons": "文字やアイコンで操作",

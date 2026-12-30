@@ -21,6 +21,9 @@ for (const light of [false, true]) {
   picker.append(group);
 }
 
+const requestedTheme = new URL(location).searchParams.get("theme");
+if (themes.some(theme => theme.id === requestedTheme)) picker.value = requestedTheme;
+
 let wasmModule = null;
 let wasmPromise = null;
 let wasmUnavailable = false;
@@ -490,7 +493,7 @@ function home() {
         <a href="#components/slider">${t("viewRust")}　↗</a>
       </div>
       ${preview("slider", t("name.slider"))}
-      <p class="live-hint">${t("drag")}</p>
+      <p class="live-hint">WebAssembly</p>
     </section>
   </div>`;
   observePreviews();

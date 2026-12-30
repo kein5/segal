@@ -315,11 +315,15 @@ header .wrap { padding:0 }
 .reference table { width:100%; border-spacing:0; table-layout:fixed; margin-bottom:14px }
 .reference td,th { padding:var(--space-small) var(--gap); text-align:left }
 .reference td { font-size:13px; border-top:1px solid var(--line) }
-.reference th:first-child { width:36% }
+.reference th:first-child { width:40% }
 .reference th:nth-child(2) { width:22% }
-.reference th:last-child { width:94px }
 .reference .tag { margin:1px; font-size:11px; padding:1px 5px }
 .reference button { font-size:12px; padding:4px 8px; border-radius:var(--radius-control) }
+.example-cell { display:flex; align-items:center; gap:var(--space-small) }
+.example-cell code { min-width:0; overflow-wrap:anywhere }
+.reference .copy-example { display:grid; place-items:center; flex:none; width:var(--size-compact); height:var(--size-compact); padding:0 }
+.copy-example span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+.copy-example.copied path:first-child,.copy-example:not(.copied) path:last-child { display:none }
 .reference tr:focus { background:var(--pressed-bg) }
 @media(min-width:1160px) {
   #api-syntax { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); column-gap:20px }
