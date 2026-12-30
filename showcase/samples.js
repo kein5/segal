@@ -58,7 +58,8 @@ const components = [
 ["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");","view!(ui, theme,\n    {\n        <empty_search title=\"No results\" hint=\"Try another keyword.\"\n        action=\"Clear search\" />\n    });",144,"feedback"],
 ];
 const themes = [
-{id:"graphite",name:"Graphite",light:false,canvas:"#1e1e20",primary:"#8491d6",colors:[
+{id:"graphite",name:"Graphite",light:false,canvas:"#1e1e20",primary:"#8491d6",roles:{
+canvas:"#1e1e20",rail:"#161618",surface:"#2b2b2d",primary:"#8491d6",field_border:"#808083",description_text:"#a5a5a7",state_active:"#9ca8e1",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e9ecf8","#fafafa"],
 [100,"#dadff4","#c8c8ca"],
 [200,"#cad1ef","#a5a5a7"],
@@ -70,7 +71,8 @@ const themes = [
 [800,"#4f5994","#161618"],
 [900,"#363e73","#0d0d0f"],
 ]},
-{id:"dark_plum",name:"Lilac",light:false,canvas:"#261633",primary:"#a47af5",colors:[
+{id:"dark_plum",name:"Lilac",light:false,canvas:"#261633",primary:"#a47af5",roles:{
+canvas:"#261633",rail:"#1c0f27",surface:"#332341",primary:"#a47af5",field_border:"#877a94",description_text:"#aba0b5",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#eee8fe","#fafafc"],
 [100,"#e2d9fe","#cfc4d6"],
 [200,"#d9c8fc","#aba0b5"],
@@ -82,7 +84,8 @@ const themes = [
 [800,"#6644ad","#1c0f27"],
 [900,"#4e2888","#12081a"],
 ]},
-{id:"midnight",name:"Midnight",light:false,canvas:"#111d37",primary:"#5f97ea",colors:[
+{id:"midnight",name:"Midnight",light:false,canvas:"#111d37",primary:"#5f97ea",roles:{
+canvas:"#111d37",rail:"#0c1529",surface:"#1f2b44",primary:"#5f97ea",field_border:"#768197",description_text:"#9ca5b7",state_active:"#80aef2",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e3edfc","#f9fafc"],
 [100,"#cfe0f9","#c1c9d9"],
 [200,"#bbd4f9","#9ca5b7"],
@@ -94,7 +97,8 @@ const themes = [
 [800,"#2c5ca2","#0c1529"],
 [900,"#144181","#060d1d"],
 ]},
-{id:"lagoon",name:"Lagoon",light:false,canvas:"#0a2226",primary:"#08aea8",colors:[
+{id:"lagoon",name:"Lagoon",light:false,canvas:"#0a2226",primary:"#08aea8",roles:{
+canvas:"#0a2226",rail:"#07191c",surface:"#192f33",primary:"#08aea8",field_border:"#768689",description_text:"#9aa9ac",state_active:"#60bdb8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#def1ef","#f9fafb"],
 [100,"#c9e6e4","#c0cbcd"],
 [200,"#b0dcd9","#9aa9ac"],
@@ -106,7 +110,8 @@ const themes = [
 [800,"#006d69","#07191c"],
 [900,"#004f4c","#040f11"],
 ]},
-{id:"forest",name:"Forest",light:false,canvas:"#122319",primary:"#46ae73",colors:[
+{id:"forest",name:"Forest",light:false,canvas:"#122319",primary:"#46ae73",roles:{
+canvas:"#122319",rail:"#0d1912",surface:"#202f26",primary:"#46ae73",field_border:"#77857c",description_text:"#9da8a1",state_active:"#73be8f",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e1f1e6","#f9fbfb"],
 [100,"#cde7d5","#c3ccc6"],
 [200,"#b7dcc3","#9da8a1"],
@@ -118,7 +123,8 @@ const themes = [
 [800,"#00703f","#0d1912"],
 [900,"#00512c","#070f0a"],
 ]},
-{id:"rose",name:"Rose",light:false,canvas:"#2b1624",primary:"#d66cac",colors:[
+{id:"rose",name:"Rose",light:false,canvas:"#2b1624",primary:"#d66cac",roles:{
+canvas:"#2b1624",rail:"#21101b",surface:"#382431",primary:"#d66cac",field_border:"#8d7b86",description_text:"#b0a1aa",state_active:"#e28dbe",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#f9e6f0","#fbfafb"],
 [100,"#f6d4e6","#d3c4cd"],
 [200,"#f2c2dc","#b0a1aa"],
@@ -130,7 +136,8 @@ const themes = [
 [800,"#90376f","#21101b"],
 [900,"#6f1e53","#140810"],
 ]},
-{id:"paper",name:"Diurnal",light:true,canvas:"#f0f1f4",primary:"#4853bd",colors:[
+{id:"paper",name:"Diurnal",light:true,canvas:"#f0f1f4",primary:"#4853bd",roles:{
+canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",primary:"#4853bd",field_border:"#737477",description_text:"#515254",state_active:"#3c44ad",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
 [50,"#ecf0ff","#fdfeff"],
 [100,"#dde4ff","#f8f8fb"],
 [200,"#bcc8fb","#f0f1f4"],
@@ -142,7 +149,8 @@ const themes = [
 [800,"#1f226e","#19191b"],
 [900,"#131450","#0b0c0e"],
 ]},
-{id:"tabloid",name:"Tabloid",light:true,canvas:"#eef2f1",primary:"#436c58",colors:[
+{id:"tabloid",name:"Tabloid",light:true,canvas:"#eef2f1",primary:"#436c58",roles:{
+canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",primary:"#436c58",field_border:"#717473",description_text:"#4f5251",state_active:"#355d4a",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
 [50,"#ebf2ee","#fdfefd"],
 [100,"#dde8e2","#f6f9f7"],
 [200,"#bdd1c6","#eef2f1"],
@@ -154,7 +162,8 @@ const themes = [
 [800,"#173628","#171a19"],
 [900,"#0e241a","#0a0c0c"],
 ]},
-{id:"papyrus",name:"Papyrus",light:true,canvas:"#f8f1db",primary:"#7c5d0c",colors:[
+{id:"papyrus",name:"Papyrus",light:true,canvas:"#f8f1db",primary:"#7c5d0c",roles:{
+canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",primary:"#7c5d0c",field_border:"#7a7461",description_text:"#58523f",state_active:"#6b4f01",state_warning:"#8d5900",state_failed:"#ad3e3e",},colors:[
 [50,"#f4efe5","#fffefb"],
 [100,"#ede4d2","#fdf9ec"],
 [200,"#d8c9ab","#f8f1db"],

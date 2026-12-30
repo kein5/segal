@@ -209,7 +209,7 @@ fn main() {
         let p = SegalTheme::from_colors(preset.colors).palette;
         writeln!(
             data,
-            "{{id:{:?},name:{:?},light:{},canvas:{:?},primary:{:?},colors:[",
+            "{{id:{:?},name:{:?},light:{},canvas:{:?},primary:{:?},roles:{{",
             preset.id,
             preset.name(),
             preset.colors.is_light(),
@@ -217,6 +217,20 @@ fn main() {
             hex(p.primary)
         )
         .unwrap();
+        for (role, color) in [
+            ("canvas", p.canvas),
+            ("rail", p.rail),
+            ("surface", p.surface),
+            ("primary", p.primary),
+            ("field_border", p.field_border),
+            ("description_text", p.description_text),
+            ("state_active", p.state_active),
+            ("state_warning", p.state_warning),
+            ("state_failed", p.state_failed),
+        ] {
+            write!(data, "{role}:{:?},", hex(color)).unwrap();
+        }
+        data.push_str("},colors:[\n");
         for step in Step::ALL {
             writeln!(data, "[{},{:?},{:?}],", step.number(), hex(p.brand.get(step)), hex(p.neutral.get(step))).unwrap();
         }

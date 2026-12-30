@@ -66,8 +66,8 @@ function searchEntries() {
     ...components.map(row => ["#components/" + row[0], componentName(row), purposeOf(row), ...row.slice(0,5)]),
     ...apiEntries(),
     ...motion.map(([name, intent]) => ["#motion", name, intent]),
-    ...Object.entries(tokens).flatMap(([group, items]) =>
-      Object.keys(items).map(key => ["#tokens", group + "." + key, t(group)]))
+    ...Object.entries(tokenGroups()).flatMap(([key, items]) =>
+      items.map(([utility, rust, value]) => ["#tokens/" + key, utility, rust, value, t(key)]))
   ];
 }
 
@@ -115,7 +115,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") menu.ariaExpanded = "false";
 });
 
-async function copyText(button, text, element) {
+async function copyText(button, text, element, reset = t("copy")) {
   let message = t("copied");
   try {
     await navigator.clipboard.writeText(text);
@@ -128,5 +128,5 @@ async function copyText(button, text, element) {
   }
   button.textContent = message;
   clearTimeout(button.reset);
-  button.reset = setTimeout(() => button.textContent = t("copy"), 1800);
+  button.reset = setTimeout(() => button.textContent = reset, 1800);
 }
