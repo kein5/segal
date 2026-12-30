@@ -126,30 +126,42 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape") menu.ariaExpanded = "false";
 });
 
-async function copyText(button, text, element, reset = t("copy")) {
-  let message = t("copied");
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    getSelection().removeAllRanges();
-    getSelection().addRange(range);
-    message = t("selected");
-  }
+function copyIcon() {
+  return `<button type="button" class="copy">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+      <path d="M15 5V2H2v13h3 M9 9h13v13H9Z"/>
+      <path d="m4 12 5 5 11-11"/>
+    </svg><span role="status"></span></button>`;
+}
+
+function bindCopy(button, code, label = t("code")) {
   const status = button.querySelector('[role="status"]');
-  if (status) {
-    reset = t("code");
-    button.title = message;
-    button.classList.toggle("copied", message === t("copied"));
+  function reset() {
+    button.title = button.ariaLabel = label;
+    button.classList.remove("copied");
+    status.textContent = "";
   }
-  (status || button).textContent = message;
+  button.request = null;
   clearTimeout(button.reset);
-  button.reset = setTimeout(() => {
-    if (status) {
-      button.title = reset;
-      button.classList.remove("copied");
+  reset();
+  button.onclick = async () => {
+    const request = Symbol();
+    button.request = request;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      copied = true;
+    } catch { /* Select the source for a manual copy below. */ }
+    if (button.request !== request || !button.isConnected) return;
+    if (!copied) {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
     }
-    (status || button).textContent = reset;
-  }, 1800);
+    button.classList.toggle("copied", copied);
+    button.title = status.textContent = t(copied ? "copied" : "selected");
+    clearTimeout(button.reset);
+    button.reset = setTimeout(reset, 1800);
+  };
 }
