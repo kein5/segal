@@ -21,12 +21,15 @@ update its Pkl schema reference in hk.pkl too.
 ## Component showcase
 
 Open the showcase on [GitHub Pages](https://kein5.github.io/segal/) (or serve it locally
-over HTTP) to render every component in WebAssembly with CPUI. The catalog renders each
-visible tile lazily through CPUI's offscreen software renderer in a shared WebAssembly
-module, and each detail page runs one interactive WebAssembly event loop on a canvas.
-Changing **Theme** updates the catalog tiles immediately and keeps input and selection on
-the detail page. Leaving a detail page resets them. Press Esc to move from the canvas to
-**Copy code**.
+over HTTP) to render every component in WebAssembly with CPUI. Each card runs the same live
+sample as its detail page. Select the title to open the Rust example. Esc moves
+focus from a catalog preview to its title and from a detail preview to **Copy code**.
+
+The catalog shares one compiled WebAssembly module across frames. Each frame has
+its own CPUI state. Changing **Theme** keeps that state. Scrolling far enough away
+or filtering a card out releases its frame and resets the sample. A focused frame
+stays active while you scroll. All cards use the tallest sample height plus one
+medium spacing unit above and below.
 
 Because WebAssembly modules cannot load over `file://`, opening
 [showcase/index.html](../showcase/index.html) directly from disk shows a fallback notice
@@ -37,8 +40,8 @@ When adding a component, register one `sample!` in [the generator](../examples/s
 with a unique ID, title, purpose and working Rust example (with both imperative and
 declarative `view!` forms when supported). Keep the sample within 300 × 144 logical
 pixels. A part of a graph screen that is taller by nature gets the height it needs in
-`height`. Every sample is drawn in one 268 px column, 16 px inside the 300 px preview, so
-a part that fills its container shows the same margin as the next one. A sample that needs
+`height`. Most samples use a centered 268 px column, leaving 16 px on each side in a
+300 px offscreen rendering. A sample that needs
 another width says why in `column`. From the repository root run
 `cargo run --locked --example showcase` after changing a sample, theme or motion to
 regenerate [sample data](../showcase/samples.js) and commit it alongside the source.
@@ -61,9 +64,9 @@ exact because nothing a machine owns reaches the pixels:
 | Fixed | Why |
 | --- | --- |
 | Font: the embedded [Noto Sans CJK JP subset](../assets/showcase-jp.otf) for interface and monospaced text | A system font differs between machines, and its line height moves text by a pixel or more. The web build draws with the same file. |
-| Size and scale: showcase previews at 300 px wide (2×), guide fixtures at 1× | The catalog renders crisp 2× previews in WebAssembly on standard and high-density displays. |
+| Size and scale: offscreen samples at 300 px wide (2×), guide fixtures at 1× | Interactive canvases fill their cards at the browser’s pixel density. |
 | Renderer: CPUI's software renderer through `Offscreen`, one thread, hinting on | No GPU, driver, compositor or core count takes part. Hinting is set because its default differs on macOS. |
-| Time: catalog previews for animated or focus-driven samples settle with reduced motion; live detail canvases run with real browser time and the user's motion setting | Catalog previews stay deterministic while detail pages animate interactively. |
+| Time: offscreen tests settle animated or focus-driven samples with reduced motion | Live catalog and detail canvases use browser time and the user’s motion preference. |
 
 Ubuntu on x86-64 is the reference. Regenerate there or on another Linux x86-64
 machine. If your machine draws different bytes, download the `renders` artifact of the
@@ -100,8 +103,11 @@ wasm-bindgen --target web --no-typescript --out-dir target/site/wasm --out-name 
 python3 -m http.server 8000 --bind 127.0.0.1 --directory target/site
 ```
 
-Open [Slider](http://127.0.0.1:8000/#components/slider), drag the thumb and
-switch to Lilac. Check that the value stays put. Open Input and type a name.
+In [Components](http://127.0.0.1:8000/#components), drag the Slider thumb and
+switch to Lilac. Check that the value stays put and the URL still ends in
+`#components`. Press Esc from the slider, then Enter on its title to open
+[Slider](http://127.0.0.1:8000/#components/slider). Go back and type a name
+in the Input card. Compare its preview size with Command list.
 Block the WASM request and reload to check the fallback message in each preview stage.
 
 The [Pages workflow](../.github/workflows/pages.yml) compiles the example on

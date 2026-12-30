@@ -29,6 +29,19 @@ function canUseWasm() {
   return location.protocol === "https:" || location.protocol === "http:";
 }
 
+// Each live CPUI canvas needs its own event loop and memory. Share the compiled
+// module across frames so scrolling through the catalog only fetches it once.
+let compiledShowcase;
+function showcaseModule() {
+  return compiledShowcase ??= fetch("./wasm/showcase_bg.wasm").then(response => {
+    if (!response.ok) throw new Error("WebAssembly: " + response.status);
+    if (WebAssembly.compileStreaming && response.headers.get("Content-Type") === "application/wasm") {
+      return WebAssembly.compileStreaming(response);
+    }
+    return response.arrayBuffer().then(bytes => WebAssembly.compile(bytes));
+  });
+}
+
 function loadWasm() {
   if (wasmModule) return Promise.resolve(wasmModule);
   if (wasmUnavailable || !canUseWasm()) {
@@ -38,7 +51,7 @@ function loadWasm() {
   if (!wasmPromise) {
     wasmPromise = import("./wasm/showcase.js")
       .then(async mod => {
-        await mod.default();
+        await mod.default({module_or_path: await showcaseModule()});
         wasmModule = mod;
         return mod;
       })
@@ -187,7 +200,7 @@ function changeTheme() {
     delete canvas.dataset.renderedKey;
   }
   observePreviews();
-  updatePreview();
+  updatePreviews();
   if (main.querySelector(".token-groups")) palette();
 }
 
@@ -214,6 +227,37 @@ let apiMode = "declarative";
 const componentName = ([id, name]) => t("name." + id) || name;
 const purposeOf = ([id, , purpose]) => t("purpose." + id) || purpose;
 
+let catalogObserver;
+
+function mountCatalog() {
+  const stages = main.querySelectorAll(".tile .stage");
+  function mount(stage) {
+    if (!stage.isConnected || stage.querySelector("iframe")) return;
+    const title = stage.closest(".tile").querySelector("h2 a");
+    livePreview(stage.dataset.id, title.textContent, stage.dataset.declarative === "true", title, stage);
+  }
+
+  if (!canUseWasm()) {
+    stages.forEach(stage => stage.querySelector("p").hidden = false);
+    return;
+  }
+  if (!("IntersectionObserver" in window)) {
+    stages.forEach(mount);
+    return;
+  }
+  // Release off-screen runtimes, but never interrupt an active keyboard session.
+  catalogObserver = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (isIntersecting) mount(target);
+      else {
+        const frame = target.querySelector("iframe");
+        if (frame && (frame !== document.activeElement || target.closest(".tile").hidden)) frame.remove();
+      }
+    }
+  }, {rootMargin:"240px 0px"});
+  stages.forEach(stage => catalogObserver.observe(stage));
+}
+
 function catalog() {
   const groups = ["all", "actions", "navigation", "feedback", "data", "settings", "overlays", "workspace"];
   const filters = {
@@ -235,14 +279,19 @@ function catalog() {
     `<div class="tools filters"><input type="search" aria-label="${t("find")}" placeholder="${t("find")}">
       ${choices(Object.keys(filters), apiLabel, () => "", "support")}
       <button id="reset">${t("reset")}</button></div>
-    <p class="results" role="status"></p><div class="grid">` +
+    <p class="results" role="status"></p><div class="grid catalog">` +
     components.map(row => {
-      const [id, , , imperative, declarative, height] = row;
-      return `<a class="tile" href="#components/${id}" aria-label="${componentName(row)}" aria-describedby="purpose-${id}">
-        ${preview(id, componentName(row), height, Boolean(declarative))}
-        <div class="caption"><h2>${componentName(row)}</h2><p id="purpose-${id}">${purposeOf(row)}</p>
-        ${declarative ? '<span class="tag">view!</span>' : ""} ${imperative.includes("style!(") ? '<span class="tag">style!</span>' : ""}</div></a>`;
+      const [id, , , imperative, declarative] = row;
+      return `<article class="tile">
+        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}">
+          <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
+        </div>
+        <div class="caption"><h2><a href="#components/${id}" aria-describedby="purpose-${id}">${componentName(row)}</a></h2>
+        <p id="purpose-${id}">${purposeOf(row)}</p>
+        ${declarative ? '<span class="tag">view!</span>' : ""} ${imperative.includes("style!(") ? '<span class="tag">style!</span>' : ""}</div></article>`;
     }).join("") + '</div><div class="tools others"></div>', "categories");
+  const tallest = Math.max(...components.map(row => row[5]));
+  main.querySelector(".catalog").style.setProperty("--sample-height", tallest + "px");
   const input = main.querySelector("input");
   const others = main.querySelector(".others");
   input.value = catalogSearch;
@@ -281,19 +330,21 @@ function catalog() {
     filter();
   };
   filter();
-  observePreviews();
+  mountCatalog();
 }
 
-function updatePreview() {
-  const frame = main.querySelector(".stage iframe");
-  if (!frame) return;
+function updatePreviews() {
+  main.querySelectorAll(".stage iframe").forEach(configureFrame);
+}
+
+function configureFrame(frame) {
   frame.dataset.theme = theme.id;
   frame.dataset.light = String(Boolean(theme.light));
   frame.dataset.reduced = reduced;
   frame.dispatchEvent(new Event("configure"));
 }
 
-function livePreview(id, name, declarative, exitTarget) {
+function livePreview(id, name, declarative, exitTarget, stage = main.querySelector(".stage")) {
   const frame = canUseWasm() ? document.createElement("iframe") : null;
   if (frame) {
     frame.inert = true;
@@ -306,8 +357,8 @@ function livePreview(id, name, declarative, exitTarget) {
     frame.dataset.component = id;
     frame.dataset.declarative = String(declarative);
     frame.src = "live.html";
-    main.querySelector(".stage").append(frame);
-    updatePreview();
+    configureFrame(frame);
+    stage.append(frame);
   }
   return frame;
 }
@@ -357,7 +408,7 @@ function detail(row) {
       }
       if (frame) {
         frame.dataset.declarative = String(mode === "declarative");
-        updatePreview();
+        updatePreviews();
       }
     };
   });
@@ -469,7 +520,7 @@ preference.onchange = event => {
     delete canvas.dataset.renderedKey;
   }
   observePreviews();
-  updatePreview();
+  updatePreviews();
 };
 
 function home() {
@@ -602,6 +653,9 @@ function presets() {
 }
 
 function route() {
+  catalogObserver?.disconnect();
+  catalogObserver = null;
+  resetPreviewQueue();
   cancelAnimationFrame(motionFrame);
   window.onscroll = null;
   const [tab, section, row] = (location.hash.slice(1) || "home").split("/");
@@ -632,7 +686,7 @@ function route() {
 window.onhashchange = event => {
   route();
   const previous = new URL(event.oldURL).hash;
-  const tile = [...main.querySelectorAll(".tile:not([hidden])")].find(link => link.hash === previous);
+  const tile = [...main.querySelectorAll(".tile:not([hidden]) h2 a")].find(link => link.hash === previous);
   if (tile) tile.focus();
   else if (!main.contains(document.activeElement)) main.querySelector("h1").focus({preventScroll:true});
 };
