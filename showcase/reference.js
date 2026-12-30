@@ -282,10 +282,10 @@ function highlight(source) {
 
 function apiEntries() {
   return Object.entries(sections).flatMap(([id, blocks]) => [
-    ["#api/" + id, t(id), english[id], ...blocks.map(block => t(block.text))],
+    ["#api/" + id, t(id), english[id], ...blocks.flatMap(b => [t(b.text), english[b.text], t(b.subtitle), b.code])],
     ...blocks.flatMap(({rows = []}, index) => rows.map(([code, attrs, key], i) =>
       ["#api/" + id + "/" + index + "-" + i,
-        code, attrs, t(key) || key, english[key]]))
+        code, attrs, t(key) || key, english[key], t("name." + key.slice(4)), t("alias." + key.slice(4))]))
   ]);
 }
 
@@ -293,13 +293,16 @@ function apiBlock(id, block, index) {
   const {text, subtitle, href, label, code, rows} = block;
   if (text) return `<p>${escapeHTML(t(text))}</p>`;
   if (subtitle) return `<h3>${t(subtitle)}</h3>`;
-  if (href) return `<a href="${href}">${t(label)} →</a>`;
+  if (href) {
+    const name = t("name." + href.split("/").pop()) || t(label);
+    return `<a href="${href}">${name} →</a>`;
+  }
   const copy = `<button>${t("copy")}</button>`;
   if (code) return `<div class="snippet"><div class="bar">Rust ${copy}</div><pre><code>${highlight(code)}</code></pre></div>`;
   return `<table><thead><tr><th>${t("sample")}</th><th>${t("attributes")}</th>
     <th>${t(id === "errors" ? "diagnostic" : "description")}</th><th></th></tr></thead><tbody>` +
     rows.map(([source, attrs, key], i) =>
-      `<tr id="row-${index}-${i}"><td><code>${highlight(source)}</code></td>
+      `<tr id="${id}-row-${index}-${i}"><td><code>${highlight(source)}</code></td>
        <td>${attrs.split(" ").map(a => a ? `<code class="tag">${a}</code>` : "—").join(" ")}</td>
        <td>${id === "errors" ? `<code lang="en">${escapeHTML(key)}</code>` : escapeHTML(t(key))}</td><td>${copy}</td></tr>`).join("") +
     "</tbody></table>";
@@ -320,6 +323,15 @@ function reference() {
   const input = main.querySelector("input");
   const links = [...main.querySelectorAll(".rail a")];
   const articles = [...main.querySelectorAll("section")];
+  const rail = input.closest("details");
+  links.forEach((link, i) => link.onclick = event => {
+    event.preventDefault();
+    if (link.hash !== location.hash) history.pushState(null, "", link.hash);
+    if (matchMedia("(max-width:960px)").matches) rail.open = false;
+    articles[i].scrollIntoView();
+    articles[i].querySelector("h2").focus({preventScroll:true});
+    mark();
+  });
   function mark() {
     const visible = articles.filter(section => !section.hidden);
     const current = visible.filter(section => section.getBoundingClientRect().top <= 90).pop() || visible[0];
@@ -338,7 +350,8 @@ function reference() {
         if (block.rows) {
           const rows = [...el.tBodies[0].rows];
           rows.forEach((row, n) => {
-            row.hidden = !all && !matches(input.value, row.textContent, english[block.rows[n][2]]);
+            const [source, attrs, key] = block.rows[n];
+            row.hidden = !all && !matches(input.value, source, attrs, t(key) || key, english[key]);
           });
           el.hidden = rows.every(row => row.hidden);
         } else el.hidden = !all && !matches(input.value, el.textContent, english[block.text]);

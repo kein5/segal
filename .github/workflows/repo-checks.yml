@@ -24,4 +24,7 @@ jobs:
           version: 2026.11.14
           install_args: hk gitleaks actionlint shellcheck osv-scanner
           cache_save: ${{ github.ref == 'refs/heads/main' }}
+      - name: Check showcase translations
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/showcase_i18n.py --base "${{ github.event.pull_request.base.sha }}"
       - run: mise run check:repo

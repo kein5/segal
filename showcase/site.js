@@ -229,7 +229,7 @@ function catalog() {
       <button id="reset">${t("reset")}</button></div>
     <p class="results" role="status"></p><div class="grid">` +
     components.map(row => {
-      const [id, name, , imperative, declarative, height] = row;
+      const [id, , , imperative, declarative, height] = row;
       return `<a class="tile" href="#components/${id}" aria-label="${componentName(row)}" aria-describedby="purpose-${id}">
         ${preview(id, componentName(row), height, Boolean(declarative))}
         <div class="caption"><h2>${componentName(row)}</h2><p id="purpose-${id}">${purposeOf(row)}</p>
@@ -249,7 +249,7 @@ function catalog() {
     });
     main.querySelectorAll(".tile").forEach((tile, index) => {
       const row = components[index];
-      const match = filters[support](row) && matches(input.value, componentName(row), purposeOf(row), ...row.slice(0,5));
+      const match = filters[support](row) && matches(input.value, componentName(row), purposeOf(row), t("alias." + row[0]), english["alias." + row[0]], ...row.slice(0,5));
       tile.hidden = !match || !inGroup(row, category);
       if (!tile.hidden) count++;
       else if (input.value && match) outside.push(row);
@@ -289,7 +289,7 @@ function livePreview(id, name, declarative, exitTarget) {
   const frame = canUseWasm() ? document.createElement("iframe") : null;
   if (frame) {
     frame.inert = true;
-    frame.title = name + " live preview. Press Escape to leave.";
+    frame.title = name + " · " + t("live");
     frame.addEventListener("leave", () => {
       frame.tabIndex = -1;
       exitTarget.addEventListener("blur", () => frame.removeAttribute("tabindex"), {once:true});
@@ -311,16 +311,16 @@ function detail(row) {
   let mode = declarative && apiMode === "declarative" ? "declarative" : "imperative";
   const currentCode = () => mode === "declarative" && declarative ? declarative : imperative;
   const switcher = declarative
-    ? `<div class="api-switch" role="group" aria-label="API style">
-        <button type="button" data-api="declarative" aria-pressed="${mode === "declarative"}">Declarative (<code>view!</code>)</button>
-        <button type="button" data-api="imperative" aria-pressed="${mode === "imperative"}">Imperative${imperative.includes("style!(") ? " (style!)" : ""}</button>
+    ? `<div class="api-switch" role="group" aria-label="${t("style")}">
+        <button type="button" data-api="declarative" aria-pressed="${mode === "declarative"}">${t("declarative")} (<code>view!</code>)</button>
+        <button type="button" data-api="imperative" aria-pressed="${mode === "imperative"}">${t("imperative")}${imperative.includes("style!(") ? " (style!)" : ""}</button>
       </div>`
-    : '<span class="api-note">Imperative API</span>';
-  main.innerHTML = `<article class="detail"><a class="back" href="#components">← All components</a>
+    : `<span class="api-note">${t("imperative")} API</span>`;
+  main.innerHTML = `<article class="detail"><a class="back" href="#components">← ${t("allComponents")}</a>
     ${heading(name, purpose)}${preview(id, name, height, mode === "declarative")}
-    <p class="live-hint">Live preview · Press Esc to leave the preview.</p>
-    <div class="bar"><h2>Rust example</h2><div class="bar-actions">${switcher}<button type="button" class="copy">Copy code</button></div></div>
-    <p>Use inside App::ui with a SegalTheme reference named theme. <a class="inline" href="#api">Macro reference →</a></p>
+    <p class="live-hint">${t("live")}</p>
+    <div class="bar"><h2>${t("example")}</h2><div class="bar-actions">${switcher}<button type="button" class="copy">${t("code")}</button></div></div>
+    <p>${t("usage")} <a class="inline" href="#api">${t("macroRef")} →</a></p>
     <pre><code></code></pre></article>`;
   const canvas = main.querySelector(".stage canvas");
   observePreviews();
@@ -341,7 +341,7 @@ function detail(row) {
       codeBlock.textContent = currentCode();
       latestRequest++;
       clearTimeout(resetTimer);
-      copyButton.textContent = "Copy code";
+      copyButton.textContent = t("code");
       if (canvas) {
         canvas.dataset.declarative = String(mode === "declarative");
         delete canvas.dataset.renderedKey;
@@ -370,9 +370,9 @@ function detail(row) {
       getSelection().removeAllRanges();
       getSelection().addRange(range);
     }
-    button.textContent = copied ? "Copied" : "Code selected";
+    button.textContent = copied ? t("copied") : t("selected");
     clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => button.textContent = "Copy code", 2000);
+    resetTimer = setTimeout(() => button.textContent = t("code"), 2000);
   };
 }
 
@@ -462,27 +462,27 @@ preference.onchange = event => {
 };
 
 function home() {
-  document.title = "SEGAL · Design system for CPUI";
+  document.title = "SEGAL · " + t("homeTitle");
   main.innerHTML = `<div class="hero">
     <div><span class="eyebrow">SEGAL / Rust + CPUI</span>
-      <h1 tabindex="-1">A design system<br>for CPUI.</h1>
-      <p>Build Rust interfaces with shared colors, spacing and motion. Explore ${components.length} components and try them across ${themes.length} themes.</p>
-      <div class="tools"><a class="cta" href="#components">Browse components →</a>
-      <a href="#api">API reference</a></div>
+      <h1 tabindex="-1">${t("homeTitle")}</h1>
+      <p>${t("homeIntro").replace("{n}", components.length).replace("{m}", themes.length)}</p>
+      <div class="tools"><a class="cta" href="#components">${t("browse")} →</a>
+      <a href="#api">${t("api")}</a></div>
     </div>
-    <section class="demo"><div class="bar"><h2>Try the slider</h2><span class="eyebrow">WebAssembly</span></div>
-      ${preview("slider", "Slider")}
-      <p class="live-hint">Drag to change the volume. Press Esc to leave.</p>
-      <a href="#components/slider">View Rust example →</a>
+    <section class="demo"><div class="bar"><h2>${t("try")}</h2><span class="eyebrow">WebAssembly</span></div>
+      ${preview("slider", t("name.slider"))}
+      <p class="live-hint">${t("drag")}</p>
+      <a href="#components/slider">${t("viewRust")} →</a>
     </section></div>
     <div class="grid paths">
-      <a href="#tokens"><h2>Design tokens →</h2><p>Inspect the current palette, type scale and dimensions.</p>
+      <a href="#tokens"><h2>${t("design")} →</h2><p>${t("tokenPath")}</p>
         <div class="ramp">${theme.colors.map(([step]) => `<span style="background:var(--brand-${step})"></span>`).join("")}</div></a>
-      <a href="#motion"><h2>Motion playground →</h2><p>Compare ${motion.length} presets on the same component, frame by frame.</p></a>
-      <a href="#api"><h2>Rust macros →</h2><p>Compose a view with <code>view!</code> and reuse container styles with <code>style!</code>.</p></a>
+      <a href="#motion"><h2>${t("motionTitle")} →</h2><p>${t("motionPath").replace("{n}", motion.length)}</p></a>
+      <a href="#api"><h2>${t("rust")} →</h2><p>${t("macroPath")}</p></a>
     </div>`;
   observePreviews();
-  livePreview("slider", "Slider", false, main.querySelector(".demo a"));
+  livePreview("slider", t("name.slider"), false, main.querySelector(".demo a"));
 }
 
 let motionFrame;
@@ -608,7 +608,7 @@ function route() {
   window.scrollTo(0, 0);
   const target = document.getElementById(page + "-" + section);
   if (target) {
-    const item = document.getElementById("row-" + row);
+    const item = document.getElementById(section + "-row-" + row);
     const anchor = target.contains(item) ? item : target;
     anchor.scrollIntoView();
     anchor.tabIndex = -1;
