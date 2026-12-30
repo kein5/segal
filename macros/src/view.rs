@@ -436,7 +436,7 @@ impl EmitCtx {
             "button" => self.emit_button(el),
             "icon" => self.emit_icon(el),
             "spacer" => self.emit_spacer(el),
-            "separator" => self.emit_separator(el),
+            "separator" | "vertical_separator" => self.emit_separator(el),
             "group" => self.emit_group(el),
             "section_header" => self.emit_section_header(el),
             "setting_group" => self.emit_setting_group(el),
@@ -829,9 +829,10 @@ impl EmitCtx {
     }
 
     fn emit_separator(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
-        ensure_no_children(el, "separator")?;
-        ensure_no_attrs(el, "separator")?;
-        Ok(self.call_segal_fn("separator", &[], el.name.span()))
+        let tag = el.name.to_string();
+        ensure_no_children(el, &tag)?;
+        ensure_no_attrs(el, &tag)?;
+        Ok(self.call_segal_fn(&tag, &[], el.name.span()))
     }
 
     fn emit_group(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

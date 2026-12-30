@@ -1053,6 +1053,12 @@ pub fn separator(ui: &mut Ui<'_>, theme: &SegalTheme) {
     ui.with_theme(scoped, |ui| ui.separator());
 }
 
+/// Divide adjacent controls with a one-pixel line as tall as the parent row.
+pub fn vertical_separator(ui: &mut Ui<'_>, theme: &SegalTheme) {
+    let scoped = Theme { border: theme.palette.border, ..ui.theme() };
+    ui.with_theme(scoped, |ui| ui.vertical_separator());
+}
+
 /// How a [`danger_button`] is drawn and named.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DangerButton<'a> {
@@ -3846,6 +3852,27 @@ mod tests {
         assert!(b.app.0);
         b.click_at(680., 380.);
         assert!(!b.app.0);
+    }
+    #[test]
+    fn vertical_separator_fills_only_the_settings_row() {
+        let theme = SegalTheme::default();
+        for height in [26, 30] {
+            let b = Bench::new(
+                theme,
+                Sample(height, |ui, t, h| {
+                    ui.column().fill().bg(t.palette.canvas).children(|ui| {
+                        ui.row().h(*h as f32).pl(8.).children(|ui| vertical_separator(ui, t));
+                    });
+                }),
+            );
+            let shot = b.target.snapshot();
+            for y in 0..=height {
+                for x in 7..=9 {
+                    let color = if x == 8 && y < height { theme.palette.border } else { theme.palette.canvas };
+                    assert!(close(shot.pixels[y * shot.width as usize + x], rgb(color), 2), "at {x},{y}");
+                }
+            }
+        }
     }
     #[test]
     fn badge_only_requests_removal_when_its_named_button_is_activated() {

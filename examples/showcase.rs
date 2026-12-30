@@ -188,7 +188,8 @@ fn main() {
             | "icon-controls" | "percent-slider" | "toggle" | "select" | "segmented" | "combobox" | "named-choice" => {
                 "actions"
             }
-            "tabs" | "history" | "tool-island" | "tool-strip" | "bottom-bar" | "sidebar-group" | "fold" => "navigation",
+            "tabs" | "history" | "tool-island" | "tool-strip" | "vertical-separator" | "bottom-bar"
+            | "sidebar-group" | "fold" => "navigation",
             "badge" | "alert" | "generic-badge" | "status-card" | "spinner" | "skeleton" | "notifications"
             | "step-meter" | "state-mark" | "progress" | "empty" | "status" | "empty-search" => "feedback",
             "items" | "kbd" | "avatar" | "table" | "message" | "identifier-label" | "waterfall" => "data",
@@ -1079,6 +1080,29 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         ui.local_mut("island", || (1, 0), |value| *value = steps);
     });
     sample!(
+        "vertical-separator",
+        "Vertical separator",
+        "Separate groups in a toolbar.",
+        imperative: |ui, theme| {
+            let height = ui.theme().control_height_sm;
+            ui.row().h(height).items_center().gap(theme.spacing.small).children(|ui| {
+                ui.text("Page 3");
+                vertical_separator(ui, theme);
+                ui.text("100%");
+            });
+        },
+        declarative: |ui, theme| {
+            let height = ui.theme().control_height_sm;
+            view!(ui, theme, {
+                <row h={height} class="gap-sm items-center">
+                    <text>"Page 3"</text>
+                    <vertical_separator />
+                    <text>"100%"</text>
+                </row>
+            });
+        },
+    );
+    sample!(
         "tool-strip",
         "Tool strip",
         "Anchor zoom controls in a corner and flip to a row when short.",
@@ -1882,7 +1906,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 46);
+        assert_eq!(checked, 47);
     }
 
     #[test]
@@ -1898,7 +1922,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 58);
+        assert_eq!(total, 59);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
