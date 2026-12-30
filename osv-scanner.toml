@@ -23,3 +23,14 @@ reason = "zvariant 5.15.1 requires the matching zvariant_derive"
 id = "RUSTSEC-2026-0724"
 effectiveUntil = 2027-01-12
 reason = "Linux AT-SPI uses zbus 5.19.0. The 5.19.1 D-Bus fix published on 2026-12-28 clears the 14-day wait on 2027-01-11"
+
+[[IgnoredVulns]]
+# effectiveUntil is exclusive. Keep both exceptions through 2027-01-10.
+id = "RUSTSEC-2026-0740"
+effectiveUntil = 2027-01-11
+reason = "Linux AT-SPI uses zbus 5.19.0 pending the 14-day wait for the fix"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0741"
+effectiveUntil = 2027-01-11
+reason = "Linux AT-SPI uses zvariant 5.15.1 pending the 14-day wait for the fix"

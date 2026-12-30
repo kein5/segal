@@ -11,6 +11,8 @@ ignore = [
     { id = "RUSTSEC-2026-0372", reason = "zvariant 5.15.1 requires its matching derive crate" },
     # Remove with the matching OSV exception once 5.19.1 clears the 14-day wait on 2027-01-11.
     { id = "RUSTSEC-2026-0724", reason = "Linux AT-SPI uses zbus 5.19.0 pending the 5.19.1 D-Bus fix" },
+    { id = "RUSTSEC-2026-0740", reason = "Linux AT-SPI uses zbus 5.19.0 pending the 14-day wait for the fix. Remove after 2027-01-10" },
+    { id = "RUSTSEC-2026-0741", reason = "Linux AT-SPI uses zvariant 5.15.1 pending the 14-day wait for the fix. Remove after 2027-01-10" },
 ]
 
 [licenses]
