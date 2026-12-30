@@ -261,6 +261,53 @@ function mountCatalog() {
   stages.forEach(stage => catalogObserver.observe(stage));
 }
 
+const templates = [
+  ["shell"], ["settings"], ["setup", "review"], ["profiles", "rules"], ["dashboard", "filter"]
+];
+
+let templateResize;
+function templateGallery(id) {
+  if (templates.some(([name]) => name === id)) {
+    const title = t("template." + id);
+    main.innerHTML = `<article class="detail template-detail">
+      <a class="back" href="#templates">← ${t("templates")}</a>
+      ${heading(title, t("about." + id))}
+      <div class="stage"><p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p></div>
+      <div class="bar"><a class="inline" href="https://github.com/kein5/segal/blob/main/examples/templates/${id}.rs">${t("viewRust")} ↗</a>
+        <button type="button">${t("resetTemplate")}</button></div></article>`;
+    const stage = main.querySelector(".stage");
+    const reset = main.querySelector("button");
+    const start = () => {
+      stage.querySelector("iframe")?.remove();
+      stage.querySelector("p").hidden = canUseWasm();
+      livePreview("template-" + id, title, false, reset, stage);
+    };
+    // Keep the CPUI viewport at 960 × 600, including on narrow screens.
+    templateResize = new ResizeObserver(([entry]) => {
+      stage.style.setProperty("--fit", entry.contentRect.width / 960);
+    });
+    templateResize.observe(stage);
+    reset.onclick = start;
+    start();
+    return;
+  }
+  main.innerHTML = heading(t("templates"), t("templatesIntro")) +
+    '<div class="templates">' + templates.map(states => {
+      const id = states[0];
+      const title = t("template." + id);
+      return `<article class="tile">
+        <div class="caption"><h2><a href="#templates/${id}">${title}</a></h2>
+          <p>${t("about." + id)}</p></div>
+        <div class="screens">${states.map(state => {
+          const name = state === id ? title : title + " · " + t("state." + state);
+          return `<div class="stage">
+            <canvas data-id="template-${state}" data-name="${name}" width="960" height="600" role="img" aria-label="${previewLabel(name)}"></canvas>
+            <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p></div>`;
+        }).join("")}</div></article>`;
+    }).join("") + "</div>";
+  observePreviews();
+}
+
 function catalog() {
   const groups = ["all", "actions", "navigation", "feedback", "data", "settings", "overlays", "workspace"];
   const filters = {
@@ -631,6 +678,8 @@ function presets() {
 }
 
 function route() {
+  templateResize?.disconnect();
+  templateResize = null;
   catalogObserver?.disconnect();
   catalogObserver = null;
   resetPreviewQueue();
@@ -638,12 +687,13 @@ function route() {
   window.onscroll = null;
   const [tab, section, row] = (location.hash.slice(1) || "home").split("/");
   const component = components.find(([id]) => location.hash === `#components/${id}`);
-  const page = ["home", "api", "tokens", "motion"].includes(tab) ? tab : "components";
+  const page = ["home", "api", "tokens", "motion", "templates"].includes(tab) ? tab : "components";
   document.querySelectorAll("nav a").forEach(link => {
     if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   if (page === "home") home();
+  else if (page === "templates") templateGallery(section);
   else if (page === "api") reference();
   else if (page === "tokens") palette();
   else if (page === "motion") presets();
