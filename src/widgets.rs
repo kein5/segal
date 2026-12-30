@@ -660,6 +660,32 @@ pub fn empty<R>(
     }
 }
 
+fn popup_theme(base: &Theme, theme: &SegalTheme) -> Theme {
+    let shadow = theme.palette.shadow;
+    Theme { shadow: shadow.alpha(shadow.a * 0.5), ..dialog_theme(base, theme) }
+}
+
+/// Anchor a lightweight panel to a button. Escape restores focus to the trigger.
+/// Pass `None` to fit the content or a width in logical pixels for controls that fill their parent.
+/// Use [Ui::close_popover] for an explicit close or apply action.
+pub fn popover<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    trigger: &Response,
+    width: impl Into<Option<f32>>,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
+    let outer = ui.theme();
+    ui.with_theme(popup_theme(&outer, theme), |ui| {
+        let panel = ui.popover(trigger);
+        let panel = match width.into() {
+            Some(width) => panel.w(width),
+            None => panel,
+        };
+        panel.children(|ui| ui.with_theme(outer, on_raised(theme, body)))
+    })
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3642,6 +3668,54 @@ mod tests {
             b.key(Key::Enter);
             assert_eq!(b.app.0.1, 1);
         }
+    }
+    #[test]
+    fn popover_fits_content_unless_the_caller_sets_a_width() {
+        let measure = |width: Option<f32>| {
+            let mut b = Bench::new(
+                SegalTheme::default().with_reduced_motion(true),
+                Sample(width, |ui, t, width| {
+                    let trigger = ui.button("Open").response();
+                    popover(ui, t, &trigger, *width, |ui| {
+                        ui.button("Apply");
+                    });
+                }),
+            );
+            b.click(Role::Button, "Open");
+            let tree = b.ctx.accessibility();
+            let panel = tree.nodes.iter().find(|(_, n)| n.role() == Role::Group).unwrap();
+            rect_of(&panel.1).w
+        };
+        let auto = measure(None);
+        assert!(auto > 0. && auto < 220.);
+        assert_eq!(measure(Some(220.)), 220.);
+    }
+
+    #[test]
+    fn popover_restores_focus_on_escape_and_dismisses_outside() {
+        let mut b = Bench::new(
+            SegalTheme::default().with_reduced_motion(true),
+            Sample(false, |ui, t, open| {
+                let trigger = ui.button("Filters").response();
+                *open = popover(ui, t, &trigger, 220., |ui| {
+                    assert_eq!(ui.theme().tooltip, t.palette.secondary_hover);
+                    let apply = ui.button("Apply").response();
+                    focus_when_shown(ui, &apply);
+                })
+                .is_some();
+            }),
+        );
+        b.tab_to(Role::Button, "Filters");
+        b.key(Key::Enter);
+        assert!(b.app.0);
+        b.key(Key::Escape);
+        assert!(!b.app.0);
+        let tree = b.ctx.accessibility();
+        assert!(tree.nodes.iter().any(|(id, n)| *id == tree.focus && n.label() == Some("Filters")));
+        b.key(Key::Enter);
+        assert!(b.app.0);
+        b.click_at(680., 380.);
+        assert!(!b.app.0);
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {
