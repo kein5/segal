@@ -99,5 +99,6 @@
   "style": "API の形式",
   "Once": "1回",
   "Return": "往復",
-  "Repeat": "反復"
+  "Repeat": "反復",
+  "apiIntro": "view! で画面を組み立て、style! で再利用できる cpui::Style を作ります。"
 }

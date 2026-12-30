@@ -190,13 +190,6 @@ button:disabled { color:var(--soft); cursor:default }
 .paths a { border-top:1px solid var(--line); padding:22px 0 }
 .ramp { display:flex; height:10px; border-radius:4px; overflow:hidden; margin-top:16px }
 .ramp span { flex:1 }
-.reference { max-width:800px; overflow-wrap:anywhere }
-.reference section { margin:40px 0; padding-top:28px; border-top:1px solid var(--line) }
-.reference h2 { font-family:monospace; margin-bottom:16px }
-.reference dl { grid-template-columns:1fr 1fr; font:inherit; color:var(--soft) }
-.reference dt,.reference dd { min-width:0; padding:12px 0; text-align:left }
-.reference dt { padding-right:20px; color:var(--code-ink) }
-.reference h2 { scroll-margin-top:20px }
 .transport { background:var(--panel-bg); padding:18px; border-radius:12px; margin-bottom:24px }
 .transport label { gap:8px }
 .transport select { font:inherit; color:inherit; background:var(--select-bg); padding:7px; border:1px solid var(--control-border); border-radius:6px }
@@ -310,4 +303,35 @@ main:has(.rail) { display:grid; grid-template-columns:236px minmax(0,1fr); paddi
 }
 @media(forced-colors:active) {
   .rail [aria-current],.rail [aria-pressed=true] { outline:1px solid Highlight }
+}
+header .wrap { padding:0 }
+.reference section { margin-bottom:28px }
+.reference h2 { margin:0 0 12px; padding-top:8px }
+.reference p,.reference .snippet { margin:0 0 12px }
+.reference p { max-width:100ch }
+.reference .snippet,.reference table { background:var(--panel-bg); border:1px solid var(--line); border-radius:8px }
+.snippet .bar { padding:6px 12px; border-bottom:1px solid var(--line); font:12px monospace }
+.snippet pre { padding:12px; border:0; margin:0 }
+.reference code { font:13px/1.5 monospace; color:var(--soft) }
+.reference .keyword { color:var(--highlight); font-weight:bold }
+.reference .literal { color:var(--code-ink) }
+.reference .comment { color:var(--placeholder) }
+.reference table { width:100%; border-spacing:0; table-layout:fixed; margin-bottom:14px }
+.reference td,th { padding:8px 10px; text-align:left }
+.reference td { font-size:13px; border-top:1px solid var(--line) }
+.reference th:first-child { width:36% }
+.reference th:nth-child(2) { width:22% }
+.reference th:last-child { width:94px }
+.reference .tag { margin:1px; font-size:11px; padding:1px 5px }
+.reference button { font-size:12px; padding:4px 8px; border-radius:5px }
+.reference tr:focus { background:var(--pressed-bg) }
+@media(min-width:1160px) {
+  #api-syntax { display:flow-root }
+  #api-syntax .snippet:first-of-type { float:left; width:54%; margin-right:20px }
+  #api-syntax .snippet:nth-of-type(2) { clear:both }
+}
+@media(max-width:760px) {
+  .reference :is(table,tbody,tr,td) { display:block }
+  .reference thead { position:absolute; clip-path:inset(50%) }
+  .reference td:not(:first-child) { border:0; padding-top:0 }
 }

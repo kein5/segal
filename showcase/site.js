@@ -500,7 +500,8 @@ function presets() {
 
 function route() {
   cancelAnimationFrame(motionFrame);
-  const tab = location.hash.slice(1) || "home";
+  window.onscroll = null;
+  const [tab, section, row] = (location.hash.slice(1) || "home").split("/");
   const component = components.find(([id]) => location.hash === `#components/${id}`);
   const page = ["home", "api", "tokens", "motion"].includes(tab) ? tab : "components";
   document.querySelectorAll("nav a").forEach(link => {
@@ -514,6 +515,15 @@ function route() {
   else if (component) detail(component);
   else catalog();
   window.scrollTo(0, 0);
+  const target = document.getElementById(page + "-" + section);
+  if (target) {
+    const item = document.getElementById("row-" + row);
+    const anchor = target.contains(item) ? item : target;
+    anchor.scrollIntoView();
+    anchor.tabIndex = -1;
+    anchor.focus({preventScroll:true});
+    window.onscroll?.();
+  }
 }
 
 window.onhashchange = event => {
@@ -521,6 +531,6 @@ window.onhashchange = event => {
   const previous = new URL(event.oldURL).hash;
   const tile = [...main.querySelectorAll(".tile:not([hidden])")].find(link => link.hash === previous);
   if (tile) tile.focus();
-  else main.querySelector("h1").focus({preventScroll:true});
+  else if (!main.contains(document.activeElement)) main.querySelector("h1").focus({preventScroll:true});
 };
 start();
