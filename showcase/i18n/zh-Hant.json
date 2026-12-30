@@ -106,7 +106,6 @@
   "motionIntro": "拖曳時間軸即可暫停",
   "homeTitle": "面向 CPUI 的設計系統",
   "homeIntro": "{n} 個元件 · {m} 個主題",
-  "drag": "拖曳調整音量，按 Esc 離開",
   "usage": "在 App::ui 中使用，theme 的型別為 &SegalTheme。",
   "name.buttons": "按鈕",
   "purpose.buttons": "執行動作",

@@ -287,14 +287,15 @@ function apiBlock(id, block, index) {
     const name = t("name." + href.split("/").pop()) || t(label);
     return `<a href="${href}">${name} →</a>`;
   }
-  const copy = `<button>${t("copy")}</button>`;
+  const copy = copyIcon();
   if (code) return `<div class="snippet"><div class="bar">Rust ${copy}</div><pre><code>${highlight(code)}</code></pre></div>`;
   return `<table><thead><tr><th>${t("sample")}</th><th>${t("attributes")}</th>
-    <th>${t(id === "errors" ? "diagnostic" : "description")}</th><th></th></tr></thead><tbody>` +
+    <th>${t(id === "errors" ? "diagnostic" : "description")}</th></tr></thead><tbody>` +
     rows.map(([source, attrs, key], i) =>
-      `<tr id="${id}-row-${index}-${i}"><td><code>${highlight(source, apiGroups.utilities.includes(id))}</code></td>
+      `<tr id="${id}-row-${index}-${i}"><td><div class="example-cell">${copy}
+         <code>${highlight(source, apiGroups.utilities.includes(id))}</code></div></td>
        <td>${attrs.split(" ").map(a => a ? `<code class="tag">${a}</code>` : "—").join(" ")}</td>
-       <td>${id === "errors" ? `<code lang="en">${escapeHTML(key)}</code>` : escapeHTML(t(key))}</td><td>${copy}</td></tr>`).join("") +
+       <td>${id === "errors" ? `<code lang="en">${escapeHTML(key)}</code>` : escapeHTML(t(key))}</td></tr>`).join("") +
     "</tbody></table>";
 }
 
@@ -348,13 +349,13 @@ function reference() {
       }
       links[i].hidden = section.hidden = !section.querySelector(":scope > :not(h2):not([hidden])");
     });
-    main.querySelector('[role="status"]').textContent = articles.every(a => a.hidden) ? t("none") : "";
+    main.querySelector('.reference + [role="status"]').textContent = articles.every(a => a.hidden) ? t("none") : "";
     window.scrollTo(0, 0);
     mark();
   };
-  main.querySelectorAll(".reference button").forEach(button => {
+  main.querySelectorAll(".reference .copy").forEach(button => {
     const code = button.closest("tr,.snippet").querySelector("code");
-    button.onclick = () => copyText(button, code.textContent, code);
+    bindCopy(button, code);
   });
   mark();
 }

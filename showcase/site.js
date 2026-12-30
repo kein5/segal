@@ -21,6 +21,9 @@ for (const light of [false, true]) {
   picker.append(group);
 }
 
+const requestedTheme = new URL(location).searchParams.get("theme");
+if (themes.some(theme => theme.id === requestedTheme)) picker.value = requestedTheme;
+
 let wasmModule = null;
 let wasmPromise = null;
 let wasmUnavailable = false;
@@ -378,7 +381,7 @@ function detail(row) {
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← ${t("allComponents")}</a>
     ${heading(name, purpose)}${preview(id, name, height, mode === "declarative")}
     <p class="live-hint">${t("live")}</p>
-    <div class="bar"><h2>${t("example")}</h2><div class="bar-actions">${switcher}<button type="button" class="copy" data-selected="${t("selected")}">${t("code")}</button></div></div>
+    <div class="bar"><h2>${t("example")}</h2><div class="bar-actions">${switcher}${copyIcon()}</div></div>
     <p>${t("usage")} <a class="inline" href="#api">${t("macroRef")} →</a></p>
     <pre><code></code></pre></article>`;
   const canvas = main.querySelector(".stage canvas");
@@ -387,8 +390,7 @@ function detail(row) {
   const codeBlock = main.querySelector("pre code");
   const copyButton = main.querySelector(".copy");
   codeBlock.innerHTML = highlight(currentCode());
-  let resetTimer;
-  let latestRequest = 0;
+  bindCopy(copyButton, codeBlock);
   main.querySelectorAll(".api-switch button").forEach(button => {
     button.onclick = () => {
       if (button.dataset.api === mode) return;
@@ -398,9 +400,7 @@ function detail(row) {
         other.setAttribute("aria-pressed", String(other.dataset.api === mode));
       });
       codeBlock.innerHTML = highlight(currentCode());
-      latestRequest++;
-      clearTimeout(resetTimer);
-      copyButton.textContent = t("code");
+      bindCopy(copyButton, codeBlock);
       if (canvas) {
         canvas.dataset.declarative = String(mode === "declarative");
         delete canvas.dataset.renderedKey;
@@ -412,27 +412,6 @@ function detail(row) {
       }
     };
   });
-  copyButton.onclick = async ({currentTarget: button}) => {
-    const request = ++latestRequest;
-    const code = currentCode();
-    let copied;
-    try {
-      await navigator.clipboard.writeText(code);
-      copied = true;
-    } catch {
-      copied = false;
-    }
-    if (request !== latestRequest || !button.isConnected) return;
-    if (!copied) {
-      const range = document.createRange();
-      range.selectNodeContents(codeBlock);
-      getSelection().removeAllRanges();
-      getSelection().addRange(range);
-    }
-    button.textContent = copied ? t("copied") : t("selected");
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => button.textContent = t("code"), 2000);
-  };
 }
 
 let copyFormat = "utility";
@@ -478,25 +457,24 @@ function palette() {
       `<section id="tokens-${key}"><h2>${t(key)}</h2>
       ${key === "brand" ? `<p>${t("deprecated")}</p>` : ""}
       <div class="token-list">${items.map(([utility, rust, value]) =>
-        `<button data-utility="${utility}" data-rust="${rust}">
+        `<label data-utility="${utility}" data-rust="${rust}">
           ${value.startsWith("#") ? `<i style="background:${value}"></i>` : ""}
-          <code></code><small>${value}</small></button>`).join("")}</div></section>`).join("") +
+          <code></code><small>${value}</small>${copyIcon()}</label>`).join("")}</div></section>`).join("") +
     '</div><p role="status"></p>', "format");
   const input = main.querySelector("input");
   input.value = tokenSearch;
-  const status = main.querySelector('[role="status"]');
+  const status = main.querySelector('.token-groups + [role="status"]');
   function update() {
     tokenSearch = input.value;
     main.querySelectorAll("[data-format]").forEach(button =>
       button.setAttribute("aria-pressed", button.dataset.format === copyFormat));
-    main.querySelectorAll("[data-rust]").forEach(button => {
-      const code = button.querySelector("code");
-      code.innerHTML = highlight(button.dataset[copyFormat], copyFormat === "utility");
-      button.hidden = !matches(tokenSearch, button.dataset.rust, button.dataset.utility, button.textContent);
-      button.onclick = () => copyText(status, code.textContent, code, "");
+    main.querySelectorAll("[data-rust]").forEach(token => {
+      const code = token.querySelector("code");
+      code.innerHTML = highlight(token.dataset[copyFormat], copyFormat === "utility");
+      token.hidden = !matches(tokenSearch, token.dataset.rust, token.dataset.utility, token.querySelector("small").textContent);
+      bindCopy(token.querySelector(".copy"), code, t("copy") + " · " + code.textContent);
     });
-    main.querySelectorAll("section").forEach(section => section.hidden = !section.querySelector("button:not([hidden])"));
-    clearTimeout(status.reset);
+    main.querySelectorAll("section").forEach(section => section.hidden = !section.querySelector("[data-rust]:not([hidden])"));
     status.textContent = main.querySelector("section:not([hidden])") ? "" : t("none");
   }
   main.querySelectorAll("[data-format]").forEach(button => button.onclick = () => {
@@ -541,7 +519,7 @@ function home() {
         <a href="#components/slider">${t("viewRust")}　↗</a>
       </div>
       ${preview("slider", t("name.slider"))}
-      <p class="live-hint">${t("drag")}</p>
+      <p class="live-hint">WebAssembly</p>
     </section>
   </div>`;
   observePreviews();

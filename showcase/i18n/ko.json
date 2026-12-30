@@ -106,7 +106,6 @@
   "motionIntro": "시간축을 끌면 멈춥니다",
   "homeTitle": "CPUI 디자인 시스템",
   "homeIntro": "컴포넌트 {n}개 · 테마 {m}개",
-  "drag": "드래그로 음량 조절 · Esc로 종료",
   "usage": "App::ui에서 theme에 &SegalTheme을 전달합니다.",
   "name.buttons": "버튼",
   "purpose.buttons": "작업 실행",
