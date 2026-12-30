@@ -474,6 +474,7 @@ impl EmitCtx {
             "select" => self.emit_select(el),
             "segmented" => self.emit_segmented(el),
             "field" => self.emit_field(el),
+            "empty" => self.emit_empty(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1405,6 +1406,16 @@ impl EmitCtx {
         options.extend([brace(fields, span)]);
         let body = self.emit_ui_closure(&el.children, span)?;
         Ok(self.call_segal_fn("field", &[label, options, body], span))
+    }
+
+    fn emit_empty(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["kind", "title", "hint"])?;
+        let kind = attrs.opt_or("kind", "::segal_cpui::EmptyKind::default()", span);
+        let title = attrs.require("title", span)?;
+        let hint = attrs.require("hint", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("empty", &[kind, title, hint, body], span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

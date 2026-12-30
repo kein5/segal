@@ -68,6 +68,21 @@ pub fn search_field(
     input
 }
 
+pub(crate) fn empty_copy(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, hint: &str) {
+    ui.text(title)
+        .w_fill()
+        .text_align(Align::Center)
+        .text_size(theme.typography.heading)
+        .font_medium()
+        .aria_role(Role::Heading)
+        .aria_label(title);
+    ui.text(hint)
+        .w_fill()
+        .text_align(Align::Center)
+        .text_size(theme.typography.body)
+        .text_color(theme.palette.description_text);
+}
+
 /// A completed search with no matches. The host clears its filters and can return focus
 /// to [search_field] when the returned button is clicked. All copy comes from the host.
 pub fn empty_search(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, hint: &str, clear: &str) -> Response {
@@ -75,19 +90,7 @@ pub fn empty_search(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, hint: &str
     let available = ui.available_width();
     // CPUI medium buttons have 1.75 spacing units of padding on each side.
     let width = ui.font_system().measure(Font::ui(t.font_size), clear).ceil() + 3.5 * t.spacing;
-    ui.column().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
-        ui.text(title)
-            .w_fill()
-            .text_align(Align::Center)
-            .text_size(theme.typography.heading)
-            .font_medium()
-            .aria_role(Role::Heading)
-            .aria_label(title);
-        ui.text(hint)
-            .w_fill()
-            .text_align(Align::Center)
-            .text_size(theme.typography.body)
-            .text_color(theme.palette.description_text);
+    crate::empty(ui, theme, crate::EmptyKind::Search, title, hint, |ui| {
         let button = ui.button(clear).outline();
         if width > available {
             button.icon(IconName::Close).icon_only().tooltip(clear).response()
