@@ -18,6 +18,8 @@
   window.addEventListener("error", fallback);
   window.addEventListener("unhandledrejection", fallback);
   if (frame) {
+    document.title = frame.title;
+    document.documentElement.lang = frame.ownerDocument.documentElement.lang;
     try {
       const {default: init, start, configure} = await import("./wasm/showcase.js");
       await init();

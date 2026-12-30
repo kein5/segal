@@ -132,7 +132,7 @@ footer div { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 16px }
   color:var(--ink); border-color:var(--primary); background:var(--pressed-bg)
 }
 .api-note { font-size:13px; color:var(--soft) }
-.detail .bar .copy::after { content:"Code selected"; display:block; height:0; overflow:hidden; visibility:hidden }
+.detail .bar .copy::after { content:attr(data-selected); display:block; height:0; overflow:hidden; visibility:hidden }
 @media(forced-colors:active) {
   .api-switch button[aria-pressed="true"] {
     forced-color-adjust:none; background:Highlight; border-color:Highlight; color:HighlightText
