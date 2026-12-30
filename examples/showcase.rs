@@ -1274,6 +1274,23 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "toggle",
+        "Toggle",
+        "Keep an independent action pressed.",
+        imperative: |ui, theme| {
+            let mut active = ui.local("details", || true);
+            toggle(ui, theme, "Details", &mut active, ToggleOptions::default());
+            ui.local_mut("details", || true, |v| *v = active);
+        },
+        declarative: |ui, theme| {
+            let mut active = ui.local("details", || true);
+            view!(ui, theme, {
+                <toggle label="Details" value={&mut active} />
+            });
+            ui.local_mut("details", || true, |v| *v = active);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1504,7 +1521,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 36);
+        assert_eq!(checked, 37);
     }
 
     #[test]
@@ -1520,7 +1537,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 48);
+        assert_eq!(total, 49);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {

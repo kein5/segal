@@ -111,6 +111,7 @@ pub use widgets::{
     sidebar_entry, sidebar_group, sidebar_group_rule, sidebar_group_with_action, sidebar_item, sidebar_width, skeleton,
     slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
 };
+pub use widgets::{ToggleOptions, toggle};
 pub use working_field::{FieldWork, working_field};
 pub use workspace::{
     DETAIL_PANEL_WIDTH_BASE, DetailPanel, DetailPanelResponse, ToolAxis, bottom_bar, detail_panel_width, tool_panel,

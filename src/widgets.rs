@@ -460,6 +460,41 @@ pub fn fold<R>(
     *open = section == Some(0);
     if *open { result } else { None }
 }
+
+/// A compact outline toggle by default. Icon-only controls keep their label as a tooltip.
+#[derive(Clone, Copy, Default)]
+pub struct ToggleOptions {
+    pub icon: Option<IconName>,
+    pub icon_only: bool,
+    pub ghost: bool,
+    pub standard: bool,
+    pub disabled: bool,
+}
+
+/// A latching button. Use a switch for an immediate settings change.
+pub fn toggle(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, value: &mut bool, options: ToggleOptions) -> Response {
+    let p = theme.palette;
+    let scoped = Theme {
+        secondary: p.selected,
+        muted: p.secondary_hover,
+        foreground: p.text,
+        muted_foreground: p.secondary_text,
+        border_strong: if *value { p.primary } else { p.border },
+        radius: theme.radii.control,
+        ..ui.theme()
+    };
+    ui.with_theme(scoped, |ui| {
+        let button = ui.toggle(value, label).disabled(options.disabled);
+        let button = if options.standard { button } else { button.small() };
+        let button = if options.ghost { button } else { button.outline() };
+        match options.icon {
+            Some(icon) if options.icon_only => button.icon(icon).icon_only().tooltip(label).response(),
+            Some(icon) => button.icon(icon).response(),
+            None => button.response(),
+        }
+    })
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3295,6 +3330,26 @@ mod tests {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             (self.1)(ui, &SegalTheme::default(), &mut self.0);
         }
+    }
+    #[test]
+    fn toggle_keeps_its_value_and_icon_name() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(false, |ui, t, v| {
+                toggle(
+                    ui,
+                    t,
+                    "Details",
+                    v,
+                    ToggleOptions { icon: Some(IconName::Search), icon_only: true, ghost: true, ..Default::default() },
+                );
+            }),
+        );
+        b.click(Role::Button, "Details");
+        assert!(b.app.0);
+        b.tab_to(Role::Button, "Details");
+        b.key(Key::Space);
+        assert!(!b.app.0);
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {
