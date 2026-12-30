@@ -3848,6 +3848,32 @@ mod tests {
         assert!(!b.app.0);
     }
     #[test]
+    fn badge_only_requests_removal_when_its_named_button_is_activated() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((false, 0., 0.), |ui, t, (removed, passive, removable)| {
+                ui.with_theme(t.to_settings_cpui_theme(), |ui| {
+                    let (_, tag) = ui.row().children_with_response(|ui| {
+                        assert!(!crate::badge(ui, t, "12", crate::BadgeStyle::Brand, None));
+                    });
+                    *passive = tag.rect().h;
+                    if !*removed {
+                        let (clicked, tag) = ui.row().children_with_response(|ui| {
+                            crate::badge(ui, t, "Rust", crate::BadgeStyle::Outline, Some("Remove Rust"))
+                        });
+                        *removed = clicked;
+                        *removable = tag.rect().h;
+                    }
+                });
+            }),
+        );
+        assert_eq!(rect_of(&b.node(Role::Button, "Remove Rust")).h, 26.);
+        assert_eq!(b.app.0, (false, 21., 26.));
+        b.click(Role::Button, "Remove Rust");
+        assert!(b.app.0.0);
+        assert!(!b.has(Role::Button, "Remove Rust"));
+    }
+    #[test]
     fn context_menu_opens_on_secondary_click_and_runs_a_command() {
         let mut b = Bench::new(
             SegalTheme::default().with_reduced_motion(true),

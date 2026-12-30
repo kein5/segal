@@ -450,6 +450,7 @@ impl EmitCtx {
             "sidebar_entry" => self.emit_sidebar_entry(el),
             "tab_panel" => self.emit_tab_panel(el),
             "dialog" => self.emit_dialog(el),
+            "badge" => self.emit_badge(el),
             "status_badge" => self.emit_status_badge(el),
             "status_readout" => self.emit_status_readout(el),
             "status_alert" => self.emit_status_alert(el),
@@ -1173,6 +1174,26 @@ impl EmitCtx {
         let label = attrs.require("label", el.name.span())?;
         let icon = attrs.opt_or("icon", "None", el.name.span());
         Ok(self.call_segal_fn("sidebar_item", &[value, id, label, icon], el.name.span()))
+    }
+
+    fn emit_badge(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        ensure_no_children(el, "badge")?;
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "style", "remove", "on_remove"])?;
+        let label = attrs.require("label", span)?;
+        let style = attrs.opt_or("style", "::segal_cpui::BadgeStyle::Neutral", span);
+        let remove = attrs.opt_some("remove", span);
+        let args = [label, style, remove];
+        if let Some(action) = attrs.opt_raw("on_remove") {
+            attrs.require("remove", span)?;
+            let mut out = Vec::new();
+            out.extend(emit_code("if", span));
+            out.extend(self.call_segal_fn_expr("badge", &args, span));
+            out.push(brace(action, span));
+            Ok(TokenStream::from_iter(out))
+        } else {
+            Ok(self.call_segal_fn("badge", &args, span))
+        }
     }
 
     fn emit_status_badge(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

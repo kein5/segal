@@ -1073,18 +1073,65 @@ pub fn status_banner<R>(
         .children(body)
 }
 
+/// Visual treatment for a short tag or count.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum BadgeStyle {
+    #[default]
+    Neutral,
+    Outline,
+    Brand,
+    State(ReadoutTone),
+}
+
+/// Draw a tag or count. Pass an accessible action name such as "Remove Rust" to
+/// show a close button. Returns true when the user requests removal.
+pub fn badge(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, style: BadgeStyle, remove: Option<&str>) -> bool {
+    let p = theme.palette;
+    let (ink, fill) = match style {
+        BadgeStyle::Neutral => (p.text, p.surface_elevated),
+        BadgeStyle::Outline => (p.text, p.surface.alpha(0.)),
+        BadgeStyle::Brand => (p.on_primary, p.primary),
+        BadgeStyle::State(tone) => {
+            let ink = tone.colors(&p).text;
+            (ink, crate::tint_over(ink.alpha(0.12), p.surface))
+        }
+    };
+    let pad = theme.spacing.small;
+    let size = theme.typography.description;
+    let reserved = pad + if remove.is_some() { ui.theme().control_height_sm } else { pad };
+    let width = label_wrap_width(ui, None, reserved, Font::ui(size), label);
+    ui.row()
+        .items_center()
+        .gap(0.)
+        .min_h(21.)
+        .bg(fill)
+        .rounded(theme.radii.group)
+        .when(style == BadgeStyle::Outline, |row| row.border(1., p.field_border))
+        .pl(pad)
+        .pr(if remove.is_some() { 0. } else { pad })
+        .children(|ui| {
+            let text = ui.text(label);
+            let text = if let Some(width) = width { text.w(width) } else { text };
+            text.text_size(size).line_height(size * 1.4).text_color(ink);
+            remove.is_some_and(|action| {
+                ui.with_theme(cpui::Theme { foreground: ink, ..ui.theme() }, |ui| {
+                    ui.button("")
+                        .small()
+                        .ghost()
+                        .icon(IconName::Close)
+                        .icon_only()
+                        .aria_label(action)
+                        .tooltip(action)
+                        .response()
+                        .clicked()
+                })
+            })
+        })
+}
+
 /// A short state label, with the state in words as well as color.
 pub fn state_chip(ui: &mut Ui<'_>, theme: &SegalTheme, words: &str, tone: ReadoutTone) {
-    let p = theme.palette;
-    let ink = tone.colors(&p).text;
-    ui.row()
-        .bg(crate::tint_over(ink.alpha(0.12), p.surface))
-        .rounded(theme.radii.group)
-        .px(theme.spacing.small)
-        .py(2.)
-        .children(|ui| {
-            ui.text(words).text_size(theme.typography.description).text_color(ink);
-        });
+    badge(ui, theme, words, BadgeStyle::State(tone), None);
 }
 
 /// How high a line of a readout is for its text.
