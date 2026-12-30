@@ -470,6 +470,7 @@ impl EmitCtx {
             "checkbox" => self.emit_checkbox(el),
             "switch" => self.emit_switch(el),
             "radio_group" => self.emit_radio_group(el),
+            "toggle" => self.emit_toggle(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1334,6 +1335,17 @@ impl EmitCtx {
             out.extend(emit_code(";", span));
             Ok(TokenStream::from_iter(out))
         }
+    }
+
+    fn emit_toggle(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "options", "on_change", "on_response"])?;
+        ensure_no_children(el, "toggle")?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let options = attrs.opt_or("options", "::segal_cpui::ToggleOptions::default()", span);
+        let call = self.call_segal_fn_expr("toggle", &[label, value, options], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), attrs.opt_raw("on_response"), "changed", span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
