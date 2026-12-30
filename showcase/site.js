@@ -160,6 +160,13 @@ function observePreviews() {
   }
 }
 
+// Use the same logical pixels as the CPUI previews at 100% scale.
+for (const [prefix, values] of Object.entries({space:tokens.Spacing, radius:tokens.Radii, size:metrics})) {
+  for (const [name, value] of Object.entries(values)) {
+    document.documentElement.style.setProperty(`--${prefix}-${name}`, value + "px");
+  }
+}
+
 let theme;
 function changeTheme() {
   theme = themes.find(item => item.id === picker.value);
@@ -167,8 +174,9 @@ function changeTheme() {
   root.dataset.themeMode = theme.light ? "light" : "dark";
   logo.src = theme.light ? lightLogo : darkLogo;
   const style = root.style;
-  style.setProperty("--canvas", theme.canvas);
-  style.setProperty("--primary", theme.primary);
+  for (const [role, value] of Object.entries(theme.roles)) {
+    style.setProperty("--" + role.replaceAll("_", "-"), value);
+  }
   for (const [step, brand, neutral] of theme.colors) {
     style.setProperty(`--brand-${step}`, brand);
     style.setProperty(`--neutral-${step}`, neutral);
@@ -382,7 +390,10 @@ let tokenSearch = "";
 function tokenGroups() {
   const utilities = {
     canvas:"bg-canvas", rail:"bg-rail", surface:"bg-surface", primary:"bg-primary",
-    field_border:"border-field-border", description_text:"text-muted", state_active:"border-active",
+    surface_elevated:"bg-surface-elevated", dialog:"bg-dialog", dialog_border:"border-dialog-border",
+    border:"border-border", primary_hover:"bg-primary-hover", primary_active:"bg-primary-active",
+    on_primary:"text-on-primary", selected:"bg-selected", focus:"ring-focus", text:"text-default",
+    secondary_text:"text-secondary", field_border:"border-field-border", description_text:"text-muted", state_active:"border-active",
     state_warning:"border-warning", state_failed:"border-failed"
   };
   const groups = {

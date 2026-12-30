@@ -58,8 +58,8 @@ const components = [
 ["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");","view!(ui, theme,\n    {\n        <empty_search title=\"No results\" hint=\"Try another keyword.\"\n        action=\"Clear search\" />\n    });",144,"feedback"],
 ];
 const themes = [
-{id:"graphite",name:"Graphite",light:false,canvas:"#1e1e20",primary:"#8491d6",roles:{
-canvas:"#1e1e20",rail:"#161618",surface:"#2b2b2d",primary:"#8491d6",field_border:"#808083",description_text:"#a5a5a7",state_active:"#9ca8e1",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+{id:"graphite",name:"Graphite",light:false,roles:{
+canvas:"#1e1e20",rail:"#161618",surface:"#2b2b2d",surface_elevated:"#373739",dialog:"#373739",dialog_border:"#808083",border:"#454547",primary:"#8491d6",primary_hover:"#9ca8e1",primary_active:"#7a87cd",on_primary:"#1e1e20",selected:"#363e73",focus:"#cad1ef",text:"#fafafa",secondary_text:"#c8c8ca",field_border:"#808083",description_text:"#a5a5a7",state_active:"#9ca8e1",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e9ecf8","#fafafa"],
 [100,"#dadff4","#c8c8ca"],
 [200,"#cad1ef","#a5a5a7"],
@@ -71,8 +71,8 @@ canvas:"#1e1e20",rail:"#161618",surface:"#2b2b2d",primary:"#8491d6",field_border
 [800,"#4f5994","#161618"],
 [900,"#363e73","#0d0d0f"],
 ]},
-{id:"dark_plum",name:"Lilac",light:false,canvas:"#261633",primary:"#a47af5",roles:{
-canvas:"#261633",rail:"#1c0f27",surface:"#332341",primary:"#a47af5",field_border:"#877a94",description_text:"#aba0b5",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+{id:"dark_plum",name:"Lilac",light:false,roles:{
+canvas:"#261633",rail:"#1c0f27",surface:"#332341",surface_elevated:"#3f2f4e",dialog:"#3f2f4e",dialog_border:"#877a94",border:"#4e3d5d",primary:"#a47af5",primary_hover:"#b797f8",primary_active:"#9a70ea",on_primary:"#261633",selected:"#4e2888",focus:"#d9c8fc",text:"#fafafc",secondary_text:"#cfc4d6",field_border:"#877a94",description_text:"#aba0b5",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#eee8fe","#fafafc"],
 [100,"#e2d9fe","#cfc4d6"],
 [200,"#d9c8fc","#aba0b5"],
@@ -84,8 +84,8 @@ canvas:"#261633",rail:"#1c0f27",surface:"#332341",primary:"#a47af5",field_border
 [800,"#6644ad","#1c0f27"],
 [900,"#4e2888","#12081a"],
 ]},
-{id:"midnight",name:"Midnight",light:false,canvas:"#111d37",primary:"#5f97ea",roles:{
-canvas:"#111d37",rail:"#0c1529",surface:"#1f2b44",primary:"#5f97ea",field_border:"#768197",description_text:"#9ca5b7",state_active:"#80aef2",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+{id:"midnight",name:"Midnight",light:false,roles:{
+canvas:"#111d37",rail:"#0c1529",surface:"#1f2b44",surface_elevated:"#2a3752",dialog:"#2a3752",dialog_border:"#768197",border:"#374562",primary:"#5f97ea",primary_hover:"#80aef2",primary_active:"#558de0",on_primary:"#111d37",selected:"#144181",focus:"#bbd4f9",text:"#f9fafc",secondary_text:"#c1c9d9",field_border:"#768197",description_text:"#9ca5b7",state_active:"#80aef2",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e3edfc","#f9fafc"],
 [100,"#cfe0f9","#c1c9d9"],
 [200,"#bbd4f9","#9ca5b7"],
@@ -97,8 +97,8 @@ canvas:"#111d37",rail:"#0c1529",surface:"#1f2b44",primary:"#5f97ea",field_border
 [800,"#2c5ca2","#0c1529"],
 [900,"#144181","#060d1d"],
 ]},
-{id:"lagoon",name:"Lagoon",light:false,canvas:"#0a2226",primary:"#08aea8",roles:{
-canvas:"#0a2226",rail:"#07191c",surface:"#192f33",primary:"#08aea8",field_border:"#768689",description_text:"#9aa9ac",state_active:"#60bdb8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+{id:"lagoon",name:"Lagoon",light:false,roles:{
+canvas:"#0a2226",rail:"#07191c",surface:"#192f33",surface_elevated:"#263c40",dialog:"#263c40",dialog_border:"#768689",border:"#344a4e",primary:"#08aea8",primary_hover:"#60bdb8",primary_active:"#01a19c",on_primary:"#0a2226",selected:"#004f4c",focus:"#b0dcd9",text:"#f9fafb",secondary_text:"#c0cbcd",field_border:"#768689",description_text:"#9aa9ac",state_active:"#60bdb8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#def1ef","#f9fafb"],
 [100,"#c9e6e4","#c0cbcd"],
 [200,"#b0dcd9","#9aa9ac"],
@@ -110,8 +110,8 @@ canvas:"#0a2226",rail:"#07191c",surface:"#192f33",primary:"#08aea8",field_border
 [800,"#006d69","#07191c"],
 [900,"#004f4c","#040f11"],
 ]},
-{id:"forest",name:"Forest",light:false,canvas:"#122319",primary:"#46ae73",roles:{
-canvas:"#122319",rail:"#0d1912",surface:"#202f26",primary:"#46ae73",field_border:"#77857c",description_text:"#9da8a1",state_active:"#73be8f",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+{id:"forest",name:"Forest",light:false,roles:{
+canvas:"#122319",rail:"#0d1912",surface:"#202f26",surface_elevated:"#2a3c31",dialog:"#2a3c31",dialog_border:"#77857c",border:"#39493f",primary:"#46ae73",primary_hover:"#73be8f",primary_active:"#3aa369",on_primary:"#122319",selected:"#00512c",focus:"#b7dcc3",text:"#f9fbfb",secondary_text:"#c3ccc6",field_border:"#77857c",description_text:"#9da8a1",state_active:"#73be8f",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e1f1e6","#f9fbfb"],
 [100,"#cde7d5","#c3ccc6"],
 [200,"#b7dcc3","#9da8a1"],
@@ -123,8 +123,8 @@ canvas:"#122319",rail:"#0d1912",surface:"#202f26",primary:"#46ae73",field_border
 [800,"#00703f","#0d1912"],
 [900,"#00512c","#070f0a"],
 ]},
-{id:"rose",name:"Rose",light:false,canvas:"#2b1624",primary:"#d66cac",roles:{
-canvas:"#2b1624",rail:"#21101b",surface:"#382431",primary:"#d66cac",field_border:"#8d7b86",description_text:"#b0a1aa",state_active:"#e28dbe",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+{id:"rose",name:"Rose",light:false,roles:{
+canvas:"#2b1624",rail:"#21101b",surface:"#382431",surface_elevated:"#46303e",dialog:"#46303e",dialog_border:"#8d7b86",border:"#543e4c",primary:"#d66cac",primary_hover:"#e28dbe",primary_active:"#cb62a2",on_primary:"#2b1624",selected:"#6f1e53",focus:"#f2c2dc",text:"#fbfafb",secondary_text:"#d3c4cd",field_border:"#8d7b86",description_text:"#b0a1aa",state_active:"#e28dbe",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#f9e6f0","#fbfafb"],
 [100,"#f6d4e6","#d3c4cd"],
 [200,"#f2c2dc","#b0a1aa"],
@@ -136,8 +136,8 @@ canvas:"#2b1624",rail:"#21101b",surface:"#382431",primary:"#d66cac",field_border
 [800,"#90376f","#21101b"],
 [900,"#6f1e53","#140810"],
 ]},
-{id:"paper",name:"Diurnal",light:true,canvas:"#f0f1f4",primary:"#4853bd",roles:{
-canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",primary:"#4853bd",field_border:"#737477",description_text:"#515254",state_active:"#3c44ad",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
+{id:"paper",name:"Diurnal",light:true,roles:{
+canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dialog:"#fdfeff",dialog_border:"#737477",border:"#d1d2d5",primary:"#4853bd",primary_hover:"#5765c9",primary_active:"#3c44ad",on_primary:"#fdfeff",selected:"#dde4ff",focus:"#1f226e",text:"#19191b",secondary_text:"#28292c",field_border:"#737477",description_text:"#515254",state_active:"#3c44ad",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
 [50,"#ecf0ff","#fdfeff"],
 [100,"#dde4ff","#f8f8fb"],
 [200,"#bcc8fb","#f0f1f4"],
@@ -149,8 +149,8 @@ canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",primary:"#4853bd",field_border
 [800,"#1f226e","#19191b"],
 [900,"#131450","#0b0c0e"],
 ]},
-{id:"tabloid",name:"Tabloid",light:true,canvas:"#eef2f1",primary:"#436c58",roles:{
-canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",primary:"#436c58",field_border:"#717473",description_text:"#4f5251",state_active:"#355d4a",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
+{id:"tabloid",name:"Tabloid",light:true,roles:{
+canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",surface_elevated:"#fdfefd",dialog:"#fdfefd",dialog_border:"#717473",border:"#cfd3d2",primary:"#436c58",primary_hover:"#537966",primary_active:"#355d4a",on_primary:"#fdfefd",selected:"#dde8e2",focus:"#173628",text:"#171a19",secondary_text:"#272a29",field_border:"#717473",description_text:"#4f5251",state_active:"#355d4a",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
 [50,"#ebf2ee","#fdfefd"],
 [100,"#dde8e2","#f6f9f7"],
 [200,"#bdd1c6","#eef2f1"],
@@ -162,8 +162,8 @@ canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",primary:"#436c58",field_border
 [800,"#173628","#171a19"],
 [900,"#0e241a","#0a0c0c"],
 ]},
-{id:"papyrus",name:"Papyrus",light:true,canvas:"#f8f1db",primary:"#7c5d0c",roles:{
-canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",primary:"#7c5d0c",field_border:"#7a7461",description_text:"#58523f",state_active:"#6b4f01",state_warning:"#8d5900",state_failed:"#ad3e3e",},colors:[
+{id:"papyrus",name:"Papyrus",light:true,roles:{
+canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",surface_elevated:"#fffefb",dialog:"#fffefb",dialog_border:"#7a7461",border:"#d9d2bc",primary:"#7c5d0c",primary_hover:"#896b27",primary_active:"#6b4f01",on_primary:"#fffefb",selected:"#ede4d2",focus:"#3e2c00",text:"#1e1909",secondary_text:"#2e2917",field_border:"#7a7461",description_text:"#58523f",state_active:"#6b4f01",state_warning:"#8d5900",state_failed:"#ad3e3e",},colors:[
 [50,"#f4efe5","#fffefb"],
 [100,"#ede4d2","#fdf9ec"],
 [200,"#d8c9ab","#f8f1db"],
@@ -176,6 +176,7 @@ canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",primary:"#7c5d0c",field_border
 [900,"#2a1d00","#110c01"],
 ]},
 ];
+const metrics = {rail:208,control:40,compact:32};
 const tokens = {
 Spacing:{xsmall:4,small:8,medium:16,large:24,section:40,},
 Radii:{hairline:2,small:4,control:8,group:12,dialog:12,},
