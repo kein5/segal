@@ -504,7 +504,9 @@ mod tests {
             let space = s.2.theme.spacing;
             assert_eq!(heading.x0 - two_lines.x0, f64::from(space.medium));
             assert_eq!(two_lines.x1 - count.x1, f64::from(space.medium));
-            assert_eq!(two_lines.y0 - heading.y1, f64::from(space.small));
+            // Shorter fonts leave extra space above and below the centered heading.
+            let centered = (f64::from(row_height(&s.2.theme)) - heading.height()) / 2.0;
+            assert_eq!(two_lines.y0 - heading.y1, centered.max(f64::from(space.small)));
             // The detail uses the same type size as the heading.
             assert_eq!(two_lines.height() - one_line.height(), heading.height() + f64::from(space.xsmall));
         }
