@@ -184,7 +184,7 @@ function changeTheme() {
 }
 
 function previewLabel(name) {
-  return name + " in " + picker.selectedOptions[0].text;
+  return name + " · " + picker.selectedOptions[0].text;
 }
 
 picker.onchange = changeTheme;
@@ -196,7 +196,7 @@ function heading(title, summary, tools = "") {
 }
 
 function preview(id, name, height = 144, declarative = false) {
-  return `<div class="stage"><canvas data-id="${id}" data-name="${name}" data-declarative="${declarative}" width="600" height="${height * 2}" role="img" aria-label="${previewLabel(name)}"></canvas><p class="wasm-fallback" hidden>WebAssembly preview requires HTTP (open on GitHub Pages or a local HTTP server).</p></div>`;
+  return `<div class="stage"><canvas data-id="${id}" data-name="${name}" data-declarative="${declarative}" width="600" height="${height * 2}" role="img" aria-label="${previewLabel(name)}"></canvas><p class="wasm-fallback" hidden>${t("wasm")}</p></div>`;
 }
 
 let catalogSearch = "";
@@ -523,4 +523,4 @@ window.onhashchange = event => {
   if (tile) tile.focus();
   else main.querySelector("h1").focus({preventScroll:true});
 };
-route();
+start();

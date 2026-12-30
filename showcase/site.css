@@ -236,3 +236,78 @@ button:disabled { color:var(--soft); cursor:default }
   .transport label { font-size:13px; gap:4px }
   .timeline { margin-top:10px; gap:8px }
 }
+
+:root:lang(ja) body { font-family:system-ui,"Noto Sans CJK JP","Yu Gothic",sans-serif }
+:root:lang(zh-Hans) body { font-family:system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif }
+:root:lang(zh-Hant) body { font-family:system-ui,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif }
+:root:lang(ko) body { font-family:system-ui,"Noto Sans CJK KR","Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+:root:not(:lang(en)) body { line-height:1.6 }
+html { scroll-padding-top:62px }
+[hidden] { display:none !important }
+.skip { z-index:5 }
+header { position:sticky; top:0; z-index:4; background:var(--page-bg) }
+header .wrap,main:has(.rail),footer.wrap { width:min(1600px,95%) }
+header .wrap { height:48px; gap:12px; flex-wrap:nowrap; white-space:nowrap }
+header img { width:102px; height:auto }
+header nav { gap:18px; flex-wrap:nowrap; margin-left:14px }
+header nav a { padding:0; line-height:46px }
+header :is(nav,.repo,button,label) { font-size:13px }
+.theme { margin:0 }
+.theme>span:first-child,#menu { display:none }
+.theme select,.language,#search { border:1px solid var(--line); height:30px; border-radius:6px }
+#search,.language { display:flex; align-items:center; padding:0 10px; gap:8px; background:var(--panel-bg) }
+#search { margin-left:auto }
+kbd { font:11px monospace; margin-left:24px; border:1px solid var(--line); padding:1px 4px; border-radius:4px }
+.language { position:relative }
+.language:focus-within { outline:2px solid var(--highlight) }
+.language select { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
+dialog { background:var(--panel-bg); color:var(--ink); width:min(560px,94vw); border:1px solid var(--line); border-radius:10px }
+dialog::backdrop { background:#0008 }
+dialog form { display:flex; gap:12px; margin-bottom:12px }
+dialog input { flex:1; min-width:0 }
+dialog>div { overflow:auto; max-height:55vh }
+dialog a,.rail a,.rail button { display:flex; justify-content:space-between; gap:6px; padding:6px 10px; align-items:center; text-align:left }
+dialog a:focus,.rail [aria-current],.rail [aria-pressed=true] { background:var(--pressed-bg); color:var(--highlight); box-shadow:inset 3px 0 var(--highlight) }
+main:has(.rail) { display:grid; grid-template-columns:236px minmax(0,1fr); padding:22px 0 48px; gap:26px; align-items:start; font-size:14px }
+.rail { position:sticky; top:70px; max-height:calc(100dvh - 84px); overflow:auto; padding:4px 16px 8px 4px; border-right:1px solid var(--line) }
+.rail summary { display:none; cursor:pointer }
+.rail a,.rail button { width:100%; border:0; border-radius:4px; font-size:13px }
+.rail h3,th { font-size:11px; letter-spacing:.07em; color:var(--placeholder); text-transform:uppercase; margin:18px 8px 6px }
+.rail input[type=search] { width:100%; padding:7px 10px }
+.body { min-width:0; overflow-wrap:anywhere }
+.body h1 { font-size:24px }
+.body h2 { font-size:16px }
+.body p { font-size:14px }
+.body .heading { margin-bottom:16px; padding-bottom:14px; border-bottom:1px solid var(--line) }
+.body .heading p { margin-top:6px }
+.body .grid { gap:12px }
+.body .tile,.body pre { border-radius:8px }
+@media(max-width:1200px) {
+  #search span { display:none }
+  kbd,header nav { margin:0 }
+  header .wrap,header nav { gap:10px }
+}
+@media(max-width:960px) {
+  #menu { display:block; padding:4px 8px }
+  header nav { display:none; position:absolute; top:48px; left:0; right:0; background:var(--panel-bg); padding:0 3% }
+  #menu[aria-expanded=true]+nav { display:grid; gap:0 }
+  main:has(.rail) { grid-template-columns:minmax(0,1fr); gap:14px; padding-top:14px }
+  .rail { position:static; border:1px solid var(--line); padding:10px; max-height:60vh }
+  .rail summary { display:list-item }
+  .rail[open] summary { margin-bottom:12px }
+}
+@media(min-width:961px) {
+  .rail::details-content { content-visibility:visible }
+}
+@media(max-width:620px) {
+  header .wrap { gap:5px }
+  header img { width:76px }
+  header .repo,kbd,.language svg { display:none }
+  .theme select { width:94px; padding:4px 16px 4px 6px }
+  .theme-dot { display:none }
+  .theme-chevron { right:4px }
+  #search,.language { padding:0 5px }
+}
+@media(forced-colors:active) {
+  .rail [aria-current],.rail [aria-pressed=true] { outline:1px solid Highlight }
+}

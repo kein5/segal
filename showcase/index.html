@@ -7,18 +7,125 @@
 <link rel="stylesheet" href="site.css">
 <script defer src="samples.js"></script>
 <script defer src="reference.js"></script>
+<script id="english" type="application/json">{
+  "home": "Home",
+  "components": "Components",
+  "tokens": "Tokens",
+  "motion": "Motion",
+  "api": "API reference",
+  "skip": "Skip to content",
+  "nav": "Showcase",
+  "language": "Language",
+  "theme": "Theme",
+  "light": "Light",
+  "dark": "Dark",
+  "search": "Search site",
+  "close": "Close",
+  "none": "No matches",
+  "menu": "Menu",
+  "copy": "Copy",
+  "copied": "Copied",
+  "selected": "Selected",
+  "code": "Copy code",
+  "example": "Rust example",
+  "live": "Live preview · Press Esc to leave.",
+  "wasm": "Open via HTTP or HTTPS for WebAssembly previews.",
+  "all": "All",
+  "allComponents": "All components",
+  "categories": "Categories",
+  "actions": "Actions & inputs",
+  "navigation": "Navigation & structure",
+  "feedback": "Feedback & status",
+  "data": "Data & lists",
+  "settings": "Settings & forms",
+  "overlays": "Overlays & menus",
+  "workspace": "Canvas & workspace",
+  "macros": "Macro support",
+  "imperative": "Imperative",
+  "only": "Imperative only",
+  "declarative": "Declarative",
+  "reset": "Reset filters",
+  "find": "Find a component",
+  "other": "Matches in other categories",
+  "results": "Results",
+  "format": "Copy format",
+  "colors": "Color tokens",
+  "roles": "Semantic roles",
+  "brand": "Brand scale",
+  "neutral": "Neutral scale",
+  "dimensions": "Dimensions",
+  "Spacing": "Spacing",
+  "Radii": "Radii",
+  "Typography": "Typography",
+  "filterTokens": "Filter tokens",
+  "transport": "Playback controls",
+  "play": "Play all",
+  "pause": "Pause",
+  "restart": "Restart",
+  "time": "Elapsed milliseconds",
+  "subject": "Component",
+  "speed": "Speed",
+  "short": "First 250 ms",
+  "loop": "Loop",
+  "reduce": "Reduce motion",
+  "off": "Off",
+  "opacity": "Opacity",
+  "guide": "Guide",
+  "tags": "view! tags",
+  "utilities": "Style utilities",
+  "diagnostics": "Diagnostics",
+  "filterApi": "Filter API",
+  "syntax": "view! syntax",
+  "flow": "Control flow and text",
+  "layout": "Layout",
+  "children": "Component children",
+  "inputs": "Inputs and actions",
+  "display": "Display and feedback",
+  "classes": "Classes and style!",
+  "sizes": "Layout utilities",
+  "visual": "Visual utilities",
+  "type": "Typography and widths",
+  "errors": "Compile errors",
+  "events": "Values and events",
+  "controls": "Text and controls",
+  "commands": "Navigation and commands",
+  "click": "Click targets",
+  "order": "Order and conditions",
+  "suffix": "Palette suffixes",
+  "textOnly": "Text tags only",
+  "sample": "Example",
+  "attributes": "Attributes",
+  "description": "Description",
+  "diagnostic": "Compiler message",
+  "source": "Macro implementation",
+  "browse": "Browse components",
+  "try": "Try the slider",
+  "viewRust": "View Rust example",
+  "motionTitle": "Motion playground",
+  "design": "Design tokens",
+  "rust": "Rust macros",
+  "macroRef": "Macro reference",
+  "style": "API style",
+  "Once": "Once",
+  "Return": "Return",
+  "Repeat": "Repeat"
+}</script>
+<script defer src="shell.js"></script>
 <script defer src="site.js"></script>
 <a class="skip" href="#content">Skip to content</a>
 <header>
   <div class="wrap">
     <a href="#home"><img src="../docs/brand/logo-horizontal-dark.svg" alt="SEGAL" width="128" height="27"></a>
-    <nav aria-label="Showcase">
+    <button id="menu" aria-controls="pages" aria-expanded="false">☰</button>
+    <nav id="pages" aria-label="Showcase">
       <a href="#home">Home</a>
       <a href="#components">Components</a>
       <a href="#tokens">Tokens</a>
       <a href="#motion">Motion</a>
       <a href="#api">API reference</a>
     </nav>
+    <button id="search"><svg width="14" height="14" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="6" cy="6" r="5"/><path d="m10 10 5 5"/></svg><span></span><kbd>Ctrl K</kbd></button>
+    <label class="language"><svg width="14" height="14" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor"><circle cx="8" cy="8" r="7"/><ellipse cx="8" cy="8" rx="3" ry="7"/><path d="M1 8H15"/></svg><span></span><select id="language"></select></label>
     <label class="theme"><span>Theme</span>
       <span class="theme-control">
         <span class="theme-dot" aria-hidden="true"></span>
@@ -31,6 +138,7 @@
     <a class="repo" href="https://github.com/kein5/segal">GitHub ↗</a>
   </div>
 </header>
+<dialog id="finder"><form method="dialog"><input type="search" autofocus><button>×</button></form><div></div></dialog>
 <main id="content" class="wrap" tabindex="-1"><noscript>Enable JavaScript to browse the live SEGAL samples.</noscript></main>
 <footer class="wrap">SEGAL</footer>
 </html>
