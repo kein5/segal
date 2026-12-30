@@ -8,6 +8,7 @@ on:
       - 'macros/**'
       - 'assets/**'
       - 'examples/showcase.rs'
+      - 'examples/showcase_chrome/**'
       - 'examples/templates/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
