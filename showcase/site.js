@@ -180,7 +180,7 @@ function changeTheme() {
   }
   observePreviews();
   updatePreview();
-  if (main.querySelector(".swatches")) palette();
+  if (main.querySelector(".token-groups")) palette();
 }
 
 function previewLabel(name) {
@@ -376,15 +376,73 @@ function detail(row) {
   };
 }
 
+let copyFormat = "utility";
+let tokenSearch = "";
+
+function tokenGroups() {
+  const utilities = {
+    canvas:"bg-canvas", rail:"bg-rail", surface:"bg-surface", primary:"bg-primary",
+    field_border:"border-field-border", description_text:"text-muted", state_active:"border-active",
+    state_warning:"border-warning", state_failed:"border-failed"
+  };
+  const groups = {
+    roles: Object.entries(theme.roles).map(([role, color]) =>
+      [utilities[role], "theme.palette." + role, color])
+  };
+  ["brand", "neutral"].forEach((scale, i) => {
+    groups[scale] = theme.colors.map(row =>
+      [`bg-${scale}-${row[0]}`, `theme.palette.${scale}.get(::segal_cpui::Step::S${row[0]})`, row[i+1]]);
+  });
+  const prefix = {Spacing:"p-", Radii:"rounded-", Typography:"text-"};
+  for (const [group, entries] of Object.entries(tokens)) {
+    groups[group] = Object.entries(entries).map(([key, value]) => {
+      const alias = group === "Radii" && key === "small" ? "sm" : key.replace("body_large", "body-lg");
+      return [prefix[group] + alias, "theme." + group.toLowerCase() + "." + key, value + "px"];
+    });
+  }
+  return groups;
+}
+
 function palette() {
   resetPreviewQueue();
-  main.innerHTML = heading("Tokens", `${picker.selectedOptions[0].text} colors and logical pixels at 100% UI scale.`) +
-    ["Brand", "Neutral"].map((name, i) => `<h2>${name}</h2><div class="swatches">` +
-      theme.colors.map(row => `<div><span style="background:${row[i+1]}"></span>${row[0]}<br>${row[i+1]}</div>`).join("") +
-      "</div>").join("") +
-    '<div class="grid">' + Object.entries(tokens).map(([name, group]) =>
-      `<section><h2>${name}</h2><dl>` + Object.entries(group).map(([key, value]) =>
-        `<dt>${key}</dt><dd>${value}px</dd>`).join("") + "</dl></section>").join("") + "</div>";
+  const groups = Object.entries(tokenGroups());
+  const link = ([key, items]) => `<a href="#tokens/${key}">${t(key)}<small>${items.length}</small></a>`;
+  workbench(`<input type="search" placeholder="${t("filterTokens")}" aria-label="${t("filterTokens")}">
+    <h3>${t("colors")}</h3>${groups.slice(0,3).map(link).join("")}
+    <h3>${t("dimensions")}</h3>${groups.slice(3).map(link).join("")}
+    <h3>${t("format")}</h3><div class="formats"><button data-format="utility">style!</button><button data-format="rust">Rust</button></div>`,
+    heading(t("design") + " · " + theme.name, t("tokenIntro") || "Choose a token to copy its utility or Rust path.") +
+    '<div class="token-groups">' + groups.map(([key, items]) =>
+      `<section id="tokens-${key}"><h2>${t(key)}</h2>
+      ${key === "brand" ? `<p>${t("deprecated") || "Raw scale utilities trigger #[deprecated] warnings."}</p>` : ""}
+      <div class="token-list">${items.map(([utility, rust, value]) =>
+        `<button data-utility="${utility}" data-rust="${rust}">
+          ${value.startsWith("#") ? `<i style="background:${value}"></i>` : ""}
+          <code></code><small>${value}</small></button>`).join("")}</div></section>`).join("") +
+    '</div><p role="status"></p>', "format");
+  const input = main.querySelector("input");
+  input.value = tokenSearch;
+  const status = main.querySelector('[role="status"]');
+  function update() {
+    tokenSearch = input.value;
+    main.querySelectorAll("[data-format]").forEach(button =>
+      button.setAttribute("aria-pressed", button.dataset.format === copyFormat));
+    main.querySelectorAll("[data-rust]").forEach(button => {
+      const code = button.querySelector("code");
+      code.textContent = button.dataset[copyFormat];
+      button.hidden = !matches(tokenSearch, button.dataset.rust, button.dataset.utility, button.textContent);
+      button.onclick = () => copyText(status, code.textContent, code, "");
+    });
+    main.querySelectorAll("section").forEach(section => section.hidden = !section.querySelector("button:not([hidden])"));
+    clearTimeout(status.reset);
+    status.textContent = main.querySelector("section:not([hidden])") ? "" : t("none");
+  }
+  main.querySelectorAll("[data-format]").forEach(button => button.onclick = () => {
+    copyFormat = button.dataset.format;
+    update();
+  });
+  input.oninput = update;
+  update();
 }
 
 preference.onchange = event => {
