@@ -495,6 +495,28 @@ pub fn toggle(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, value: &mut bool
     })
 }
 
+/// A full-width, non-searchable choice. The arrows skip unavailable values.
+/// CPUI uses the same surface and border for the trigger and its list.
+pub fn select<V: PartialEq + Clone, T: Display>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    value: &mut V,
+    options: &[(V, T)],
+    unavailable: &[V],
+) -> Response {
+    let p = theme.palette;
+    let scoped = Theme {
+        surface: p.dialog,
+        border: p.dialog_border,
+        radius: theme.radii.control,
+        ..combobox_theme(&ui.theme(), theme)
+    };
+    ui.with_theme(scoped, |ui| {
+        ui.select(value, options).disabled_options(unavailable).w_fill().aria_label(label).response()
+    })
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3350,6 +3372,23 @@ mod tests {
         b.tab_to(Role::Button, "Details");
         b.key(Key::Space);
         assert!(!b.app.0);
+    }
+    #[test]
+    fn select_skips_unavailable_values_and_cancels() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(0, |ui, t, v| {
+                select(ui, t, "Output", v, &[(0, "A"), (1, "B"), (2, "C")], &[1]);
+            }),
+        );
+        b.tab_to(Role::ComboBox, "Output");
+        b.key(Key::Down);
+        assert_eq!(b.app.0, 2);
+        b.key(Key::Enter);
+        assert_eq!(b.node(Role::ComboBox, "Output").is_expanded(), Some(true));
+        b.key(Key::Escape);
+        assert_eq!(b.node(Role::ComboBox, "Output").is_expanded(), Some(false));
+        assert_eq!(b.app.0, 2);
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {

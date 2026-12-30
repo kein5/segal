@@ -1291,6 +1291,25 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "select",
+        "Select",
+        "Choose one value without a search field.",
+        imperative: |ui, theme| {
+            let mut device = ui.local("device", || 0);
+            let devices = [(0, "Headset"), (1, "Speakers"), (2, "HDMI")];
+            select(ui, theme, "Output", &mut device, &devices, &[2]);
+            ui.local_mut("device", || 0, |v| *v = device);
+        },
+        declarative: |ui, theme| {
+            let mut device = ui.local("device", || 0);
+            let devices = [(0, "Headset"), (1, "Speakers"), (2, "HDMI")];
+            view!(ui, theme, {
+                <select label="Output" value={&mut device} options={&devices} unavailable={&[2]} />
+            });
+            ui.local_mut("device", || 0, |v| *v = device);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1521,7 +1540,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 37);
+        assert_eq!(checked, 38);
     }
 
     #[test]
@@ -1537,7 +1556,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 49);
+        assert_eq!(total, 50);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
