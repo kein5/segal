@@ -1681,25 +1681,29 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Find a settings page and jump to it.",
         imperative: |ui, theme| {
             let pages = [(0, "Audio"), (1, "Display")];
-            let request = settings_command(ui, theme, "Find a setting", &pages);
-            let page = ui.local_mut(
-                "command-page",
-                || 0,
-                |current| {
-                    if let Some(&id) = request {
-                        *current = id;
-                    }
-                    *current
-                },
-            );
-            ui.text(format!("{} settings", pages[page].1));
+            ui.column().w_fill().items_center().gap(theme.spacing.medium).children(|ui| {
+                let request = settings_command(ui, theme, "Find a setting", &pages);
+                let page = ui.local_mut(
+                    "command-page",
+                    || 0,
+                    |current| {
+                        if let Some(&id) = request {
+                            *current = id;
+                        }
+                        *current
+                    },
+                );
+                ui.text(format!("{} settings", pages[page].1));
+            });
         },
         declarative: |ui, theme| {
             let pages = [(0, "Audio"), (1, "Display")];
             let mut page = ui.local("command-page", || 0);
             view!(ui, theme, {
-                <settings_command prompt="Find a setting" pages={&pages} on_select={|&id| { page = id; }} />
-                <text>{format!("{} settings", pages[page].1)}</text>
+                <col class="w-full items-center gap-md">
+                    <settings_command prompt="Find a setting" pages={&pages} on_select={|&id| { page = id; }} />
+                    <text>{format!("{} settings", pages[page].1)}</text>
+                </col>
             });
             ui.local_mut("command-page", || 0, |current| *current = page);
         },
