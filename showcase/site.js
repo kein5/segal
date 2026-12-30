@@ -489,25 +489,24 @@ let motionFrame;
 function presets() {
   cancelAnimationFrame(motionFrame);
   const choices = ["buttons", "badge", "alert", "switch", "avatar", "status-card", "slider"];
-  main.innerHTML = heading("Motion playground", "Compare all presets on one clock. Drag the timeline to pause and inspect a frame.") +
-    `<div class="transport">
-      <div class="tools">
-        <label>Component <select id="subject"></select></label>
-        <label>Speed <select id="speed"><option value=".1">0.1×</option><option value=".25" selected>0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select></label>
-        <label class="filter"><input type="checkbox" id="short">First 250 ms</label>
-        <label class="filter"><input type="checkbox" id="loop" ${reduced ? "" : "checked"}>Loop</label>
-        <label class="filter"><input type="checkbox" id="reduce" ${reduced ? "checked" : ""}>Reduce motion</label>
-      </div>
-      <div class="timeline"><button disabled>Play all</button><button disabled>Restart</button>
-        <input disabled aria-label="Elapsed milliseconds" type="range" min="0" value="0">
+  const transport = `<div class="transport"><h3>${t("transport")}</h3>
+      <div class="timeline"><button disabled>${t("play")}</button><button disabled>${t("restart")}</button>
+        <input disabled aria-label="${t("time")}" type="range" min="0" value="0">
         <span></span></div>
-    </div>
-    <div class="grid comparisons">${motion.map(([name, intent]) =>
-      `<section class="motion"><div class="bar"><h2>${name}</h2><small></small></div>
-       <p>${intent}</p>${preview("buttons", "Buttons")}<div class="values"></div></section>`).join("")}</div>`;
+      <div class="tools">
+        <label>${t("subject")} <select id="subject"></select></label>
+        <label>${t("speed")} <select id="speed"><option value=".1">0.1×</option><option value=".25" selected>0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select></label>
+        <label class="filter"><input type="checkbox" id="short">${t("short")}</label>
+        <label class="filter"><input type="checkbox" id="loop" ${reduced ? "" : "checked"}>${t("loop")}</label>
+        <label class="filter"><input type="checkbox" id="reduce" ${reduced ? "checked" : ""}>${t("reduce")}</label>
+      </div></div>`;
+  workbench(transport, heading(t("motionTitle"), t("motionIntro") || "Compare all presets on one clock. Drag the timeline to pause and inspect a frame.") +
+    `    <div class="grid comparisons">${motion.map(([name, intent]) =>
+      `<section class="motion" id="motion-${name}"><div class="bar"><h2>${name}</h2><small></small></div>
+       <p>${t("motion." + name) || intent}</p>${preview("buttons", "Buttons")}<div class="values"></div></section>`).join("")}</div>`, "transport");
   const subject = main.querySelector("#subject");
   for (const id of choices) {
-    const [, name] = components.find(row => row[0] === id);
+    const name = componentName(components.find(row => row[0] === id));
     subject.add(new Option(name, id));
   }
   const speed = main.querySelector("#speed");
@@ -530,14 +529,14 @@ function presets() {
       const [opacity, scale, x] = samples.subarray(i * 3, i * 3 + 3);
       canvas.style.opacity = opacity;
       canvas.style.transform = `translateX(${x}px) scale(${scale})`;
-      const label = `Opacity ${opacity.toFixed(2)}  ×${scale.toFixed(3)}  x ${x.toFixed(1)}px`;
+      const label = `${t("opacity")} ${opacity.toFixed(2)}  ×${scale.toFixed(3)}  x ${x.toFixed(1)}px`;
       if (values.textContent !== label) values.textContent = label;
     });
   }
   function run(active) {
     cancelAnimationFrame(motionFrame);
     playing = active;
-    play.textContent = active ? "Pause" : "Play all";
+    play.textContent = t(active ? "pause" : "play");
     if (active) {
       if (elapsed >= duration) elapsed = 0;
       last = performance.now();
@@ -561,7 +560,7 @@ function presets() {
     elapsed = reset ? (reduced ? duration / 2 : 0) : Math.min(elapsed, duration);
     cards.forEach(({canvas, time}, i) => {
       const [ms, playback] = specs[i];
-      time.textContent = ms ? `${ms} ms · ${playback}` : "Off";
+      time.textContent = ms ? `${ms} ms · ${t(playback)}` : t("off");
       canvas.dataset.id = subject.value;
       canvas.dataset.name = subject.selectedOptions[0].text;
       canvas.setAttribute("aria-label", previewLabel(canvas.dataset.name));
