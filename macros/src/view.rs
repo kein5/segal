@@ -499,6 +499,13 @@ impl EmitCtx {
                 Ok(wrap_response_hooks(call, attrs.opt_raw("on_click"), attrs.opt_raw("on_response"), "clicked", span))
             }
             "dropdown_menu" => self.emit_dropdown_menu(el),
+            "sheet_footer" => {
+                ensure_no_attrs(el, "sheet_footer")?;
+                let span = el.name.span();
+                let body = self.emit_ui_closure(&el.children, span)?;
+                Ok(self.call_segal_fn("sheet_footer", &[body], span))
+            }
+            "sheet" => self.emit_sheet(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1457,6 +1464,17 @@ impl EmitCtx {
         let trigger = attrs.require("trigger", span)?;
         let body = self.emit_ui_closure(&el.children, span)?;
         Ok(self.call_segal_fn("dropdown_menu", &[trigger, body], span))
+    }
+
+    fn emit_sheet(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["key", "title", "edge", "width"])?;
+        let key = attrs.require("key", span)?;
+        let title = attrs.require("title", span)?;
+        let edge = attrs.require("edge", span)?;
+        let width = attrs.require("width", span)?;
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("sheet", &[key, title, edge, width, body], span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

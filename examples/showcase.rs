@@ -74,6 +74,7 @@ fn height(id: &str) -> f32 {
         "graph-canvas" => 200.,
         "node-card-settings" => 272.,
         "tool-panel" => 212.,
+        "sheet" => 336.,
         "detail-panel" => 336.,
         "command-list" => 336.,
         _ => 144.,
@@ -1500,6 +1501,44 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "sheet",
+        "Sheet",
+        "Open a modal side panel over the workspace.",
+        imperative: |ui, theme| {
+            if ui.button("Review").outline().clicked() {
+                ui.open_dialog("review");
+            }
+            sheet(ui, theme, "review", "Model terms", SheetEdge::Right, 264., |ui| {
+                ui.scroll().fill().children(|ui| {
+                    ui.text("Review the license before use.");
+                });
+                sheet_footer(ui, theme, |ui| {
+                    let close = ui.button("Close").outline().response();
+                    focus_when_shown(ui, &close);
+                    if close.clicked() {
+                        ui.close_dialog("review");
+                    }
+                });
+            });
+
+        },
+        declarative: |ui, theme| {
+            if ui.button("Review").outline().clicked() {
+                ui.open_dialog("review");
+            }
+            view!(ui, theme, {
+                <sheet key="review" title="Model terms" edge={SheetEdge::Right} width={264.}>
+                    { ui.scroll().fill().children(|ui| { ui.text("Review the license before use."); }); }
+                    <sheet_footer>
+                        <button variant="outline" on_response={|r| focus_when_shown(ui, &r)}
+                            on_click={ui.close_dialog("review")}>"Close"</button>
+                    </sheet_footer>
+                </sheet>
+            });
+
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1730,7 +1769,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 43);
+        assert_eq!(checked, 44);
     }
 
     #[test]
@@ -1746,7 +1785,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 55);
+        assert_eq!(total, 56);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
