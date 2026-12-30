@@ -188,7 +188,7 @@ fn main() {
             | "state-mark" | "progress" | "empty" | "status" | "empty-search" => "feedback",
             "items" | "kbd" | "avatar" | "table" | "message" | "identifier-label" | "waterfall" => "data",
             "toggle-row" | "property-row" | "field" | "working-field" | "command" | "theme-preview" => "settings",
-            "tooltip" | "command-list" | "popover" | "dropdown-menu" | "sheet" => "overlays",
+            "tooltip" | "command-list" | "popover" | "dropdown-menu" | "context-menu" | "sheet" => "overlays",
             "node-card-settings" | "graph-canvas" | "tool-panel" | "detail-panel" => "workspace",
             id => panic!("missing showcase category for {id}"),
         };
@@ -1516,6 +1516,31 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "context-menu",
+        "Context Menu",
+        "Right-click a report to pin it.",
+        imperative: |ui, theme| {
+            let mut pinned = ui.local("pin", || false);
+            let target = ui.button(if pinned { "Report (pinned)" } else { "Report" }).outline().response();
+            let pin = MenuItemOptions { checked: Some(pinned), ..Default::default() };
+            context_menu(ui, theme, &target, |ui| {
+                if menu_item(ui, theme, "Pin", pin).clicked() { pinned = !pinned; }
+            });
+            ui.local_mut("pin", || false, |v| *v = pinned);
+        },
+        declarative: |ui, theme| {
+            let mut pinned = ui.local("pin", || false);
+            let target = ui.button(if pinned { "Report (pinned)" } else { "Report" }).outline().response();
+            let pin = MenuItemOptions { checked: Some(pinned), ..Default::default() };
+            view!(ui, theme, {
+                <context_menu target={&target}>
+                    <menu_item label="Pin" options={pin} on_click={pinned = !pinned} />
+                </context_menu>
+            });
+            ui.local_mut("pin", || false, |v| *v = pinned);
+        },
+    );
+    sample!(
         "dropdown-menu",
         "Dropdown Menu",
         "Group commands and show unavailable actions.",
@@ -1823,7 +1848,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 44);
+        assert_eq!(checked, 45);
     }
 
     #[test]
@@ -1839,7 +1864,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 56);
+        assert_eq!(total, 57);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {

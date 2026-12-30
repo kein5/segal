@@ -498,7 +498,8 @@ impl EmitCtx {
                 let call = self.call_segal_fn_expr("menu_item", &[label, options], span);
                 Ok(wrap_response_hooks(call, attrs.opt_raw("on_click"), attrs.opt_raw("on_response"), "clicked", span))
             }
-            "dropdown_menu" => self.emit_dropdown_menu(el),
+            "dropdown_menu" => self.emit_menu(el, "dropdown_menu", "trigger"),
+            "context_menu" => self.emit_menu(el, "context_menu", "target"),
             "sheet_footer" => {
                 ensure_no_attrs(el, "sheet_footer")?;
                 let span = el.name.span();
@@ -1458,12 +1459,12 @@ impl EmitCtx {
         Ok(self.call_segal_fn("popover", &[trigger, width, body], span))
     }
 
-    fn emit_dropdown_menu(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+    fn emit_menu(&self, el: &ElementNode, tag: &str, anchor: &str) -> Result<TokenStream, (Span, String)> {
         let span = el.name.span();
-        let attrs = AttrMap::collect(el, &["trigger"])?;
-        let trigger = attrs.require("trigger", span)?;
+        let attrs = AttrMap::collect(el, &[anchor])?;
+        let target = attrs.require(anchor, span)?;
         let body = self.emit_ui_closure(&el.children, span)?;
-        Ok(self.call_segal_fn("dropdown_menu", &[trigger, body], span))
+        Ok(self.call_segal_fn(tag, &[target, body], span))
     }
 
     fn emit_sheet(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

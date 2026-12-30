@@ -115,7 +115,7 @@ pub use widgets::{
 };
 pub use widgets::{EmptyKind, empty};
 pub use widgets::{FieldOptions, field};
-pub use widgets::{MenuItemOptions, dropdown_menu, menu_heading, menu_item, menu_separator};
+pub use widgets::{MenuItemOptions, context_menu, dropdown_menu, menu_heading, menu_item, menu_separator};
 pub use widgets::{Segment, segmented};
 pub use widgets::{SheetEdge, sheet, sheet_footer};
 pub use widgets::{ToggleOptions, toggle};
