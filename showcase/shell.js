@@ -71,6 +71,7 @@ function searchEntries() {
   return [
     ...Array.from(pages, a => [a.hash, a.textContent, english[a.hash.slice(1)]]),
     ...components.map(row => ["#components/" + row[0], componentName(row), purposeOf(row), t("alias." + row[0]), english["alias." + row[0]], ...row.slice(0,5)]),
+    ...templates.map(([id]) => ["#templates/" + id, t("template." + id), t("about." + id), english["template." + id]]),
     ...apiEntries(),
     ...motion.map(([name, intent]) => ["#motion/" + name, name, intent, t("motion." + name)]),
     ...Object.entries(tokenGroups()).flatMap(([key, items]) =>

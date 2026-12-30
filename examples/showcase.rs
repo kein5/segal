@@ -17,6 +17,9 @@ use segal_cpui::*;
 const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");
 
 #[cfg(any(target_arch = "wasm32", test))]
+mod templates;
+
+#[cfg(any(target_arch = "wasm32", test))]
 fn fonts() -> cpui::FontSet {
     let mut fonts = cpui::FontSet::default();
     fonts.ui = vec![cpui::FontSpec::Bytes(FONT)];
@@ -84,7 +87,9 @@ fn height(id: &str) -> f32 {
 impl App for Sample {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         #[cfg(target_arch = "wasm32")]
-        web::apply_config(ui, &mut self.theme, &mut self.use_declarative);
+        if let Some(mode) = web::apply_config(ui, &mut self.theme) {
+            self.use_declarative = mode;
+        }
         let draw = if self.use_declarative { self.declarative.unwrap_or(self.imperative) } else { self.imperative };
         // Leave room below the trigger for the entire menu in the 144 px preview.
         if self.dropdown {
@@ -1872,15 +1877,14 @@ mod web {
         static WAKER: RefCell<Option<cpui::Waker>> = const { RefCell::new(None) };
     }
 
-    pub(super) fn apply_config(ui: &mut Ui<'_>, theme: &mut SegalTheme, use_declarative: &mut bool) {
+    pub(super) fn apply_config(ui: &mut Ui<'_>, theme: &mut SegalTheme) -> Option<bool> {
         WAKER.with_borrow_mut(|slot| {
             slot.get_or_insert_with(|| ui.waker());
         });
-        if let Some((next, declarative)) = PENDING.take() {
-            *theme = next;
-            *use_declarative = declarative;
-            ui.set_theme(theme.to_cpui_theme());
-        }
+        let (next, declarative) = PENDING.take()?;
+        *theme = next;
+        ui.set_theme(theme.to_cpui_theme());
+        Some(declarative)
     }
 
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
@@ -1904,6 +1908,10 @@ mod web {
 
     #[wasm_bindgen]
     pub fn render_preview(id: &str, preset: &str, reduced: bool, declarative: bool) -> Result<Vec<u8>, JsValue> {
+        if let Some(id) = id.strip_prefix("template-") {
+            let pixels = templates::snapshot(id, theme(preset, true)?).ok_or("Unknown template")?;
+            return Ok(rgba(pixels));
+        }
         let mut found = None;
         samples(|spec| {
             if spec.id == id {
@@ -1914,12 +1922,16 @@ mod web {
         let preset = PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
         let draw = if declarative { declarative_draw.unwrap_or(imperative) } else { imperative };
         let (_, _, pixels) = render_snapshot(*preset, id, draw, reduced);
+        Ok(rgba(pixels))
+    }
+
+    fn rgba(pixels: Vec<u32>) -> Vec<u8> {
         let mut rgba = Vec::with_capacity(pixels.len() * 4);
         for pixel in pixels {
             let [_, r, g, b] = pixel.to_be_bytes();
             rgba.extend_from_slice(&[r, g, b, 255]);
         }
-        Ok(rgba)
+        rgba
     }
 
     #[wasm_bindgen]
@@ -1935,6 +1947,13 @@ mod web {
 
     #[wasm_bindgen]
     pub fn start(id: &str, preset: &str, reduced: bool, declarative: bool) -> Result<(), JsValue> {
+        let theme = theme(preset, reduced)?;
+        let options =
+            cpui::Options::new("SEGAL").canvas("cpui").theme(theme.to_cpui_theme()).font(cpui::FontSpec::Bytes(FONT));
+        if let Some(id) = id.strip_prefix("template-") {
+            let app = templates::Template::new(id, theme).ok_or("Unknown template")?;
+            return cpui::run(options, app).map_err(|error| JsValue::from_str(&error.to_string()));
+        }
         let mut found = None;
         samples(|spec| {
             if spec.id == id {
@@ -1942,9 +1961,6 @@ mod web {
             }
         });
         let (imperative, declarative_draw) = found.ok_or("Unknown component")?;
-        let theme = theme(preset, reduced)?;
-        let options =
-            cpui::Options::new("SEGAL").canvas("cpui").theme(theme.to_cpui_theme()).font(cpui::FontSpec::Bytes(FONT));
         cpui::run(
             options,
             Sample {

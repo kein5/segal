@@ -267,19 +267,21 @@ main:has(.rail) { display:grid; grid-template-columns:var(--size-rail) minmax(0,
 .body p { font-size:14px }
 .body .heading { margin-bottom:var(--space-medium); padding-bottom:var(--space-medium); border-bottom:1px solid var(--line) }
 .body .heading p { margin-top:6px }
-@media(max-width:1200px) {
+@media(max-width:1280px) {
   #search span { display:none }
   kbd,header nav { margin:0 }
   header .wrap { gap:var(--space-small) }
   header nav { gap:0 }
 }
-@media(max-width:1060px) {
+@media(max-width:1120px) {
   #search kbd { display:none }
 }
-@media(max-width:960px) {
+@media(max-width:1040px) {
   #menu { display:block; padding:4px 8px }
   header nav { display:none; position:absolute; top:48px; left:0; right:0; background:var(--rail); padding:var(--space-small) }
   #menu[aria-expanded=true]+nav { display:grid; gap:0 }
+}
+@media(max-width:960px) {
   main:has(.rail) { grid-template-columns:minmax(0,1fr); gap:var(--space-medium); padding-top:var(--space-medium) }
   .rail { position:static; border-radius:var(--radius-control); max-height:60vh }
   .rail summary { display:list-item }
@@ -389,4 +391,17 @@ button.copy { display:grid; place-items:center; flex:none; width:var(--size-comp
   header .wrap { width:98%; gap:var(--space-xsmall) }
   header img { width:64px }
   .theme select { width:88px; font-size:12px }
+}
+
+.templates,.screens { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-medium) }
+.templates .tile:has(.stage + .stage) { grid-column:1/-1 }
+.templates .caption { padding:var(--space-medium) }
+.screens { margin-top:auto; padding:0 var(--space-medium) var(--space-medium) }
+.screens .stage:only-child { grid-column:1/-1 }
+.screens .stage,.template-detail .stage { height:auto; min-height:0; padding:0; border:1px solid var(--line); border-radius:var(--radius-control); aspect-ratio:8/5 }
+.screens .stage canvas { width:100% }
+.template-detail { max-width:962px }
+.template-detail .stage iframe { top:0; left:0; width:960px; height:600px; transform-origin:top left; transform:scale(var(--fit,1)) }
+@media(max-width:800px) {
+  .templates,.screens { grid-template-columns:minmax(0,1fr) }
 }

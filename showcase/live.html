@@ -13,7 +13,7 @@
   const frame = window.frameElement;
   const canvas = document.querySelector("canvas");
   const tile = frame?.closest(".tile");
-  const notice = tile?.querySelector(".wasm-fallback");
+  const notice = (tile || frame?.closest(".template-detail"))?.querySelector(".wasm-fallback");
   function fallback() {
     if (notice) notice.hidden = false;
     frame?.remove();
@@ -28,6 +28,7 @@
       const module = await window.parent.showcaseModule();
       await init({module_or_path: module});
       const data = frame.dataset;
+      if (data.component.startsWith("template-")) document.documentElement.lang = "en";
       canvas.setAttribute("aria-label", frame.title);
       document.body.dataset.light = data.light || "false";
       if (tile) {
