@@ -65,7 +65,7 @@ function searchEntries() {
     ...Array.from(pages, a => [a.hash, a.textContent, english[a.hash.slice(1)]]),
     ...components.map(row => ["#components/" + row[0], componentName(row), purposeOf(row), ...row.slice(0,5)]),
     ...apiEntries(),
-    ...motion.map(([name, intent]) => ["#motion", name, intent]),
+    ...motion.map(([name, intent]) => ["#motion/" + name, name, intent, t("motion." + name)]),
     ...Object.entries(tokenGroups()).flatMap(([key, items]) =>
       items.map(([utility, rust, value]) => ["#tokens/" + key, utility, rust, value, t(key)]))
   ];

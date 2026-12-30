@@ -365,3 +365,19 @@ header .wrap { padding:0 }
 @media(max-width:820px) {
   .token-groups,#tokens-roles .token-list { grid-template-columns:minmax(0,1fr) }
 }
+.rail .transport { padding:10px; border:1px solid var(--line); border-radius:8px }
+.rail .transport h3 { margin:4px }
+.rail .timeline { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.rail .timeline button { min-width:0; justify-content:center; border:1px solid var(--line) }
+.rail .timeline :is(input,span) { grid-column:1/-1; width:100%; order:0 }
+.transport .tools { display:grid; gap:12px; margin-top:14px }
+.transport label:not(.filter) { display:grid; gap:4px }
+.transport select { min-width:0; width:100% }
+.body .motion { padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--panel-bg); display:flex; flex-direction:column }
+.body .motion p { flex:1; margin:4px 0 12px; font-size:13px }
+.body .motion h2 { font-size:14px }
+.motion .values { white-space:normal }
+.body .motion .stage { min-height:112px; margin-top:0; border-radius:4px }
+@media(min-width:1280px) {
+  .comparisons { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
