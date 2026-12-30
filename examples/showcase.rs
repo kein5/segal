@@ -1331,11 +1331,17 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
     sample!(
         "field",
         "Field",
-        "Label a control and explain a validation error.",
+        "Keep a hint visible during validation with show_hint_on_error.",
         imperative: |ui, theme| {
             let mut name = ui.local("plan", String::new);
             let error = name.trim().is_empty().then_some("Enter a plan name.");
-            field(ui, theme, "Plan", true, Some("Shown in the list."), error, |ui| {
+            let options = FieldOptions {
+                required: true,
+                hint: Some("Shown in the list."),
+                error,
+                show_hint_on_error: true,
+            };
+            field(ui, theme, "Plan", options, |ui| {
                 input(ui, theme, "Plan", &mut name, EditMode::Editable);
             });
             ui.local_mut("plan", String::new, |v| *v = name);
@@ -1344,7 +1350,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
             let mut name = ui.local("plan", String::new);
             let error = name.trim().is_empty().then_some("Enter a plan name.");
             view!(ui, theme, {
-                <field label="Plan" required hint={Some("Shown in the list.")} error={error}>
+                <field label="Plan" required hint="Shown in the list." error={error} show_hint_on_error>
                     <input label="Plan" value={&mut name} />
                 </field>
             });

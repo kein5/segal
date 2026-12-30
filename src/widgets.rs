@@ -581,27 +581,35 @@ pub fn segmented<V: PartialEq + Clone>(
     })
 }
 
-/// Stack a label, one control and either its validation error or its hint.
+/// Validation and supporting text for a [field].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FieldOptions<'a> {
+    pub required: bool,
+    pub hint: Option<&'a str>,
+    pub error: Option<&'a str>,
+    /// Keep the hint visible above an error. The error still takes priority for assistive technology.
+    pub show_hint_on_error: bool,
+}
+
+/// Stack a label, one control and its supporting text. By default an error replaces the hint.
 /// Give the control the same accessible name. Its own edit mode stays in effect.
 pub fn field<R>(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
     label: &str,
-    required: bool,
-    hint: Option<&str>,
-    error: Option<&str>,
+    options: FieldOptions<'_>,
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> R {
     let p = theme.palette;
     let scoped =
         Theme { danger: p.state_failed, foreground: p.text, muted_foreground: p.description_text, ..ui.theme() };
+    let hint = options.hint.filter(|_| options.error.is_none() || options.show_hint_on_error);
     ui.with_theme(scoped, |ui| {
-        let field = ui.field(label).when(required, |f| f.required());
-        match error {
-            Some(message) => field.error(message),
-            None => field.when_some(hint, |f, text| f.description(text)),
-        }
-        .children(body)
+        ui.field(label)
+            .when(options.required, |f| f.required())
+            .when_some(hint, |f, text| f.description(text))
+            .when_some(options.error, |f, text| f.error(text))
+            .children(body)
     })
 }
 
@@ -3496,14 +3504,44 @@ mod tests {
         assert_eq!(b.app.0, 0);
     }
     #[test]
+    fn field_hint_visibility_tracks_the_error_and_option() {
+        for (error, show_hint_on_error, visible) in
+            [(None, false, true), (Some("Missing"), false, false), (Some("Missing"), true, true)]
+        {
+            let b = Bench::new(
+                SegalTheme::default(),
+                Sample((error, show_hint_on_error), |ui, t, (error, show)| {
+                    let options = FieldOptions {
+                        hint: Some("Hint"),
+                        error: *error,
+                        show_hint_on_error: *show,
+                        ..Default::default()
+                    };
+                    field(ui, t, "Name", options, |ui| input(ui, t, "Name", &mut String::new(), EditMode::Editable));
+                }),
+            );
+            let tree = b.ctx.accessibility();
+            assert_eq!(tree.nodes.iter().any(|(_, n)| n.value() == Some("Hint")), visible);
+            assert_eq!(tree.nodes.iter().any(|(_, n)| n.value() == Some("Missing")), error.is_some());
+            assert_eq!(b.node(Role::TextInput, "Name").description(), error.or(Some("Hint")));
+        }
+    }
+
+    #[test]
     fn field_links_validation_and_preserves_edit_modes() {
         let b = Bench::new(
             SegalTheme::default(),
             Sample(String::new(), |ui, t, v| {
-                field(ui, t, "Name", true, Some("Hint"), Some("Missing"), |ui| {
-                    input(ui, t, "Name", v, EditMode::ReadOnly)
+                field(
+                    ui,
+                    t,
+                    "Name",
+                    FieldOptions { required: true, hint: Some("Hint"), error: Some("Missing"), ..Default::default() },
+                    |ui| input(ui, t, "Name", v, EditMode::ReadOnly),
+                );
+                field(ui, t, "Path", FieldOptions { hint: Some("Managed"), ..Default::default() }, |ui| {
+                    input(ui, t, "Path", v, EditMode::Disabled)
                 });
-                field(ui, t, "Path", false, Some("Managed"), None, |ui| input(ui, t, "Path", v, EditMode::Disabled));
             }),
         );
         let name = b.node(Role::TextInput, "Name");

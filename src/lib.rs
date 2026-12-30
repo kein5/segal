@@ -102,7 +102,6 @@ pub use tokens::{
 };
 pub use tool_strip::{ToolStrip, island_cell, island_command, island_height, tool_island};
 pub use waterfall::{SpanKind, Waterfall, WaterfallLane, WaterfallSpan, shared_axis, waterfall_strip};
-pub use widgets::field;
 pub use widgets::select;
 pub use widgets::{
     AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,
@@ -113,6 +112,7 @@ pub use widgets::{
     sidebar_entry, sidebar_group, sidebar_group_rule, sidebar_group_with_action, sidebar_item, sidebar_width, skeleton,
     slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
 };
+pub use widgets::{FieldOptions, field};
 pub use widgets::{Segment, segmented};
 pub use widgets::{ToggleOptions, toggle};
 pub use working_field::{FieldWork, working_field};

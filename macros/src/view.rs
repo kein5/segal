@@ -1386,13 +1386,25 @@ impl EmitCtx {
 
     fn emit_field(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         let span = el.name.span();
-        let attrs = AttrMap::collect(el, &["label", "required", "hint", "error"])?;
+        let attrs = AttrMap::collect(el, &["label", "required", "hint", "error", "show_hint_on_error"])?;
         let label = attrs.require("label", span)?;
-        let required = attrs.opt_bool("required", span);
-        let hint = attrs.opt_or("hint", "None", span);
-        let error = attrs.opt_or("error", "None", span);
+        let mut fields = TokenStream::new();
+        for name in ["required", "show_hint_on_error", "hint", "error"] {
+            let value = match name {
+                "hint" | "error" => attrs.opt_some(name, span),
+                _ => attrs.opt_bool(name, span),
+            };
+            // Preserve shorthand for attributes such as error={error}.
+            if value.to_string() != name {
+                fields.extend(emit_code(&format!("{name}:"), span));
+            }
+            fields.extend(value);
+            fields.extend(emit_code(",", span));
+        }
+        let mut options = emit_code("::segal_cpui::FieldOptions", span);
+        options.extend([brace(fields, span)]);
         let body = self.emit_ui_closure(&el.children, span)?;
-        Ok(self.call_segal_fn("field", &[label, required, hint, error, body], span))
+        Ok(self.call_segal_fn("field", &[label, options, body], span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
