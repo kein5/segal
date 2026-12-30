@@ -260,7 +260,7 @@ dialog form { display:flex; gap:12px; margin-bottom:12px }
 dialog input { flex:1; min-width:0 }
 dialog>div { overflow:auto; max-height:55vh }
 dialog a,.rail a,.rail button { display:flex; justify-content:space-between; gap:6px; padding:6px 10px; align-items:center; text-align:left }
-dialog a:focus,.rail [aria-current],.rail [aria-pressed=true] { background:var(--pressed-bg); color:var(--highlight); box-shadow:inset 3px 0 var(--highlight) }
+dialog a:focus,.rail [aria-current],.rail [aria-pressed=true] { background:var(--pressed-bg); color:var(--highlight) }
 main:has(.rail) { display:grid; grid-template-columns:236px minmax(0,1fr); padding:22px 0 48px; gap:26px; align-items:start; font-size:14px }
 .rail { position:sticky; top:70px; max-height:calc(100dvh - 84px); overflow:auto; padding:4px 16px 8px 4px; border-right:1px solid var(--line) }
 .rail summary { display:none; cursor:pointer }
