@@ -335,3 +335,15 @@ header .wrap { padding:0 }
   .reference thead { position:absolute; clip-path:inset(50%) }
   .reference td:not(:first-child) { border:0; padding-top:0 }
 }
+.filters,.others:not(:empty) { padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--panel-bg); gap:6px }
+.filters input { flex:1; min-width:min(100%,200px) }
+.filters button,.filters input[type=search] { padding:6px 10px; border-radius:5px; font-size:13px }
+.filters [aria-pressed=true] { background:var(--pressed-bg); border-color:var(--highlight); color:var(--highlight) }
+.others { margin-top:14px }
+.others a { color:var(--highlight) }
+.body .tile .stage { min-height:144px; padding:4px }
+.body .caption { padding:12px }
+.body .tile p { font-size:13px }
+@media(min-width:1240px) {
+  .body .grid:has(.tile) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}

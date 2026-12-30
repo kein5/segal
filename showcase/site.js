@@ -200,48 +200,79 @@ function preview(id, name, height = 144, declarative = false) {
 }
 
 let catalogSearch = "";
-let declarativeOnly = false;
+let category = "all";
+let support = "all";
 let apiMode = "declarative";
+const componentName = ([id, name]) => t("name." + id) || name;
+const purposeOf = ([id, , purpose]) => t("purpose." + id) || purpose;
 
 function catalog() {
-  main.innerHTML = heading("Components", "Live WebAssembly CPUI previews and Rust examples.",
-    `<div class="tools"><label class="filter"><input type="checkbox" ${declarativeOnly ? "checked" : ""}>Declarative (<code>view!</code>) only</label>` +
-    '<input type="search" aria-label="Find a component" placeholder="Find a component…"></div>') +
-    '<p class="results" role="status"></p>' +
-    '<div class="grid">' + components.map(([id, name, purpose, imperative, declarative, height]) =>
-      `<a class="tile" href="#components/${id}" aria-label="${name}" aria-describedby="purpose-${id}" data-declarative="${Boolean(declarative)}">
-        ${preview(id, name, height, Boolean(declarative))}
-        <div class="caption"><h2>${name}</h2> <p id="purpose-${id}">${purpose}</p>${declarative ? '<span class="tag">view!</span>' : ""} ${imperative.includes("style!(") ? '<span class="tag">style!</span>' : ""}</div></a>`).join("") +
-    '</div>';
-  const status = main.querySelector(".results");
-  const filterBox = main.querySelector("input[type=checkbox]");
-  const input = main.querySelector("input[type=search]");
+  const groups = ["all", "actions", "navigation", "feedback", "data", "settings", "overlays", "workspace"];
+  const filters = {
+    all: () => true,
+    declarative: row => Boolean(row[4]),
+    only: row => !row[4],
+    style: row => row[3].includes("style!(")
+  };
+  const apiLabel = key => ({declarative:"view!", style:"style!"})[key] || t(key);
+  const inGroup = (row, key) => key === "all" || row[6] === key;
+  const groupLabel = key => key === "all" ? t("allComponents") : t(key);
+  const choices = (keys, label, count, axis) => keys.map(key =>
+    `<button data-axis="${axis}" data-key="${key}">${label(key)} <small>${count(key)}</small></button>`).join("");
+  workbench(`<h3>${t("categories")}</h3>` +
+    choices(groups, groupLabel, key => components.filter(row => inGroup(row,key)).length, "category") +
+    `<h3>${t("macros")}</h3>` +
+    choices(Object.keys(filters), apiLabel, key => components.filter(filters[key]).length, "support"),
+    heading(t("components"), t("catalogIntro") || "Live WebAssembly CPUI previews and Rust examples.") +
+    `<div class="tools filters"><input type="search" aria-label="${t("find")}" placeholder="${t("find")}">
+      ${choices(Object.keys(filters), apiLabel, () => "", "support")}
+      <button id="reset">${t("reset")}</button></div>
+    <p class="results" role="status"></p><div class="grid">` +
+    components.map(row => {
+      const [id, name, , imperative, declarative, height] = row;
+      return `<a class="tile" href="#components/${id}" aria-label="${componentName(row)}" aria-describedby="purpose-${id}">
+        ${preview(id, componentName(row), height, Boolean(declarative))}
+        <div class="caption"><h2>${componentName(row)}</h2><p id="purpose-${id}">${purposeOf(row)}</p>
+        ${declarative ? '<span class="tag">view!</span>' : ""} ${imperative.includes("style!(") ? '<span class="tag">style!</span>' : ""}</div></a>`;
+    }).join("") + '</div><div class="tools others"></div>', "categories");
+  const input = main.querySelector("input");
+  const others = main.querySelector(".others");
   input.value = catalogSearch;
-  function searchText(text) {
-    return text.normalize("NFKC").toLowerCase().replace(/’/g, "'").replace(/[\s_\u2010-]+/g, " ").trim();
-  }
   function filter() {
     catalogSearch = input.value;
-    declarativeOnly = filterBox.checked;
-    const query = searchText(catalogSearch);
-    main.querySelectorAll(".tile").forEach((tile, index) => {
-      const [, name, purpose, imperative] = components[index];
-      const matchesQuery = searchText(`${name} ${purpose} ${imperative.includes("style!(") ? "style!" : ""}`).includes(query);
-      const matchesApi = !declarativeOnly || tile.dataset.declarative === "true";
-      tile.hidden = !(matchesQuery && matchesApi);
+    const outside = [];
+    let count = 0;
+    main.querySelector("h1").textContent = category === "all" ? t("components") : groupLabel(category);
+    main.querySelectorAll("[data-axis]").forEach(button => {
+      const active = button.dataset.axis === "category" ? category : support;
+      button.setAttribute("aria-pressed", button.dataset.key === active);
     });
-    const count = main.querySelectorAll(".tile:not([hidden])").length;
-    let message = "";
-    if (query || declarativeOnly) {
-      message = count
-        ? `${count} component${count === 1 ? "" : "s"} found.`
-        : "No components found. Try a different name.";
-    }
-    if (status.textContent !== message) status.textContent = message;
+    main.querySelectorAll(".tile").forEach((tile, index) => {
+      const row = components[index];
+      const match = filters[support](row) && matches(input.value, componentName(row), purposeOf(row), ...row.slice(0,5));
+      tile.hidden = !match || !inGroup(row, category);
+      if (!tile.hidden) count++;
+      else if (input.value && match) outside.push(row);
+    });
+    main.querySelector(".results").textContent = count ? t("results") + " · " + count : t("none");
+    others.innerHTML = outside.length ? `${t("other")} · ${outside.length} ` +
+      outside.slice(0,3).map(row => `<a href="#components/${row[0]}">${componentName(row)} · ${t(row[6])}</a>`).join("") +
+      `<button>${t("allComponents")} →</button>` : "";
+    if (outside.length) others.querySelector("button").onclick = () => { category = "all"; filter(); input.focus(); };
   }
+  main.querySelectorAll("[data-axis]").forEach(button => button.onclick = () => {
+    if (button.dataset.axis === "category") category = button.dataset.key;
+    else support = button.dataset.key;
+    filter();
+    window.scrollTo(0, 0);
+  });
   input.oninput = filter;
-  filterBox.onchange = filter;
-  if (catalogSearch || declarativeOnly) filter();
+  main.querySelector("#reset").onclick = () => {
+    input.value = "";
+    category = support = "all";
+    filter();
+  };
+  filter();
   observePreviews();
 }
 
@@ -273,7 +304,10 @@ function livePreview(id, name, declarative, exitTarget) {
   return frame;
 }
 
-function detail([id, name, purpose, imperative, declarative, height]) {
+function detail(row) {
+  const [id, , , imperative, declarative, height] = row;
+  const name = componentName(row);
+  const purpose = purposeOf(row);
   let mode = declarative && apiMode === "declarative" ? "declarative" : "imperative";
   const currentCode = () => mode === "declarative" && declarative ? declarative : imperative;
   const switcher = declarative

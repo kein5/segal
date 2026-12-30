@@ -63,8 +63,7 @@ function workbench(rail, body, title = "menu") {
 function searchEntries() {
   return [
     ...Array.from(pages, a => [a.hash, a.textContent, english[a.hash.slice(1)]]),
-    ...components.map(([id, name, purpose, code, view]) =>
-      ["#components/" + id, name, id, purpose, code, view]),
+    ...components.map(row => ["#components/" + row[0], componentName(row), purposeOf(row), ...row.slice(0,5)]),
     ...apiEntries(),
     ...motion.map(([name, intent]) => ["#motion", name, intent]),
     ...Object.entries(tokens).flatMap(([group, items]) =>
