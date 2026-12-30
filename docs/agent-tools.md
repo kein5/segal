@@ -6,6 +6,24 @@
 packages, the annotated tag, GitHub release and clean consumer build. The
 `.agents/skills` and `.claude/skills` links share this repository's `skills/` directory.
 
+## Writing skills
+
+Before drafting or editing prose, read the installed `SKILL.md` for each skill
+listed for the target language. Apply the checks to UI text, documentation,
+pull request descriptions and reports.
+
+| Language | Skills |
+| --- | --- |
+| Japanese | `yomiyasu`, `touten-gate`, `breaks-gate`, `slop-gate` |
+| Korean | `humanize-korean` (im-not-ai) |
+| Simplified Chinese | `qu-ai-wei` |
+| Traditional Chinese | `zh-tw-humanizer` |
+| English | `humanizer` |
+
+For localized pages, check both the dictionaries and text embedded in templates.
+Keep code samples, identifiers and placeholders intact. Check the rendered pages
+for wrapping and overflow in each language you edit.
+
 ## Recommended
 
 ### Before updating an external skill pin
