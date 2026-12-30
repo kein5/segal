@@ -207,21 +207,24 @@ fn main() {
     data.push_str("];\nconst themes = [\n");
     for preset in PRESETS {
         let p = SegalTheme::from_colors(preset.colors).palette;
-        writeln!(
-            data,
-            "{{id:{:?},name:{:?},light:{},canvas:{:?},primary:{:?},roles:{{",
-            preset.id,
-            preset.name(),
-            preset.colors.is_light(),
-            hex(p.canvas),
-            hex(p.primary)
-        )
-        .unwrap();
+        writeln!(data, "{{id:{:?},name:{:?},light:{},roles:{{", preset.id, preset.name(), preset.colors.is_light())
+            .unwrap();
         for (role, color) in [
             ("canvas", p.canvas),
             ("rail", p.rail),
             ("surface", p.surface),
+            ("surface_elevated", p.surface_elevated),
+            ("dialog", p.dialog),
+            ("dialog_border", p.dialog_border),
+            ("border", p.border),
             ("primary", p.primary),
+            ("primary_hover", p.primary_hover),
+            ("primary_active", p.primary_active),
+            ("on_primary", p.on_primary),
+            ("selected", p.selected),
+            ("focus", p.focus),
+            ("text", p.text),
+            ("secondary_text", p.secondary_text),
             ("field_border", p.field_border),
             ("description_text", p.description_text),
             ("state_active", p.state_active),
@@ -236,7 +239,15 @@ fn main() {
         }
         data.push_str("]},\n");
     }
-    data.push_str("];\nconst tokens = {\n");
+    let controls = theme.to_cpui_theme();
+    writeln!(
+        data,
+        "];\nconst metrics = {{rail:{},control:{},compact:{}}};\nconst tokens = {{",
+        sidebar_width(&theme),
+        controls.control_height,
+        controls.control_height_sm
+    )
+    .unwrap();
     macro_rules! group {
         ($name:literal, $set:ident, $($field:ident),+) => {{
             write!(data, "{}:{{", $name).unwrap();
