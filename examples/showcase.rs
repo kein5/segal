@@ -12,7 +12,7 @@ use cpui::{Context, Offscreen};
 use segal_cpui::*;
 
 /// A Noto Sans CJK JP Regular subset, the font the web build embeds for both live canvases
-/// and offscreen catalog previews.
+/// and offscreen previews.
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
 const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");
 
@@ -89,7 +89,10 @@ impl App for Sample {
         // Leave room below the trigger for the entire menu in the 144 px preview.
         if self.dropdown {
             ui.with_theme(self.theme.to_settings_cpui_theme(), |ui| {
-                ui.column().fill().pt(6.).pl(54.).children(|ui| draw(ui, &self.theme));
+                let tall = ui.window_size().1 >= 2. * height("dropdown-menu");
+                let column = ui.column().fill();
+                let column = if tall { column.center() } else { column.pt(6.).pl(54.) };
+                column.children(|ui| draw(ui, &self.theme));
             });
             return;
         }
@@ -132,7 +135,7 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> 
         }
     }
     if app.dropdown {
-        // Only the catalog preview drives input. The live example starts closed.
+        // Only the offscreen preview drives input. The live example starts closed.
         ctx.set_window_focused(true);
         ctx.frame(&mut target, &mut app);
         for key in [cpui::Key::Tab, cpui::Key::Enter] {

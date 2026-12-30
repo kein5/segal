@@ -12,7 +12,10 @@
 <script type="module">
   const frame = window.frameElement;
   const canvas = document.querySelector("canvas");
+  const tile = frame?.closest(".tile");
+  const notice = tile?.querySelector(".wasm-fallback");
   function fallback() {
+    if (notice) notice.hidden = false;
     frame?.remove();
   }
   window.addEventListener("error", fallback);
@@ -22,10 +25,28 @@
     document.documentElement.lang = frame.ownerDocument.documentElement.lang;
     try {
       const {default: init, start, configure} = await import("./wasm/showcase.js");
-      await init();
+      const module = await window.parent.showcaseModule();
+      await init({module_or_path: module});
       const data = frame.dataset;
       canvas.setAttribute("aria-label", frame.title);
       document.body.dataset.light = data.light || "false";
+      if (tile) {
+        // Let the page scroll over idle canvases. CPUI consumes wheel events
+        // once the user focuses a component, until Escape returns to its title.
+        canvas.style.touchAction = "pan-y pinch-zoom";
+        // Winit handles pointer events but cancels touchstart, blocking native panning.
+        window.addEventListener("touchstart", event => event.stopPropagation(), {capture:true, passive:true});
+        window.addEventListener("wheel", event => {
+          if (!document.hasFocus() || event.ctrlKey) event.stopPropagation();
+        }, {capture:true, passive:true});
+        window.addEventListener("keydown", event => {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            event.stopPropagation();
+            frame.ownerDocument.querySelector("#search").click();
+          }
+        }, true);
+      }
       start(data.component, data.theme, data.reduced === "true", data.declarative === "true");
       frame.addEventListener("configure", () => {
         document.body.dataset.light = data.light || "false";
@@ -34,7 +55,7 @@
       window.addEventListener("keydown", event => {
         if (event.key === "Escape" && !event.isComposing) frame.dispatchEvent(new Event("leave"));
       }, true);
-      // CPUI starts asynchronously. Keep the image until the canvas has painted.
+      // Enable input once CPUI has painted its first frame.
       let timeout;
       function resetTimeout() {
         clearTimeout(timeout);
@@ -47,6 +68,7 @@
         if (canvas.getContext("2d").getImageData(0, 0, 1, 1).data[3]) {
           document.removeEventListener("visibilitychange", resetTimeout);
           clearTimeout(timeout);
+          if (notice) notice.hidden = true;
           frame.inert = false;
         } else {
           requestAnimationFrame(reveal);

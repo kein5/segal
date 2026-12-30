@@ -48,7 +48,7 @@ header .wrap,nav,.heading,footer,.bar,label { display:flex; align-items:center; 
 header img { display:block }
 nav a { padding:0 var(--space-small); line-height:var(--size-compact); border-radius:var(--radius-control) }
 nav a:not([aria-current]):hover { background:var(--surface); color:var(--ink) }
-.tile:hover .caption,.token-list button:hover { background:var(--surface-elevated); color:var(--ink) }
+.caption:has(a:hover),.token-list button:hover { background:var(--surface-elevated); color:var(--ink) }
 nav a[aria-current] { background:var(--surface-elevated); color:var(--ink) }
 nav,.repo,footer,label,button,input { font-size:14px; font-weight:500; color:var(--soft) }
 .theme { margin-left:auto; flex-wrap:wrap; gap:10px }
@@ -91,14 +91,20 @@ input::placeholder { color:var(--placeholder) }
 .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:var(--space-medium) }
 .tile,.stage,pre { border-radius:var(--radius-group); overflow:hidden; border:1px solid var(--line); background:var(--panel-bg) }
 .tile { max-width:100%; display:flex; flex-direction:column }
-.tile:hover { border-color:var(--control-border) }
+.tile:has(a:hover),.tile:focus-within { border-color:var(--control-border) }
 .stage { display:grid; place-items:center; background:var(--canvas); min-height:248px; padding:20px }
-.tile .stage { min-height:184px; border:0; border-radius:0 }
+/* All cards reserve the tallest sample plus the same inset above and below. */
+.tile .stage {
+  position:relative; height:calc(var(--sample-height) + 2 * var(--space-medium));
+  padding:0; border:0; border-radius:0
+}
+.tile .stage iframe { width:100% }
 .stage canvas { width:min(100%,300px); height:auto; display:block }
 .stage canvas[hidden] { display:none }
 .wasm-fallback { margin:0; text-align:center; font-size:13px; max-width:260px }
 .caption { padding:var(--space-small) var(--space-medium); border-top:1px solid var(--line); flex:1; overflow-wrap:anywhere }
-.tile h2::after { content:"↗"; float:right; font-weight:400; color:var(--soft) }
+.tile h2 a { display:block }
+.tile h2 a::after { content:"↗"; float:right; font-weight:400; color:var(--soft) }
 .tile p { font-size:14px }
 .tag {
   display:inline-block; margin-top:var(--space-small); padding:2px var(--space-small); border-radius:999px;
@@ -338,7 +344,6 @@ header .wrap { padding:0 }
 .filters button,.filters input[type=search] { min-height:var(--size-compact); padding:var(--space-xsmall) var(--space-small); font-size:13px }
 .others { margin-top:14px }
 .others a { color:var(--highlight) }
-.body .tile .stage { min-height:144px; padding:var(--space-xsmall) }
 .body .tile p { font-size:13px }
 @media(min-width:1240px) {
   .body .grid:has(.tile) { grid-template-columns:repeat(3,minmax(0,1fr)) }
