@@ -96,7 +96,7 @@ function drawCanvas(canvas) {
   try {
     const rgba = wasmModule.render_preview(
       canvas.dataset.id,
-      theme.id,
+      canvas.dataset.preset || theme.id,
       reduced,
       canvas.dataset.declarative === "true",
     );
@@ -204,6 +204,9 @@ function changeTheme() {
   }
   observePreviews();
   updatePreviews();
+  surfaces.clear();
+  if (main.querySelector(".bench")) refreshBench();
+  bindFrames();
   if (main.querySelector(".token-groups")) palette();
 }
 
@@ -224,6 +227,7 @@ function preview(id, name, height = 144, declarative = false) {
 }
 
 let catalogSearch = "";
+let listMode = false;
 let category = "all";
 let support = "all";
 let apiMode = "declarative";
@@ -231,6 +235,21 @@ const componentName = ([id, name]) => t("name." + id) || name;
 const purposeOf = ([id, , purpose]) => t("purpose." + id) || purpose;
 
 let catalogObserver;
+// Size the iframe before CPUI starts its own ResizeObserver. A second resize
+// during the same observer delivery can interrupt the first canvas paint.
+function fitSample(stage, frame) {
+  if (!frame || !stage.clientWidth || !stage.clientHeight) return;
+  const fit = Math.min(1, stage.clientWidth / 300, stage.clientHeight / +stage.dataset.height);
+  frame.style.width = Math.ceil(stage.clientWidth / fit) + "px";
+  frame.style.height = Math.ceil(stage.clientHeight / fit) + "px";
+  frame.style.transform = "translate(-50%,-50%) scale(" + fit + ")";
+}
+
+const cardSizes = new ResizeObserver(entries => {
+  requestAnimationFrame(() => {
+    for (const {target} of entries) fitSample(target, target.querySelector("iframe"));
+  });
+});
 
 function mountCatalog() {
   const stages = main.querySelectorAll(".tile .stage");
@@ -238,6 +257,8 @@ function mountCatalog() {
     if (!stage.isConnected || stage.querySelector("iframe")) return;
     const title = stage.closest(".tile").querySelector("h2 a");
     livePreview(stage.dataset.id, title.textContent, stage.dataset.declarative === "true", title, stage);
+    cardSizes.unobserve(stage);
+    cardSizes.observe(stage);
   }
 
   if (!canUseWasm()) {
@@ -319,29 +340,49 @@ function catalog() {
   const apiLabel = key => ({declarative:"view!", style:"style!"})[key] || t(key);
   const inGroup = (row, key) => key === "all" || row[6] === key;
   const groupLabel = key => key === "all" ? t("allComponents") : t(key);
-  const choices = (keys, label, count, axis) => keys.map(key =>
-    `<button data-axis="${axis}" data-key="${key}">${label(key)} <small>${count(key)}</small></button>`).join("");
-  workbench(`<h3>${t("categories")}</h3>` +
-    choices(groups, groupLabel, key => components.filter(row => inGroup(row,key)).length, "category") +
-    `<h3>${t("macros")}</h3>` +
-    choices(Object.keys(filters), apiLabel, key => components.filter(filters[key]).length, "support"),
-    heading(t("components"), t("catalogIntro")) +
-    `<div class="tools filters"><input type="search" aria-label="${t("find")}" placeholder="${t("find")}">
-      ${choices(Object.keys(filters), apiLabel, () => "", "support")}
-      <button id="reset">${t("reset")}</button></div>
-    <p class="results" role="status"></p><div class="grid catalog">` +
-    components.map(row => {
-      const [id, , , imperative, declarative] = row;
-      return `<article class="tile">
-        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}">
+  const order = ["buttons","badge","generic-badge","slider","tabs","waterfall","graph-canvas","table","search","working-field","theme-preview"];
+  const rows = [...order.map(id => components.find(row => row[0] === id)), ...components.filter(row => !order.includes(row[0]))];
+  const macros = Object.keys(filters);
+  const label = key => apiLabel(key) + " " + components.filter(filters[key]).length;
+  workbench(`<div class="category-rail" data-frame="categories" data-active="${groups.indexOf(category)}">
+      <h3 data-slot>${t("categories")}</h3>` + groups.map(key =>
+        `<button data-slot data-axis="category" data-key="${key}">${groupLabel(key)}
+        <small>${components.filter(row => inGroup(row,key)).length}</small></button>`).join("") +
+      `<h3 data-slot>${t("shortcuts")}</h3>` +
+      ["filterCards","search","leave"].map((key,i) => `<span data-slot>${t(key)}<kbd>${["/","Ctrl K","Esc"][i]}</kbd></span>`).join("") + "</div>",
+    `<div class="catalog-heading">${heading(t("components"),t("tryCards"))}
+      ${segments("macros",macros.map(label),macros.indexOf(support),macros)}</div>
+      <div class="catalog-tools" data-frame="surface">
+        <div data-frame="search"><input type="search" aria-keyshortcuts="/" aria-label="${t("find")}" placeholder="${t("find")}"></div>
+        ${segments("layoutMode",[t("gridMode"),t("listMode")],listMode ? 1 : 0)}
+        <button id="reset" data-frame="button">${t("reset")}</button></div>
+      <div class="grid catalog">` + rows.map(row => {
+      const [id, , , imperative, declarative,height] = row;
+      const tall = height > 144 || ["table","items","command","status-card","sidebar-group","empty","empty-search","field","textarea","theme-preview","dropdown-menu","popover","context-menu","combobox","select"].includes(id);
+      const size = tall ? 168 : 112;
+      return `<article class="tile ${id==="graph-canvas" ? "double" : ""}" data-frame="preview" data-active="${size}" style="--sample-height:${size}px">
+        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}" data-height="${height > 144 || ["waterfall","alert","message","fold","step-meter"].includes(id) ? height : size}">
           <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
         </div>
+        <div class="badges"><span data-frame="surface">${declarative ? "view!" : t("imperative")}</span>
+          ${imperative.includes("style!(") ? '<span data-frame="surface">style!</span>' : ""}</div>
         <div class="caption"><h2><a href="#components/${id}" aria-describedby="purpose-${id}">${componentName(row)}</a></h2>
-        <p id="purpose-${id}">${purposeOf(row)}</p>
-        ${declarative ? '<span class="tag">view!</span>' : ""} ${imperative.includes("style!(") ? '<span class="tag">style!</span>' : ""}</div></article>`;
-    }).join("") + '</div><div class="tools others"></div>', "categories");
-  const tallest = Math.max(...components.map(row => row[5]));
-  main.querySelector(".catalog").style.setProperty("--sample-height", tallest + "px");
+          <p id="purpose-${id}">${purposeOf(row)}</p></div>
+        <code class="one-line" lang="en">${highlight(sampleLine(row))}</code></article>`;
+    }).join("") + '</div><div class="tools others" data-frame="surface"></div>', "categories");
+  const grid = main.querySelector(".catalog");
+  const countLabel = document.createElement("span");
+  countLabel.className="result-count";
+  countLabel.setAttribute("role","status");
+  main.querySelector("h1").after(countLabel);
+  main.querySelector(".rail").classList.add("catalog-rail");
+  const layout = main.querySelector('[data-axis="layoutMode"]').parentElement;
+  grid.classList.toggle("list-mode",listMode);
+  layout.querySelectorAll("button").forEach((button,i) => button.onclick = () => {
+    listMode = i === 1;
+    grid.classList.toggle("list-mode", listMode);
+    selectSegment(layout,i);
+  });
   const input = main.querySelector("input");
   const others = main.querySelector(".others");
   input.value = catalogSearch;
@@ -350,24 +391,31 @@ function catalog() {
     const outside = [];
     let count = 0;
     main.querySelector("h1").textContent = category === "all" ? t("components") : groupLabel(category);
-    main.querySelectorAll("[data-axis]").forEach(button => {
-      const active = button.dataset.axis === "category" ? category : support;
-      button.setAttribute("aria-pressed", button.dataset.key === active);
-    });
+    const rail = main.querySelector(".category-rail");
+    rail.dataset.active = groups.indexOf(category);
+    rail.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed",button.dataset.key===category));
+    paintFrame(rail);
+    selectSegment(main.querySelector('[data-axis="macros"]').parentElement,macros.indexOf(support));
     main.querySelectorAll(".tile").forEach((tile, index) => {
-      const row = components[index];
+      const row = rows[index];
       const match = filters[support](row) && matches(input.value, componentName(row), purposeOf(row), t("alias." + row[0]), english["alias." + row[0]], ...row.slice(0,5));
       tile.hidden = !match || !inGroup(row, category);
       if (!tile.hidden) count++;
       else if (input.value && match) outside.push(row);
     });
-    main.querySelector(".results").textContent = count ? t("results") + " · " + count : t("none");
+    countLabel.textContent = count ? t("results") + " · " + count : t("none");
+    others.hidden = !outside.length;
     others.innerHTML = outside.length ? `${t("other")} · ${outside.length} ` +
       outside.slice(0,3).map(row => `<a href="#components/${row[0]}">${componentName(row)} · ${t(row[6])}</a>`).join("") +
-      `<button>${t("allComponents")} →</button>` : "";
-    if (outside.length) others.querySelector("button").onclick = () => { category = "all"; filter(); input.focus(); };
+      `<button data-frame="button">${t("allComponents")} →</button>` : "";
+    if (outside.length) {
+      paintFrame(others);
+      const button = others.querySelector("button");
+      paintFrame(button);
+      button.onclick = () => { category = "all"; filter(); input.focus(); };
+    }
   }
-  main.querySelectorAll("[data-axis]").forEach(button => button.onclick = () => {
+  main.querySelectorAll('[data-axis="category"],[data-axis="macros"]').forEach(button => button.onclick = () => {
     if (button.dataset.axis === "category") category = button.dataset.key;
     else support = button.dataset.key;
     filter();
@@ -380,6 +428,7 @@ function catalog() {
     filter();
   };
   filter();
+  bindFrames();
   mountCatalog();
 }
 
@@ -408,6 +457,7 @@ function livePreview(id, name, declarative, exitTarget, stage = main.querySelect
     frame.dataset.declarative = String(declarative);
     frame.src = "live.html";
     configureFrame(frame);
+    if (stage.dataset.height) fitSample(stage, frame);
     stage.append(frame);
   }
   return frame;
@@ -548,31 +598,6 @@ preference.onchange = event => {
   updatePreviews();
 };
 
-function home() {
-  document.title = "SEGAL · " + t("homeTitle").replace("\n", "");
-  main.innerHTML = `<div class="hero">
-    <div>
-      <span class="eyebrow">SEGAL &nbsp; / &nbsp; Rust + CPUI</span>
-      <h1 tabindex="-1">${t("homeTitle")}</h1>
-      <p>${t("homeIntro").replace("{n}", components.length).replace("{m}", themes.length)}</p>
-      <div class="tools">
-        <a class="cta" href="#components">${t("browse")}　→</a>
-        <a href="#api">${t("api")}　→</a>
-      </div>
-    </div>
-    <section class="demo">
-      <div class="bar">
-        <h2>${t("name.slider")}</h2>
-        <a href="#components/slider">${t("viewRust")}　↗</a>
-      </div>
-      ${preview("slider", t("name.slider"))}
-      <p class="live-hint">WebAssembly</p>
-    </section>
-  </div>`;
-  observePreviews();
-  livePreview("slider", t("name.slider"), false, main.querySelector(".demo a"));
-}
-
 let motionFrame;
 function presets() {
   cancelAnimationFrame(motionFrame);
@@ -678,9 +703,11 @@ function presets() {
 }
 
 function route() {
+  clearFrames();
   templateResize?.disconnect();
   templateResize = null;
   catalogObserver?.disconnect();
+  cardSizes.disconnect();
   catalogObserver = null;
   resetPreviewQueue();
   cancelAnimationFrame(motionFrame);

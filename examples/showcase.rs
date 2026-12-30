@@ -17,6 +17,8 @@ use segal_cpui::*;
 const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");
 
 #[cfg(any(target_arch = "wasm32", test))]
+mod showcase_chrome;
+#[cfg(any(target_arch = "wasm32", test))]
 mod templates;
 
 #[cfg(any(target_arch = "wasm32", test))]
@@ -1982,6 +1984,22 @@ mod web {
                 [value.opacity, value.scale, value.offset_x]
             })
             .collect()
+    }
+
+    #[wasm_bindgen]
+    pub fn render_frame(
+        kind: &str,
+        preset: &str,
+        width: u32,
+        height: u32,
+        active: usize,
+        choice: usize,
+        slots: &mut [f32],
+    ) -> Result<Vec<u8>, JsValue> {
+        let (pixels, layout) = showcase_chrome::render(kind, theme(preset, true)?, width, height, active, choice)
+            .ok_or("Invalid surface")?;
+        slots.get_mut(..layout.len()).ok_or("Not enough slots")?.copy_from_slice(&layout);
+        Ok(rgba(pixels))
     }
 
     #[wasm_bindgen]

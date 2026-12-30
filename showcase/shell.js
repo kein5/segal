@@ -120,6 +120,13 @@ finder.onkeydown = event => {
   }
 };
 document.addEventListener("keydown", event => {
+  const field = main.querySelector(".catalog-tools input");
+  if (field && !finder.open && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (event.key === "/" && !event.target.matches("input,textarea,select")) {
+      event.preventDefault();
+      field.focus();
+    } else if (event.key === "Escape" && event.target === field && !field.value) field.blur();
+  }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
     if (!finder.open) search.click();

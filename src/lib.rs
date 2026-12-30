@@ -45,6 +45,7 @@ pub mod motion;
 pub mod named_choice;
 pub mod node_card;
 pub mod point_menu;
+pub mod preview_card;
 pub mod property;
 #[cfg(test)]
 mod rules;
@@ -88,6 +89,7 @@ pub use item_list::{
 pub use motion::{MotionCurve, MotionPreset, MotionSpec, MotionValues, Playback};
 pub use named_choice::{NamedOption, named_choice};
 pub use point_menu::{PointMenu, PointMenuItem, PointMenuResult};
+pub use preview_card::preview_card;
 pub use property::{NumberField, property_row};
 pub use state_mark::{ItemMark, mark_turn, paint_item_mark, paint_mark_in};
 pub use step_meter::step_meter;

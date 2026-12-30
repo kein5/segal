@@ -13,7 +13,7 @@
   const frame = window.frameElement;
   const canvas = document.querySelector("canvas");
   const tile = frame?.closest(".tile");
-  const notice = (tile || frame?.closest(".template-detail"))?.querySelector(".wasm-fallback");
+  const notice = (tile || frame?.closest(".template-detail,.bench"))?.querySelector(".wasm-fallback");
   function fallback() {
     if (notice) notice.hidden = false;
     frame?.remove();
