@@ -462,25 +462,26 @@ preference.onchange = event => {
 };
 
 function home() {
-  document.title = "SEGAL · " + t("homeTitle");
+  document.title = "SEGAL · " + t("homeTitle").replace("\n", "");
   main.innerHTML = `<div class="hero">
-    <div><span class="eyebrow">SEGAL / Rust + CPUI</span>
+    <div>
+      <span class="eyebrow">SEGAL &nbsp; / &nbsp; Rust + CPUI</span>
       <h1 tabindex="-1">${t("homeTitle")}</h1>
       <p>${t("homeIntro").replace("{n}", components.length).replace("{m}", themes.length)}</p>
-      <div class="tools"><a class="cta" href="#components">${t("browse")} →</a>
-      <a href="#api">${t("api")}</a></div>
+      <div class="tools">
+        <a class="cta" href="#components">${t("browse")}　→</a>
+        <a href="#api">${t("api")}　→</a>
+      </div>
     </div>
-    <section class="demo"><div class="bar"><h2>${t("try")}</h2><span class="eyebrow">WebAssembly</span></div>
+    <section class="demo">
+      <div class="bar">
+        <h2>Slider</h2>
+        <a href="#components/slider">${t("viewRust")}　↗</a>
+      </div>
       ${preview("slider", t("name.slider"))}
       <p class="live-hint">${t("drag")}</p>
-      <a href="#components/slider">${t("viewRust")} →</a>
-    </section></div>
-    <div class="grid paths">
-      <a href="#tokens"><h2>${t("design")} →</h2><p>${t("tokenPath")}</p>
-        <div class="ramp">${theme.colors.map(([step]) => `<span style="background:var(--brand-${step})"></span>`).join("")}</div></a>
-      <a href="#motion"><h2>${t("motionTitle")} →</h2><p>${t("motionPath").replace("{n}", motion.length)}</p></a>
-      <a href="#api"><h2>${t("rust")} →</h2><p>${t("macroPath")}</p></a>
-    </div>`;
+    </section>
+  </div>`;
   observePreviews();
   livePreview("slider", t("name.slider"), false, main.querySelector(".demo a"));
 }
