@@ -471,6 +471,7 @@ impl EmitCtx {
             "switch" => self.emit_switch(el),
             "radio_group" => self.emit_radio_group(el),
             "toggle" => self.emit_toggle(el),
+            "select" => self.emit_select(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1345,6 +1346,18 @@ impl EmitCtx {
         let value = attrs.require("value", span)?;
         let options = attrs.opt_or("options", "::segal_cpui::ToggleOptions::default()", span);
         let call = self.call_segal_fn_expr("toggle", &[label, value, options], span);
+        Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), attrs.opt_raw("on_response"), "changed", span))
+    }
+
+    fn emit_select(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "options", "unavailable", "on_change", "on_response"])?;
+        ensure_no_children(el, "select")?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let options = attrs.require("options", span)?;
+        let unavailable = attrs.opt_or("unavailable", "&[]", span);
+        let call = self.call_segal_fn_expr("select", &[label, value, options, unavailable], span);
         Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), attrs.opt_raw("on_response"), "changed", span))
     }
 
