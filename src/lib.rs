@@ -112,6 +112,7 @@ pub use widgets::{
     sidebar_entry, sidebar_group, sidebar_group_rule, sidebar_group_with_action, sidebar_item, sidebar_width, skeleton,
     slider, spinner, tab_panel, table, tabs, textarea, toast, tooltip,
 };
+pub use widgets::{EmptyKind, empty};
 pub use widgets::{FieldOptions, field};
 pub use widgets::{Segment, segmented};
 pub use widgets::{ToggleOptions, toggle};

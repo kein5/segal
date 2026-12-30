@@ -613,6 +613,53 @@ pub fn field<R>(
     })
 }
 
+/// The default is the same icon-free layout as [crate::empty_search].
+#[derive(Clone, Copy, Default)]
+pub enum EmptyKind {
+    #[default]
+    Search,
+    Unconfigured {
+        icon: IconName,
+        compact: bool,
+    },
+}
+
+/// Explain why a list or resource is empty. The caller supplies the text and action.
+/// Use [crate::empty_search] for a ready-made clear button that fits narrow columns.
+pub fn empty<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    kind: EmptyKind,
+    title: &str,
+    hint: &str,
+    action: impl FnOnce(&mut Ui<'_>) -> R,
+) -> R {
+    let glyph = |ui: &mut Ui<'_>| {
+        if let EmptyKind::Unconfigured { icon, .. } = kind {
+            ui.icon(icon).size(theme.typography.heading).text_color(theme.palette.description_text);
+        }
+    };
+    if matches!(kind, EmptyKind::Unconfigured { compact: true, .. }) {
+        ui.row().w_fill().gap(theme.spacing.small).items_center().children(|ui| {
+            glyph(ui);
+            ui.column().w_fill().gap(theme.spacing.xsmall).children(|ui| {
+                ui.text(title).w_fill().font_medium().aria_role(Role::Heading).aria_label(title);
+                ui.text(hint)
+                    .w_fill()
+                    .text_size(theme.typography.description)
+                    .text_color(theme.palette.description_text);
+            });
+            action(ui)
+        })
+    } else {
+        ui.column().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
+            glyph(ui);
+            crate::conversation::empty_copy(ui, theme, title, hint);
+            action(ui)
+        })
+    }
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3551,6 +3598,50 @@ mod tests {
         let path = b.node(Role::TextInput, "Path");
         assert!(path.is_disabled());
         assert_eq!(path.description(), Some("Managed"));
+    }
+    #[test]
+    fn empty_defaults_to_the_search_layout() {
+        let render = |kind| {
+            let b = Bench::new(
+                SegalTheme::default(),
+                Sample(kind, |ui, t, kind| {
+                    if let Some(kind) = *kind {
+                        empty(ui, t, kind, "No results", "Try again", |ui| ui.button("Clear").outline().response());
+                    } else {
+                        crate::empty_search(ui, t, "No results", "Try again", "Clear");
+                    }
+                }),
+            );
+            b.target.snapshot().pixels.clone()
+        };
+        let search = render(None);
+        assert!(search == render(Some(EmptyKind::default())));
+        assert!(search != render(Some(EmptyKind::Unconfigured { icon: IconName::Settings, compact: false })));
+    }
+
+    #[test]
+    fn empty_offers_a_keyboard_action_in_both_layouts() {
+        for compact in [true, false] {
+            let mut b = Bench::new(
+                SegalTheme::default(),
+                Sample((compact, 0), |ui, t, v| {
+                    if empty(
+                        ui,
+                        t,
+                        EmptyKind::Unconfigured { icon: IconName::Settings, compact: v.0 },
+                        "No output",
+                        "Add a device",
+                        |ui| ui.button("Add").outline().clicked(),
+                    ) {
+                        v.1 += 1;
+                    }
+                }),
+            );
+            assert!(b.has(Role::Heading, "No output"));
+            b.tab_to(Role::Button, "Add");
+            b.key(Key::Enter);
+            assert_eq!(b.app.0.1, 1);
+        }
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {

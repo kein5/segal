@@ -1358,6 +1358,25 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "empty",
+        "Empty",
+        "Use the default search layout or choose an unconfigured resource.",
+        imperative: |ui, theme| {
+            let kind = EmptyKind::Unconfigured { icon: IconName::Settings, compact: false };
+            empty(ui, theme, kind, "No output device", "Add a device to play audio.", |ui| {
+                ui.button("Add device").outline();
+            });
+        },
+        declarative: |ui, theme| {
+            let kind = EmptyKind::Unconfigured { icon: IconName::Settings, compact: false };
+            view!(ui, theme, {
+                <empty kind={kind} title="No output device" hint="Add a device to play audio.">
+                    <button variant="outline">"Add device"</button>
+                </empty>
+            });
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1588,7 +1607,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 40);
+        assert_eq!(checked, 41);
     }
 
     #[test]
@@ -1604,7 +1623,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 52);
+        assert_eq!(total, 53);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
