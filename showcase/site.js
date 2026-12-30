@@ -223,7 +223,7 @@ function catalog() {
     choices(groups, groupLabel, key => components.filter(row => inGroup(row,key)).length, "category") +
     `<h3>${t("macros")}</h3>` +
     choices(Object.keys(filters), apiLabel, key => components.filter(filters[key]).length, "support"),
-    heading(t("components"), t("catalogIntro") || "Live WebAssembly CPUI previews and Rust examples.") +
+    heading(t("components"), t("catalogIntro")) +
     `<div class="tools filters"><input type="search" aria-label="${t("find")}" placeholder="${t("find")}">
       ${choices(Object.keys(filters), apiLabel, () => "", "support")}
       <button id="reset">${t("reset")}</button></div>
@@ -319,7 +319,7 @@ function detail(row) {
   main.innerHTML = `<article class="detail"><a class="back" href="#components">← ${t("allComponents")}</a>
     ${heading(name, purpose)}${preview(id, name, height, mode === "declarative")}
     <p class="live-hint">${t("live")}</p>
-    <div class="bar"><h2>${t("example")}</h2><div class="bar-actions">${switcher}<button type="button" class="copy">${t("code")}</button></div></div>
+    <div class="bar"><h2>${t("example")}</h2><div class="bar-actions">${switcher}<button type="button" class="copy" data-selected="${t("selected")}">${t("code")}</button></div></div>
     <p>${t("usage")} <a class="inline" href="#api">${t("macroRef")} →</a></p>
     <pre><code></code></pre></article>`;
   const canvas = main.querySelector(".stage canvas");
@@ -411,10 +411,10 @@ function palette() {
     <h3>${t("colors")}</h3>${groups.slice(0,3).map(link).join("")}
     <h3>${t("dimensions")}</h3>${groups.slice(3).map(link).join("")}
     <h3>${t("format")}</h3><div class="formats"><button data-format="utility">style!</button><button data-format="rust">Rust</button></div>`,
-    heading(t("design") + " · " + theme.name, t("tokenIntro") || "Choose a token to copy its utility or Rust path.") +
+    heading(t("design") + " · " + theme.name, t("tokenIntro")) +
     '<div class="token-groups">' + groups.map(([key, items]) =>
       `<section id="tokens-${key}"><h2>${t(key)}</h2>
-      ${key === "brand" ? `<p>${t("deprecated") || "Raw scale utilities trigger #[deprecated] warnings."}</p>` : ""}
+      ${key === "brand" ? `<p>${t("deprecated")}</p>` : ""}
       <div class="token-list">${items.map(([utility, rust, value]) =>
         `<button data-utility="${utility}" data-rust="${rust}">
           ${value.startsWith("#") ? `<i style="background:${value}"></i>` : ""}
@@ -475,7 +475,7 @@ function home() {
     </div>
     <section class="demo">
       <div class="bar">
-        <h2>Slider</h2>
+        <h2>${t("name.slider")}</h2>
         <a href="#components/slider">${t("viewRust")}　↗</a>
       </div>
       ${preview("slider", t("name.slider"))}
@@ -501,10 +501,10 @@ function presets() {
         <label class="filter"><input type="checkbox" id="loop" ${reduced ? "" : "checked"}>${t("loop")}</label>
         <label class="filter"><input type="checkbox" id="reduce" ${reduced ? "checked" : ""}>${t("reduce")}</label>
       </div></div>`;
-  workbench(transport, heading(t("motionTitle"), t("motionIntro") || "Compare all presets on one clock. Drag the timeline to pause and inspect a frame.") +
+  workbench(transport, heading(t("motionTitle"), t("motionIntro")) +
     `    <div class="grid comparisons">${motion.map(([name, intent]) =>
       `<section class="motion" id="motion-${name}"><div class="bar"><h2>${name}</h2><small></small></div>
-       <p>${t("motion." + name) || intent}</p>${preview("buttons", "Buttons")}<div class="values"></div></section>`).join("")}</div>`, "transport");
+       <p>${t("motion." + name) || intent}</p>${preview("buttons", t("name.buttons"))}<div class="values"></div></section>`).join("")}</div>`, "transport");
   const subject = main.querySelector("#subject");
   for (const id of choices) {
     const name = componentName(components.find(row => row[0] === id));
