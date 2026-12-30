@@ -76,7 +76,7 @@ fn height(id: &str) -> f32 {
         "tool-panel" => 212.,
         "sheet" => 336.,
         "detail-panel" => 336.,
-        "command-list" => 336.,
+        "command-list" => 352.,
         _ => 144.,
     }
 }
@@ -1147,7 +1147,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
             hint: "Try another word.",
             clear: "Clear search",
         };
-        ui.column().w_fill().h(304).children(|ui| list.show(ui, theme, &items, labels));
+        ui.column().w_fill().h(320).children(|ui| list.show(ui, theme, &items, labels));
         ui.local_mut("nodes", CommandList::default, |kept| *kept = list);
     });
     sample!(
