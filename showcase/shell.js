@@ -65,6 +65,7 @@ function searchEntries() {
     ...Array.from(pages, a => [a.hash, a.textContent, english[a.hash.slice(1)]]),
     ...components.map(([id, name, purpose, code, view]) =>
       ["#components/" + id, name, id, purpose, code, view]),
+    ...apiEntries(),
     ...motion.map(([name, intent]) => ["#motion", name, intent]),
     ...Object.entries(tokens).flatMap(([group, items]) =>
       Object.keys(items).map(key => ["#tokens", group + "." + key, t(group)]))
@@ -114,3 +115,19 @@ document.addEventListener("keydown", event => {
   }
   if (event.key === "Escape") menu.ariaExpanded = "false";
 });
+
+async function copyText(button, text, element) {
+  let message = t("copied");
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    message = t("selected");
+  }
+  button.textContent = message;
+  clearTimeout(button.reset);
+  button.reset = setTimeout(() => button.textContent = t("copy"), 1800);
+}

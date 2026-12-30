@@ -99,5 +99,6 @@
   "style": "API 形式",
   "Once": "单次",
   "Return": "往返",
-  "Repeat": "重复"
+  "Repeat": "重复",
+  "apiIntro": "用 view! 组合界面，用 style! 创建可复用的 cpui::Style。"
 }

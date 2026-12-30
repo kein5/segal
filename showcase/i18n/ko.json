@@ -99,5 +99,6 @@
   "style": "API 형식",
   "Once": "한 번",
   "Return": "왕복",
-  "Repeat": "반복"
+  "Repeat": "반복",
+  "apiIntro": "view!로 화면을 구성하고 style!로 재사용할 cpui::Style을 만듭니다."
 }
