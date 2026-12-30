@@ -139,8 +139,37 @@ bound `theme` automatically, following shadcn/ui composition patterns:
   `<working_field>`, `<search_field />`, `<tabs />`, `<danger_button />`,
   `<round_action />`, `<notification_button />`
 
-Control flow (`if cond { ... } else { ... }`, `for pat in iter { ... }`) and
-escape blocks (`{ rust_stmts }`) are valid anywhere children are accepted.
+### Control flow and exceptions
+
+At the root of a view and in ordinary child lists, use `if`, `if let`, `else if`,
+`else`, `for pat in iter { ... }` and Rust blocks (`{ rust_stmts }`). Put `match`
+and local `let` bindings inside a Rust block. The following bodies have narrower
+rules and cannot contain a direct control-flow node:
+
+- `<text>`, `<heading>`, `<title>` and `<button>` require one display value.
+  Put a conditional inside the expression, as in
+  `<text>{if ready { "Ready" } else { "Waiting" }}</text>`.
+- `<setting_row>` with both `lead` and `details` requires a single `<switch />`
+  or one Rust block returning a focus boolean, such as
+  `{ ui.button("Test").response().focused() }`. It never accepts `value`.
+  Without that pair it accepts an ordinary child list.
+- `<setting_toggle_row>` without `value` takes the same single switch or focus
+  block, with or without `lead` and `details`. With `value={&mut enabled}` it
+  creates its own switch and takes no children.
+- Leaf tags take no children. Place the conditional around the whole tag,
+  as in `if ready { <separator /> }`.
+
+### Attribute validation
+
+Each attribute may appear only once per tag. Combine utilities in one
+`class="p-sm gap-md"`. A container accepts one `when={(condition, "classes")}`
+with exactly two arguments and an optional trailing comma. For independent
+conditions use separate elements or Rust control flow.
+
+Choose one button variant, either `variant` or one shorthand flag. The flags
+`primary`, `outline`, `ghost`, `danger`, `link`, `icon_only` and the scroll flags
+`both_axes`, `stick_to_end`, `scrollbar_gutter` take no value. Duplicate attributes
+and extra arguments are compile errors.
 
 ## Utility reference
 

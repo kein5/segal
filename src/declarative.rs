@@ -64,6 +64,66 @@
 //! });
 //! ```
 //!
+//! Each attribute may appear only once, including container classes:
+//!
+//! ```compile_fail
+//! # use segal_cpui::{SegalTheme, view};
+//! # let theme = SegalTheme::default();
+//! # cpui::doctest::show(move |ui| {
+//! view!(ui, theme, { <row class="p-sm" class="gap-md" /> });
+//! # });
+//! ```
+//!
+//! Use only one conditional class list per container:
+//!
+//! ```compile_fail
+//! # use segal_cpui::{SegalTheme, view};
+//! # let theme = SegalTheme::default();
+//! # cpui::doctest::show(move |ui| {
+//! view!(ui, theme, { <row when={(true, "p-sm")} when={(true, "gap-md")} /> });
+//! # });
+//! ```
+//!
+//! The same rule applies to component attributes:
+//!
+//! ```compile_fail
+//! # use segal_cpui::{SegalTheme, view};
+//! # let theme = SegalTheme::default();
+//! # cpui::doctest::show(move |ui| {
+//! view!(ui, theme, { <section_header title="First" title="Second" /> });
+//! # });
+//! ```
+//!
+//! A variant shorthand already sets the button variant:
+//!
+//! ```compile_fail
+//! # use segal_cpui::{SegalTheme, view};
+//! # let theme = SegalTheme::default();
+//! # cpui::doctest::show(move |ui| {
+//! view!(ui, theme, { <button primary variant="outline">"Save"</button> });
+//! # });
+//! ```
+//!
+//! Presence-only flags take no argument:
+//!
+//! ```compile_fail
+//! # use segal_cpui::{SegalTheme, view};
+//! # let theme = SegalTheme::default();
+//! # cpui::doctest::show(move |ui| {
+//! view!(ui, theme, { <scroll both_axes={false} /> });
+//! # });
+//! ```
+//!
+//! A conditional class list takes exactly a condition and a string:
+//!
+//! ```compile_fail
+//! # use segal_cpui::{SegalTheme, view};
+//! # let theme = SegalTheme::default();
+//! # cpui::doctest::show(move |ui| {
+//! view!(ui, theme, { <row when={(true, "p-sm", "gap-md")} /> });
+//! # });
+//! ```
+//!
 //! Raw scale color utilities (`brand-50..900`, `neutral-50..900`) emit a compile-time
 //! `deprecated` warning because scale steps do not adapt across dark and light modes:
 //!

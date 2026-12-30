@@ -30,7 +30,7 @@ function reference() {
 },);`)}</pre>
         <h3>Values and events</h3>
         <p>Separate attributes with whitespace. Supply one literal (<code>rows=3</code>) or put Rust inside braces (<code>value={&amp;mut name}</code>). Use braces for identifiers, booleans and negative numbers. The outer braces are removed in value positions. Use double braces for a block expression such as <code>label={{ let s = "OK"; s }}</code>.</p>
-        <p>Boolean flags such as <code>disabled</code> mean true when present and default to false. Use <code>disabled={busy}</code> for a condition. Presence-only switches such as <code>icon_only</code> ignore any supplied value. Keep each attribute unique except for container class and when. Segal component attributes generally take the first occurrence, while text, icon and button settings take the last.</p>
+        <p>Boolean flags such as <code>disabled</code> mean true when present and default to false. Use <code>disabled={busy}</code> for a condition. Presence-only switches such as <code>icon_only</code> take no value. Each attribute can appear only once per tag. Choose one button variant, either a shorthand flag or the variant attribute.</p>
         <p>The <code>?</code> in the notes marks optional text and is never part of an attribute name. For these fields, a literal becomes Some and omission gives None. Expressions supply the Option directly, as in <code>hint={Some(help)}</code>. The setting_group hint also wraps a single literal inside braces. For other Option arguments, write Some yourself.</p>
         <pre>${code(`let mut anchor = None;
 view!(ui, theme, {
@@ -187,8 +187,8 @@ view!(ui, theme, {
         <pre>${code(`let card = style!(theme, "p-md rounded-group bg-surface",);
 view!(ui, theme, {
     <group label="Card" style={card}>
-        <row class="p-sm" class="gap-2" w={width}
-             when={(busy, "opacity-50")} when={!busy, "hover:bg-selected"}>
+        <row class="p-sm gap-2" w={width}
+             when={(busy, "opacity-50")}>
             <text>"Status"</text>
         </row>
     </group>
@@ -197,7 +197,7 @@ view!(ui, theme, {
         <pre>${code(components.find(([id]) => id === "badge")[3])}</pre>
         <a href="#components/badge">Explore Status badge →</a>
         <h3>Order and conditions</h3>
-        <p>Only layout containers concatenate repeated class strings. On group the first class wins. On text, heading, title, button and icon the last wins. They apply the combined list first, direct builder attributes such as w next, then each when in order. The condition runs at runtime. Write when={(busy, "opacity-50")} or omit the parentheses as in when={busy, "opacity-50"}. The macro checks both forms of when at compile time, even if the condition is false.</p>
+        <p>Combine utilities in one class attribute. Layout containers apply class first, direct builder attributes such as w next, then one optional when. It takes exactly two arguments and allows a trailing comma. The condition runs at runtime. Write when={(busy, "opacity-50")} or omit the parentheses as in when={busy, "opacity-50"}. The macro checks both forms of when at compile time, even if the condition is false.</p>
         <p>Within each list the macro emits base methods in order, collecting borders and rings at the end. It then groups state changes by hover, active and focus-within, in that order. Prefix each visual utility separately. Prefixes cannot stack. Use the disabled attribute for disabled controls.</p>
         <pre>${code('<row class="border hover:bg-selected hover:border-primary active:opacity-75 focus-within:ring" />')}</pre>
         <p>Class strings, button sizes and literal variants accept normal and raw Rust strings. Their parser handles <code>\\n \\r \\t \\\\ \\" \\' \\0</code> and a backslash followed by a newline (skipping subsequent ASCII whitespace). Hex and Unicode escapes are unsupported here.</p>
@@ -275,6 +275,10 @@ view!(ui, theme, {
           ['<text>"A" "B"</text>', '&lt;text&gt; expects exactly one string literal or {expr} child'],
           ['match n {}', 'unexpected token `match` in view body'],
           ['<grid cols=2 min=80 />', '&lt;grid&gt; cannot specify both `cols` and `min`'],
+          ['<row class="p-sm" class="gap-md" />', 'duplicate attribute `class` on &lt;row&gt;'],
+          ['<row when={(true, "p-sm", "gap-md")} />', 'unexpected tokens after class string in `when`'],
+          ['<setting_row label="Mute" lead="Audio" details="Calls" />', '&lt;setting_row&gt; expects a single &lt;switch /&gt; child or a single { expr } block returning whether the control is focused'],
+          ['<setting_toggle_row label="Mute" />', '&lt;setting_toggle_row&gt; expects a `value={&amp;mut bool}` attribute, a single &lt;switch /&gt; child, or a single { expr } block returning whether the control is focused'],
           ['<row class={classes} />', 'attribute `class` expects a string literal'],
           ['<row class="hover:p-sm" />', 'utility `p-sm` cannot be used with a state prefix'],
           ['style!(theme, "bg-surfce")', 'unknown background color token `bg-surfce`'],
