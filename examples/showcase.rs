@@ -1470,7 +1470,11 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Popover",
         "Fit the filters to their content or set a width for a full-width input.",
         imperative: |ui, theme| {
-            let trigger = ui.button("Filters").outline().response();
+            let (trigger, edit) = ui.row().w_fill().gap(theme.spacing.small).children(|ui| {
+                let filters = ui.button("Filters").outline().w_fill().response();
+                let rename = ui.button("Rename").outline().w_fill().response();
+                (filters, rename)
+            });
             let mut installed = ui.local("installed", || true);
             popover(ui, theme, &trigger, None, |ui| {
                 checkbox(ui, theme, "Installed only", &mut installed, false, false);
@@ -1478,7 +1482,6 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
                     ui.close_popover();
                 }
             });
-            let edit = ui.button("Rename").outline().response();
             let mut name = ui.local("name", String::new);
             popover(ui, theme, &edit, 220., |ui| {
                 input(ui, theme, "Name", &mut name, EditMode::Editable);
@@ -1487,7 +1490,11 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
             ui.local_mut("installed", || true, |v| *v = installed);
         },
         declarative: |ui, theme| {
-            let trigger = ui.button("Filters").outline().response();
+            let (trigger, edit) = ui.row().w_fill().gap(theme.spacing.small).children(|ui| {
+                let filters = ui.button("Filters").outline().w_fill().response();
+                let rename = ui.button("Rename").outline().w_fill().response();
+                (filters, rename)
+            });
             let mut installed = ui.local("installed", || true);
             view!(ui, theme, {
                 <popover trigger={&trigger}>
@@ -1495,7 +1502,6 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
                     <button variant="primary" on_click={ui.close_popover()}>"Apply"</button>
                 </popover>
             });
-            let edit = ui.button("Rename").outline().response();
             let mut name = ui.local("name", String::new);
             view!(ui, theme, {
                 <popover trigger={&edit} width={220.}>
