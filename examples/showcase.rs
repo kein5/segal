@@ -189,8 +189,8 @@ fn main() {
                 "actions"
             }
             "tabs" | "history" | "tool-island" | "tool-strip" | "bottom-bar" | "sidebar-group" | "fold" => "navigation",
-            "badge" | "alert" | "status-card" | "spinner" | "skeleton" | "notifications" | "step-meter"
-            | "state-mark" | "progress" | "empty" | "status" | "empty-search" => "feedback",
+            "badge" | "alert" | "generic-badge" | "status-card" | "spinner" | "skeleton" | "notifications"
+            | "step-meter" | "state-mark" | "progress" | "empty" | "status" | "empty-search" => "feedback",
             "items" | "kbd" | "avatar" | "table" | "message" | "identifier-label" | "waterfall" => "data",
             "toggle-row" | "property-row" | "field" | "working-field" | "command" | "theme-preview" => "settings",
             "tooltip" | "command-list" | "popover" | "dropdown-menu" | "context-menu" | "sheet" => "overlays",
@@ -366,6 +366,35 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
                     <status_badge tone={ReadoutTone::Failed} label="Offline" />
                 </row>
             });
+        },
+    );
+    sample!(
+        "generic-badge",
+        "Badge",
+        "Show a count or remove a filter.",
+        imperative: |ui, theme| {
+            let mut visible = ui.local("filter", || true);
+            ui.row().items_center().gap(theme.spacing.small).children(|ui| {
+                badge(ui, theme, "Draft", BadgeStyle::Neutral, None);
+                badge(ui, theme, "12", BadgeStyle::Brand, None);
+                if visible && badge(ui, theme, "Rust", BadgeStyle::Outline, Some("Remove Rust")) {
+                    visible = false;
+                }
+            });
+            ui.local_mut("filter", || true, |v| *v = visible);
+        },
+        declarative: |ui, theme| {
+            let mut visible = ui.local("filter", || true);
+            view!(ui, theme, {
+                <row class="gap-sm items-center">
+                    <badge label="Draft" />
+                    <badge label="12" style={BadgeStyle::Brand} />
+                    if visible {
+                        <badge label="Rust" style={BadgeStyle::Outline} remove="Remove Rust" on_remove={visible = false} />
+                    }
+                </row>
+            });
+            ui.local_mut("filter", || true, |v| *v = visible);
         },
     );
     sample!(
@@ -1853,7 +1882,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 45);
+        assert_eq!(checked, 46);
     }
 
     #[test]
@@ -1869,7 +1898,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 57);
+        assert_eq!(total, 58);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
