@@ -761,6 +761,47 @@ pub fn menu_item(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, options: Menu
     })
 }
 
+/// The horizontal edge from which a modal sheet enters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SheetEdge {
+    Left,
+    Right,
+}
+
+/// A modal side panel controlled by [Ui::open_dialog] and [Ui::close_dialog].
+/// Use [focus_when_shown] on its first control and a filling scroll area above [sheet_footer].
+pub fn sheet<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    key: impl Hash,
+    title: &str,
+    edge: SheetEdge,
+    width: f32,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
+    let side = match edge {
+        SheetEdge::Left => cpui::Side::Left,
+        SheetEdge::Right => cpui::Side::Right,
+    };
+    let outer = ui.theme();
+    ui.with_theme(dialog_theme(&outer, theme), |ui| {
+        ui.sheet(key).side(side).size(width).title(title).children(|ui| ui.with_theme(outer, on_raised(theme, body)))
+    })
+}
+
+/// A separator and end-aligned actions shared by sheets and workspace detail panels.
+pub fn sheet_footer<R>(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&mut Ui<'_>) -> R) -> R {
+    separator(ui, theme);
+    ui.row()
+        .w_fill()
+        .px(theme.spacing.medium)
+        .py(theme.spacing.small)
+        .justify_end()
+        .items_center()
+        .gap(theme.spacing.small)
+        .children(body)
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3844,6 +3885,41 @@ mod tests {
         b.key(Key::Enter);
         assert!(b.app.0);
         assert!(!b.has(Role::MenuItem, "Copy"));
+    }
+    #[test]
+    fn sheet_dims_the_workspace_and_restores_focus_on_both_edges() {
+        for edge in [SheetEdge::Left, SheetEdge::Right] {
+            let theme = SegalTheme::default().with_reduced_motion(true);
+            let mut b = Bench::new(
+                theme,
+                Sample(edge, |ui, t, edge| {
+                    ui.column().fill().bg(t.palette.canvas).children(|ui| {
+                        if ui.button("Review").clicked() {
+                            ui.open_dialog("review");
+                        }
+                        sheet(ui, t, "review", "Terms", *edge, 260., |ui| {
+                            let close = ui.button("Close").response();
+                            focus_when_shown(ui, &close);
+                        });
+                    });
+                }),
+            );
+            b.tab_to(Role::Button, "Review");
+            b.key(Key::Enter);
+            let panel = rect_of(&b.node(Role::Dialog, "Terms"));
+            assert_eq!(panel.x < 350., edge == SheetEdge::Left);
+            let x = if edge == SheetEdge::Left { 680 } else { 20 };
+            let p = theme.palette;
+            assert!(close(b.target.snapshot().pixels[350 * 700 + x], rgb(on(p.canvas, p.scrim)), 2));
+            b.key(Key::Escape);
+            assert!(!b.has(Role::Dialog, "Terms"));
+            let tree = b.ctx.accessibility();
+            assert!(tree.nodes.iter().any(|(id, n)| *id == tree.focus && n.label() == Some("Review")));
+            b.key(Key::Enter);
+            assert!(b.has(Role::Dialog, "Terms"));
+            b.click_at(x as f32, 350.);
+            assert!(!b.has(Role::Dialog, "Terms"));
+        }
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {

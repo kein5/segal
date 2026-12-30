@@ -235,11 +235,7 @@ impl DetailPanel<'_> {
                 separator(ui, theme);
                 let area = ui.scroll().fill().p(theme.spacing.medium).gap(theme.spacing.large);
                 let content = area.children(content);
-                let footer = footer.map(|footer| {
-                    separator(ui, theme);
-                    let row = ui.row().w_fill().px(theme.spacing.medium).py(theme.spacing.small);
-                    row.justify_end().items_center().gap(theme.spacing.small).children(footer)
-                });
+                let footer = footer.map(|footer| crate::sheet_footer(ui, theme, footer));
                 (DetailPanelResponse { closed, content }, footer)
             })
         })
