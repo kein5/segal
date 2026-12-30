@@ -1329,6 +1329,29 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "field",
+        "Field",
+        "Label a control and explain a validation error.",
+        imperative: |ui, theme| {
+            let mut name = ui.local("plan", String::new);
+            let error = name.trim().is_empty().then_some("Enter a plan name.");
+            field(ui, theme, "Plan", true, Some("Shown in the list."), error, |ui| {
+                input(ui, theme, "Plan", &mut name, EditMode::Editable);
+            });
+            ui.local_mut("plan", String::new, |v| *v = name);
+        },
+        declarative: |ui, theme| {
+            let mut name = ui.local("plan", String::new);
+            let error = name.trim().is_empty().then_some("Enter a plan name.");
+            view!(ui, theme, {
+                <field label="Plan" required hint={Some("Shown in the list.")} error={error}>
+                    <input label="Plan" value={&mut name} />
+                </field>
+            });
+            ui.local_mut("plan", String::new, |v| *v = name);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1559,7 +1582,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 39);
+        assert_eq!(checked, 40);
     }
 
     #[test]
@@ -1575,7 +1598,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 51);
+        assert_eq!(total, 52);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {

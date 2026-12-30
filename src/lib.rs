@@ -102,6 +102,7 @@ pub use tokens::{
 };
 pub use tool_strip::{ToolStrip, island_cell, island_command, island_height, tool_island};
 pub use waterfall::{SpanKind, Waterfall, WaterfallLane, WaterfallSpan, shared_axis, waterfall_strip};
+pub use widgets::field;
 pub use widgets::select;
 pub use widgets::{
     AvatarSize, ConfirmDialog, DangerButton, EditMode, RadioLayout, SIDEBAR_COMPACT_WIDTH_BASE, SIDEBAR_WIDTH_BASE,

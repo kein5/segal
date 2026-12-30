@@ -473,6 +473,7 @@ impl EmitCtx {
             "toggle" => self.emit_toggle(el),
             "select" => self.emit_select(el),
             "segmented" => self.emit_segmented(el),
+            "field" => self.emit_field(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1381,6 +1382,17 @@ impl EmitCtx {
             out.extend(emit_code(";", span));
         }
         Ok(TokenStream::from_iter(out))
+    }
+
+    fn emit_field(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "required", "hint", "error"])?;
+        let label = attrs.require("label", span)?;
+        let required = attrs.opt_bool("required", span);
+        let hint = attrs.opt_or("hint", "None", span);
+        let error = attrs.opt_or("error", "None", span);
+        let body = self.emit_ui_closure(&el.children, span)?;
+        Ok(self.call_segal_fn("field", &[label, required, hint, error, body], span))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

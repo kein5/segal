@@ -581,6 +581,30 @@ pub fn segmented<V: PartialEq + Clone>(
     })
 }
 
+/// Stack a label, one control and either its validation error or its hint.
+/// Give the control the same accessible name. Its own edit mode stays in effect.
+pub fn field<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    required: bool,
+    hint: Option<&str>,
+    error: Option<&str>,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> R {
+    let p = theme.palette;
+    let scoped =
+        Theme { danger: p.state_failed, foreground: p.text, muted_foreground: p.description_text, ..ui.theme() };
+    ui.with_theme(scoped, |ui| {
+        let field = ui.field(label).when(required, |f| f.required());
+        match error {
+            Some(message) => field.error(message),
+            None => field.when_some(hint, |f, text| f.description(text)),
+        }
+        .children(body)
+    })
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3470,6 +3494,25 @@ mod tests {
         assert_eq!(b.app.0, 2);
         b.click(Role::RadioButton, "A");
         assert_eq!(b.app.0, 0);
+    }
+    #[test]
+    fn field_links_validation_and_preserves_edit_modes() {
+        let b = Bench::new(
+            SegalTheme::default(),
+            Sample(String::new(), |ui, t, v| {
+                field(ui, t, "Name", true, Some("Hint"), Some("Missing"), |ui| {
+                    input(ui, t, "Name", v, EditMode::ReadOnly)
+                });
+                field(ui, t, "Path", false, Some("Managed"), None, |ui| input(ui, t, "Path", v, EditMode::Disabled));
+            }),
+        );
+        let name = b.node(Role::TextInput, "Name");
+        assert!(name.is_required() && name.is_read_only());
+        assert!(name.invalid().is_some());
+        assert_eq!(name.description(), Some("Missing"));
+        let path = b.node(Role::TextInput, "Path");
+        assert!(path.is_disabled());
+        assert_eq!(path.description(), Some("Managed"));
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {
