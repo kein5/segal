@@ -472,6 +472,7 @@ impl EmitCtx {
             "radio_group" => self.emit_radio_group(el),
             "toggle" => self.emit_toggle(el),
             "select" => self.emit_select(el),
+            "segmented" => self.emit_segmented(el),
             "combobox" => self.emit_combobox(el),
             "settings_command" => self.emit_settings_command(el),
             "named_choice" => self.emit_named_choice(el),
@@ -1359,6 +1360,27 @@ impl EmitCtx {
         let unavailable = attrs.opt_or("unavailable", "&[]", span);
         let call = self.call_segal_fn_expr("select", &[label, value, options, unavailable], span);
         Ok(wrap_response_hooks(call, attrs.opt_raw("on_change"), attrs.opt_raw("on_response"), "changed", span))
+    }
+
+    fn emit_segmented(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
+        let span = el.name.span();
+        let attrs = AttrMap::collect(el, &["label", "value", "items", "compact", "on_change"])?;
+        ensure_no_children(el, "segmented")?;
+        let label = attrs.require("label", span)?;
+        let value = attrs.require("value", span)?;
+        let items = attrs.require("items", span)?;
+        let compact = attrs.opt_or("compact", "false", span);
+        let call = self.call_segal_fn_expr("segmented", &[label, value, items, compact], span);
+        let mut out = Vec::new();
+        if let Some(change) = attrs.opt_raw("on_change") {
+            out.extend(emit_code("if", span));
+            out.extend(call);
+            out.push(brace(change, span));
+        } else {
+            out.extend(call);
+            out.extend(emit_code(";", span));
+        }
+        Ok(TokenStream::from_iter(out))
     }
 
     fn emit_combobox(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

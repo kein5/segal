@@ -517,6 +517,70 @@ pub fn select<V: PartialEq + Clone, T: Display>(
     })
 }
 
+/// One setting value. A disabled segment stays visible in the group.
+#[derive(Clone, Copy)]
+pub struct Segment<'a, V> {
+    pub value: V,
+    pub label: &'a str,
+    pub icon: Option<IconName>,
+    pub disabled: bool,
+}
+impl<'a, V> Segment<'a, V> {
+    pub fn new(value: V, label: &'a str) -> Self {
+        Self { value, label, icon: None, disabled: false }
+    }
+}
+
+/// An exclusive setting, with equal-width segments on a neutral track.
+pub fn segmented<V: PartialEq + Clone>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    value: &mut V,
+    items: &[Segment<'_, V>],
+    compact: bool,
+) -> bool {
+    let p = theme.palette;
+    let scoped = Theme {
+        muted: p.rail,
+        surface: p.surface_elevated,
+        foreground: p.text,
+        muted_foreground: p.description_text,
+        ..ui.theme()
+    };
+    ui.with_theme(scoped, |ui| {
+        ui.stack().w_fill().children(|ui| {
+            let selected = items.iter().position(|item| item.value == *value);
+            let mut bounds = None;
+            let group = ui.segmented(value).w_fill().aria_label(label);
+            let group = if compact { group.small() } else { group };
+            let changed = group.children(|group| {
+                for (i, item) in items.iter().enumerate() {
+                    let button = group.item(item.value.clone(), item.label).disabled(item.disabled);
+                    let button = if let Some(icon) = item.icon { button.icon(icon) } else { button };
+                    let response = button.response();
+                    if selected == Some(i) {
+                        bounds = Some(response.rect());
+                    }
+                }
+            });
+            // Use the laid-out segment, including CPUI's insets and rounding at fractional scales.
+            ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|painter| {
+                if let Some(r) = bounds.filter(|r| r.w > 1. && r.h > 1.) {
+                    let origin = painter.response().rect();
+                    let mut edge = cpui::Path::new();
+                    edge.rounded_rect(
+                        Rect::new(r.x - origin.x + 0.5, r.y - origin.y + 0.5, r.w - 1., r.h - 1.),
+                        scoped.radius_sm,
+                    );
+                    painter.stroke_path(&edge, cpui::StrokeStyle::new(1.), p.field_border);
+                }
+            });
+            changed
+        })
+    })
+}
+
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
@@ -3389,6 +3453,23 @@ mod tests {
         b.key(Key::Escape);
         assert_eq!(b.node(Role::ComboBox, "Output").is_expanded(), Some(false));
         assert_eq!(b.app.0, 2);
+    }
+    #[test]
+    fn segmented_moves_between_enabled_values() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(0, |ui, t, v| {
+                let items =
+                    [Segment::new(0, "A"), Segment { disabled: true, ..Segment::new(1, "B") }, Segment::new(2, "C")];
+                segmented(ui, t, "Mode", v, &items, true);
+            }),
+        );
+        assert!(b.node(Role::RadioButton, "B").is_disabled());
+        b.tab_to(Role::RadioButton, "A");
+        b.key(Key::Right);
+        assert_eq!(b.app.0, 2);
+        b.click(Role::RadioButton, "A");
+        assert_eq!(b.app.0, 0);
     }
     #[test]
     fn slider_steps_and_stops_at_the_bounds() {

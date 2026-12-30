@@ -1310,6 +1310,25 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
     );
     sample!(
+        "segmented",
+        "Segmented",
+        "Choose one mode in place.",
+        imperative: |ui, theme| {
+            let mut mode = ui.local("mode", || 1);
+            let items = [Segment::new(0, "Off"), Segment::new(1, "Auto"), Segment::new(2, "On")];
+            segmented(ui, theme, "Captions", &mut mode, &items, false);
+            ui.local_mut("mode", || 1, |v| *v = mode);
+        },
+        declarative: |ui, theme| {
+            let mut mode = ui.local("mode", || 1);
+            let items = [Segment::new(0, "Off"), Segment::new(1, "Auto"), Segment::new(2, "On")];
+            view!(ui, theme, {
+                <segmented label="Captions" value={&mut mode} items={&items} />
+            });
+            ui.local_mut("mode", || 1, |v| *v = mode);
+        },
+    );
+    sample!(
         "combobox",
         "Combobox",
         "Filter a list and select one option.",
@@ -1540,7 +1559,7 @@ mod tests {
                 );
             }
         });
-        assert_eq!(checked, 38);
+        assert_eq!(checked, 39);
     }
 
     #[test]
@@ -1556,7 +1575,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 50);
+        assert_eq!(total, 51);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
