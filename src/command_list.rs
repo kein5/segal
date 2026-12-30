@@ -246,7 +246,7 @@ impl<Id: Clone + PartialEq> CommandList<Id> {
         }
 
         let height = theme.typography.description * 1.5;
-        ui.row().w_fill().justify_end().px(theme.spacing.xsmall).children(|ui| {
+        ui.row().w_fill().justify_end().px(theme.spacing.medium).children(|ui| {
             let count = ui.text((labels.count)(found, items.len())).text_size(theme.typography.description);
             count.line_height(height).text_color(theme.palette.description_text);
         });
@@ -321,7 +321,8 @@ fn row_height(theme: &SegalTheme) -> f32 {
 }
 
 fn heading(ui: &mut Ui<'_>, theme: &SegalTheme, group: &str) {
-    let row = ui.row().w_fill().min_h(row_height(theme)).px(theme.spacing.small).items_center();
+    let row =
+        ui.row().w_fill().min_h(row_height(theme)).px(theme.spacing.medium).py(theme.spacing.small).items_center();
     row.children(|ui| {
         let text = ui.text(group).text_size(theme.typography.description).font_medium();
         text.text_color(theme.palette.secondary_text).aria_role(Role::Heading).aria_label(group).truncate();
@@ -344,8 +345,8 @@ fn entry<Id>(
     let mut style = Style::row()
         .w_fill()
         .min_h(row_height(theme))
-        .px(theme.spacing.small)
-        .py(theme.spacing.xsmall)
+        .px(theme.spacing.medium)
+        .py(theme.spacing.small)
         .gap(theme.spacing.small)
         .items_center()
         .rounded(theme.radii.control);
@@ -360,7 +361,7 @@ fn entry<Id>(
             let canvas = ui.canvas(size, size).pointer_events_none();
             canvas.paint(|painter| painter.icon(icon, Rect::new(0.0, 0.0, size, size), p.secondary_text));
         }
-        ui.column().w_fill().children(|ui| {
+        ui.column().w_fill().gap(theme.spacing.xsmall).children(|ui| {
             ui.text(item.label).text_color(ink).truncate();
             if !detail.is_empty() {
                 let line = ui.text(detail).text_size(theme.typography.description);
@@ -486,6 +487,26 @@ mod tests {
             self.frame();
             (self.0.input.down, self.0.input.released) = (false, true);
             self.frame();
+        }
+    }
+
+    #[test]
+    fn command_labels_follow_the_spacing_scale() {
+        for scale in [100, 150] {
+            let mut s = Stage::new(scale, 3);
+            s.2.items[0].detail = "Change the pixel size";
+            s.frame();
+            let bounds = |label| s.node(label).unwrap().bounds().unwrap();
+            let heading = bounds("Geometry");
+            let count = bounds("3 of 3");
+            let two_lines = bounds("Resize");
+            let one_line = bounds("Crop");
+            let space = s.2.theme.spacing;
+            assert_eq!(heading.x0 - two_lines.x0, f64::from(space.medium));
+            assert_eq!(two_lines.x1 - count.x1, f64::from(space.medium));
+            assert_eq!(two_lines.y0 - heading.y1, f64::from(space.small));
+            // The detail uses the same type size as the heading.
+            assert_eq!(two_lines.height() - one_line.height(), heading.height() + f64::from(space.xsmall));
         }
     }
 
