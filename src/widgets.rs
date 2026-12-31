@@ -138,18 +138,20 @@ pub fn tabs<V: PartialEq + Clone, T: Display>(
     tabs: &[(V, T)],
 ) -> Response {
     let scoped = tabs_theme(&ui.theme(), theme);
-    // CPUI's tabs never narrow, and a plain row of them would widen what holds it. A scroll area
-    // does not grow with what is in it. It also cuts off what is outside it, the focus ring
-    // included, so it has a ring's width of room inside and starts as far before the row: the
-    // tabs start where the row does, and the ring stays in sight. Where the bar runs past the
-    // window's edge, CPUI draws the ring inside it instead.
+    let mut bar = |ui: &mut Ui<'_>| {
+        ui.row()
+            .border(1.0, theme.palette.border)
+            .rounded(theme.radii.control)
+            .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
+    };
     ui.row().w_fill().h(scoped.control_height).children(|ui| {
-        ui.scroll().flex_row().w_fill().p(FOCUS_RING).offset(-FOCUS_RING, -FOCUS_RING).children(|ui| {
-            ui.row()
-                .border(1.0, theme.palette.border)
-                .rounded(theme.radii.control)
-                .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
-        })
+        if cfg!(feature = "cpui-05") {
+            // CPUI scrolls the strip itself and brings the selected tab into view.
+            bar(ui)
+        } else {
+            // CPUI 0.4 needs a separate viewport with room for the focus ring.
+            ui.scroll().flex_row().w_fill().p(FOCUS_RING).offset(-FOCUS_RING, -FOCUS_RING).children(bar)
+        }
     })
 }
 
@@ -2218,7 +2220,13 @@ mod tests {
         // The page is 480 - 192 (the rail) - 2 × 16 (its padding) wide.
         let (left, right) = (192.0 + 16.0, 480.0 - 16.0);
         let list = stage.rect(Role::TabList, TABS_LABEL);
-        assert!(list.w > right - left, "the tabs are wider than the page: {list:?}");
+        let native_scroll = cfg!(feature = "cpui-05");
+        if native_scroll {
+            assert_eq!(list.w, right - left);
+            assert_eq!(stage.rect(Role::Tab, LONG_PAGES[2].1).w, 0.0);
+        } else {
+            assert!(list.w > right - left, "the tabs are wider than the page: {list:?}");
+        }
         assert_eq!((list.x, list.y, list.h), (left, 16.0, 38.0), "the tabs keep their place and their size");
         let middle = list.y + list.h / 2.0;
         assert_pixel(&stage, (left, middle), p.border, "the bar's hairline on the left");
@@ -2228,14 +2236,18 @@ mod tests {
         let panel = stage.rect(Role::TabPanel, LONG_PAGES[0].1);
         assert_eq!((panel.x, panel.y, panel.w), (left, 16.0 + 38.0 + 12.0, right - left));
 
-        // The keys still reach every tab, and the focus ring shows. The bar runs past the edge
-        // of the window, so CPUI draws the ring inside it.
+        // The 0.4 bar extends beyond the window, so CPUI draws its ring inside.
         stage.tab_to(Role::TabList, TABS_LABEL);
         let ring = stage.ctx.theme().ring;
-        assert_pixel(&stage, (left + 1.0, middle), on(p.canvas, ring), "the focus ring");
-        assert_pixel(&stage, (left + 20.0, list.y + 1.0), on(p.canvas, ring), "the focus ring on top");
+        let inset = if native_scroll { -2.0 } else { 1.0 };
+        assert_pixel(&stage, (left + inset, middle), on(p.canvas, ring), "the focus ring");
+        assert_pixel(&stage, (left + 20.0, list.y + inset), on(p.canvas, ring), "the focus ring on top");
         stage.key(Key::End);
         assert_eq!(stage.app.page, 2);
+        if native_scroll {
+            let last = stage.rect(Role::Tab, LONG_PAGES[2].1);
+            assert!(last.w > 0.0 && last.x + last.w <= right, "{last:?}");
+        }
     }
 
     #[test]
@@ -2789,11 +2801,16 @@ mod tests {
                     // in `tabs_too_wide_for_their_container_scroll_sideways`.
                     let bar = stage.rect(Role::TabList, TABS_LABEL);
                     assert!(bar.x >= rail.x + rail.w && bar.h >= 24.0, "{at}: the tabs: {bar:?}");
-                    for (_, name) in pages {
+                    check(&stage, Role::TabPanel, pages[0].1);
+                    stage.tab_to(Role::TabList, TABS_LABEL);
+                    for (i, &(_, name)) in pages.iter().enumerate() {
+                        if i > 0 {
+                            stage.key(Key::Right);
+                        }
                         let tab = stage.rect(Role::Tab, name);
                         assert!(tab.w >= 1.0 && tab.h >= 24.0, "{at}: tab {name}: {tab:?}");
                     }
-                    check(&stage, Role::TabPanel, pages[0].1);
+                    stage.key(Key::Home);
                     check(&stage, Role::ComboBox, ENGINE_LABEL);
                     check(&stage, Role::ProgressIndicator, DOWNLOAD_LABEL);
                     check(&stage, Role::ProgressIndicator, START_LABEL);
