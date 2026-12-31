@@ -58,15 +58,6 @@
   --syntax-call:#9ecbff;
   --syntax-field:#f4abae;
 }
-:root[data-theme="graphite"] {
-  --syntax-string:var(--soft);
-  --syntax-keyword:var(--ink);
-  --syntax-accent:var(--ink);
-  --syntax-number:var(--soft);
-  --syntax-type:var(--ink);
-  --syntax-call:var(--soft);
-  --syntax-field:var(--soft);
-}
 :root[data-theme-mode="light"] {
   --highlight:var(--primary-active, LinkText);
   color-scheme: light;
