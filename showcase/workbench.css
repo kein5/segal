@@ -31,7 +31,7 @@
 .segments { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; height:32px; font-size:13px }
 .segments button { padding:0 5px; line-height:1.1 }
 [data-frame] [aria-pressed=true] { color:var(--highlight); font-weight:600 }
-.booting main,main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
+:is([data-boot-page="home"],[data-boot-page="components"]) main,main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .intro,.actions,.source-head,.session,.catalog-heading,.catalog-tools,.category-rail :is(span,button),.bench [data-template] {
   display:flex; gap:var(--space-small); align-items:center; justify-content:space-between
 }
@@ -153,11 +153,11 @@
 .catalog .stage iframe { max-width:none }
 
 /* The shell shares the hero typography and the workbench's first pane dimensions. */
-.home-shell { display:none }
+.home-shell,.page-shell { display:none }
 /* Reserve the comparisons below the fold so the scrollbar is present from first paint. */
 .booting .home-shell::after { content:""; display:block; height:670px }
-.booting .home-shell { display:block; container-type:inline-size }
-.booting, .loading-frame {
+[data-boot-page="home"] .home-shell { display:block; container-type:inline-size }
+:root {
   --ghost:color-mix(in srgb,var(--canvas),#888 19%);
   --ghost-panel:color-mix(in srgb,var(--canvas),#888 8%)
 }
@@ -167,6 +167,82 @@
   content:""; position:absolute; width:min(520px,60%); height:16px;
   border-radius:5px; background:var(--ghost)
 }
+/* Deep links reserve the rail, heading and content area before routing. */
+.booting:not([data-boot-page="home"]) .page-shell {
+  display:grid; grid-template-columns:var(--size-rail,208px) minmax(0,1fr); gap:24px; min-height:100vh
+}
+.booting:is([data-boot-page="tokens"],[data-boot-page="motion"],[data-boot-page="api"]) main {
+  width:min(1600px,95%); padding-top:24px
+}
+.loading-rail,.loading-grid > div,[data-boot-page="components"] .loading-grid::before {
+  border:1px solid var(--ghost); border-radius:10px; background:var(--ghost-panel); padding:20px
+}
+.loading-rail { height:min(560px,75vh) }
+.loading-rail::before,.loading-grid > div::before,.loading-body::before,.loading-body::after {
+  content:""; display:block; height:12px; width:62%; background:var(--ghost); border-radius:5px
+}
+.loading-rail::before { box-shadow:0 40px var(--ghost),0 80px var(--ghost),0 120px var(--ghost),0 160px var(--ghost),0 200px var(--ghost) }
+.loading-body { display:flex; flex-direction:column; gap:12px }
+.loading-body::before { width:min(45%,240px); height:24px }
+.loading-body::after { width:min(80%,460px); margin-bottom:24px }
+.loading-grid { order:1; display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)) }
+.loading-grid > div { min-height:210px }
+[data-boot-page="components"] .loading-body::after { margin-bottom:10px }
+[data-boot-page="components"] .loading-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
+/* Reserve space for the search field and layout controls, which wrap on mobile. */
+[data-boot-page="components"] .loading-grid::before { content:""; box-sizing:border-box; grid-column:1/-1; height:56px }
+[data-boot-page="components"] .loading-grid > div { min-height:234px }
+[data-boot-page="templates"] .loading-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+[data-boot-page="templates"] .loading-grid > div { aspect-ratio:8/6 }
+.booting:is([data-boot-page$="-detail"],[data-boot-page="templates"]) .page-shell { grid-template-columns:minmax(0,1fr) }
+:is([data-boot-page$="-detail"],[data-boot-page="templates"]) .loading-rail { display:none }
+:is([data-boot-page$="-detail"],[data-boot-page="templates"]) .loading-body::before {
+  height:clamp(36px,4vw,52px); margin-bottom:18px
+}
+[data-boot-page$="-detail"] .page-shell { max-width:800px; margin:auto; padding-top:52px }
+[data-boot-page$="-detail"] .loading-grid > div:nth-child(n+3),
+[data-boot-page="templates-detail"] .loading-grid > div + div { display:none }
+[data-boot-page="components-detail"] .loading-grid > div { min-height:248px }
+.booting[data-boot-page="templates-detail"] .page-shell { max-width:962px; min-height:0 }
+[data-boot-page="templates-detail"] .loading-grid > div { aspect-ratio:8/5 }
+:is([data-boot-page$="-detail"],[data-boot-page="tokens"],[data-boot-page="api"]) .loading-grid { grid-template-columns:1fr }
+:is([data-boot-page="tokens"],[data-boot-page="api"]) .loading-grid > div { min-height:60px }
+@media(min-width:1280px) {
+  [data-boot-page="motion"] .loading-grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@media(max-width:1199px) {
+  [data-boot-page="components"] .loading-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(max-width:960px) {
+  .booting:not([data-boot-page="home"]) .page-shell { grid-template-columns:minmax(0,1fr); align-content:start; gap:16px }
+  .booting:is([data-boot-page="tokens"],[data-boot-page="motion"],[data-boot-page="api"]) main { padding-top:16px }
+  .loading-rail { height:40px; padding:12px; overflow:hidden }
+}
+@media(max-width:800px) {
+  [data-boot-page="templates"] .loading-grid { grid-template-columns:1fr }
+}
+@media(max-width:720px) {
+  [data-boot-page="components"] .loading-grid { grid-template-columns:1fr }
+  [data-boot-page="components"] .loading-grid::before { height:96px; margin-top:48px }
+}
+@media(max-width:650px) {
+  :is([data-boot-page$="-detail"],[data-boot-page="templates"]) .loading-body::before { margin-bottom:8px }
+}
+/* Each lazy preview keeps its own placeholder until a frame or a fallback is visible. */
+:is(.catalog .tile,.catalog-tools,.category-rail):not(.painted) {
+  border-radius:var(--radius-group); background:var(--ghost-panel); box-shadow:inset 0 0 0 1px var(--ghost)
+}
+:is(.catalog,.detail,.templates,.motion) .stage { position:relative }
+.motion .stage[aria-busy] > *, .stage > canvas[data-id]:not([data-rendered-key]) { visibility:hidden }
+.loading-grid > div::after,
+.motion .stage[aria-busy]::after,
+:is(.catalog,.detail,.templates,.motion) .stage:has(> .wasm-fallback[hidden]):not(:has(> canvas[data-rendered-key],> iframe:not([inert])))::after {
+  content:""; display:block; width:68%; height:10px; border-radius:5px; background:var(--ghost);
+  box-shadow:0 24px var(--ghost),0 48px var(--ghost); pointer-events:none
+}
+.loading-grid > div::after { margin-top:30px; width:86% }
+:is([data-boot-page="tokens"],[data-boot-page="api"]) .loading-grid > div::after { display:none }
+:is(.catalog,.detail,.templates,.motion) .stage::after { position:absolute; top:calc(50% - 29px); left:16% }
 .home-shell .intro { gap:8px }
 .home-shell .intro > div:first-child { width:min(100%,26rem) }
 .home-shell :is(h1,p,.actions) { background:var(--ghost); border-radius:6px }

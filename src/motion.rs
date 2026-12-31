@@ -21,20 +21,15 @@ use crate::SegalMotion;
 use crate::cpui::{MotionEffect, Ui};
 
 impl SegalMotion {
-    /// Timed positions of a selection moving by a signed distance in logical pixels.
-    /// Interpolate each leg with [MotionCurve::EaseInOut]. The first column is in seconds.
+    /// Samples of one [MotionCurve::EaseOutQuint] selection slide, in seconds and logical pixels.
+    /// Apply the curve once over the whole duration when sampling between these points.
     /// A reduced-motion theme returns the destination at time zero.
     pub fn selection_path(self, distance: f32) -> [(f32, f32); 4] {
-        let duration = self.effective_normal() * 1.4;
+        let duration = self.effective_normal();
         if duration <= 0. {
             return [(0., distance); 4];
         }
-        [
-            (0., 0.),
-            (duration * 0.18, -(distance * 0.06).clamp(-2.5, 2.5)),
-            (duration * 0.72, distance + (distance * 0.08).clamp(-3., 3.)),
-            (duration, distance),
-        ]
+        [0., 0.25, 0.5, 1.].map(|t| (duration * t, distance * MotionCurve::EaseOutQuint.sample(t)))
     }
 }
 
@@ -50,13 +45,8 @@ impl SelectionSlide {
     fn position(&self, motion: SegalMotion, now: Duration) -> f32 {
         let Some(start) = self.start else { return self.to };
         let elapsed = now.saturating_sub(start).as_secs_f32();
-        let path = motion.selection_path(self.to - self.from);
-        for (&(a, x), &(b, y)) in path.iter().zip(&path[1..]) {
-            if elapsed < b {
-                return self.from + x + (y - x) * MotionCurve::EaseInOut.sample((elapsed - a) / (b - a));
-            }
-        }
-        self.to
+        let progress = MotionCurve::EaseOutQuint.sample(elapsed / motion.effective_normal());
+        self.from + (self.to - self.from) * progress
     }
 
     fn update(&mut self, motion: SegalMotion, now: Duration, target: f32, changed: bool) -> f32 {
@@ -69,7 +59,7 @@ impl SelectionSlide {
         }
         self.to = target;
         if let Some(start) = self.start
-            && now.saturating_sub(start).as_secs_f32() >= motion.selection_path(target - self.from)[3].0
+            && now.saturating_sub(start).as_secs_f32() >= motion.effective_normal()
         {
             self.start = None;
         }
@@ -142,6 +132,8 @@ pub enum MotionCurve {
     EaseIn,
     /// Cubic deceleration.
     EaseOut,
+    /// Quintic deceleration for moving a selection directly to its destination.
+    EaseOutQuint,
     /// Smooth acceleration and deceleration.
     EaseInOut,
     /// Underdamped unit mass, stiffness 225, damping 12, initial velocity zero.
@@ -149,12 +141,16 @@ pub enum MotionCurve {
 }
 
 impl MotionCurve {
+    /// All easing curves in the motion catalog.
+    pub const ALL: [Self; 5] = [Self::EaseIn, Self::EaseOut, Self::EaseOutQuint, Self::EaseInOut, Self::ArrivalSpring];
+
     /// Progress from zero to one. Only the spring can overshoot.
     pub fn sample(self, fraction: f32) -> f32 {
         let t = fraction.clamp(0.0, 1.0);
         match self {
             Self::EaseIn => t * t * t,
             Self::EaseOut => 1.0 - (1.0 - t).powi(3),
+            Self::EaseOutQuint => 1.0 - (1.0 - t).powi(5),
             Self::EaseInOut => t * t * (3.0 - 2.0 * t),
             Self::ArrivalSpring => {
                 // Step response of x'' + 12x' + 225x = 225. Normalize the small
@@ -310,15 +306,23 @@ mod tests {
     use MotionPreset::*;
 
     #[test]
-    fn selection_pulls_back_crosses_and_lands_in_both_directions() {
+    fn selection_moves_directly_to_the_target_in_both_directions() {
         let motion = SegalMotion::default_motion();
         for distance in [-400., -42., 42., 400.] {
             let mut slide = SelectionSlide::default();
-            let mut at = |ms| slide.update(motion, Duration::from_millis(ms), distance, true);
-            assert_eq!(at(0), 0.);
-            assert!((at(50) + 2.5 * distance.signum()).abs() < 0.01);
-            assert!((at(202) - distance - 3. * distance.signum()).abs() < 0.01);
-            assert_eq!(at(280), distance);
+            let mut previous = 0.;
+            for ms in 0..=200 {
+                let position = slide.update(motion, Duration::from_millis(ms), distance, ms == 0);
+                let progress = position / distance;
+                assert!((previous..=1.).contains(&progress));
+                assert!((progress - (1. - (1. - ms as f32 / 200.).powi(5))).abs() < 1e-6);
+                previous = progress;
+            }
+            assert_eq!(previous, 1.);
+            assert!(slide.start.is_none());
+            let path = motion.selection_path(distance);
+            assert_eq!(path[2], (0.1, distance * 31. / 32.));
+            assert_eq!(path[3], (0.2, distance));
         }
     }
 
@@ -349,7 +353,7 @@ mod tests {
     #[test]
     fn curves_land_exactly_and_only_the_spring_reverses() {
         use MotionCurve::*;
-        for curve in [EaseIn, EaseOut, EaseInOut, ArrivalSpring] {
+        for curve in MotionCurve::ALL {
             assert_eq!(curve.sample(-1.0), 0.0);
             assert_eq!(curve.sample(0.0), 0.0);
             assert_eq!(curve.sample(1.0), 1.0);

@@ -318,6 +318,15 @@ fn main() {
         }
         data.push_str("],\n");
     }
+    data.push_str("];\nconst curveNames = [");
+    for curve in MotionCurve::ALL {
+        write!(data, "\"{curve:?}\",").unwrap();
+    }
+    writeln!(data, "];\nconst selectionMs = {};", (theme.motion.effective_normal() * 1000.).round()).unwrap();
+    write!(data, "const spinnerPatterns = [").unwrap();
+    for pattern in SpinnerPattern::ALL {
+        write!(data, "\"{pattern:?}\",").unwrap();
+    }
     data.push_str("];\n");
     fs::write(out.join("samples.js"), data).unwrap();
 }
@@ -683,17 +692,17 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Spinner",
         "Show that work is in progress without a percentage.",
         imperative: |ui, theme| {
-            ui.row().items_center().gap(theme.spacing.large).children(|ui| {
-                for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
-                    spinner(ui, theme, "Loading", size);
+            ui.row().items_center().gap(theme.spacing.medium).children(|ui| {
+                for pattern in SpinnerPattern::ALL {
+                    spinner_with_pattern(ui, theme, "Loading", SpinnerSize::Large, pattern);
                 }
             });
         },
         declarative: |ui, theme| {
             view!(ui, theme, {
-                <row class="items-center gap-lg">
-                    for size in [SpinnerSize::Small, SpinnerSize::Medium, SpinnerSize::Large] {
-                        <spinner label="Loading" size={size} />
+                <row class="items-center gap-md">
+                    for pattern in SpinnerPattern::ALL {
+                        <spinner label="Loading" size={SpinnerSize::Large} pattern={pattern} />
                     }
                 </row>
             });
@@ -1945,9 +1954,55 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
     );
 }
 
+// Sample the continuous ring between the other patterns' discrete steps.
+#[cfg(any(target_arch = "wasm32", test))]
+const SPINNER_FRAMES: u32 = SpinnerPattern::STEPS * 3;
+
+// Render a complete cycle once so scrubbing never starts a second animation clock.
+#[cfg(any(target_arch = "wasm32", test))]
+fn spinner_frames(theme: SegalTheme) -> Vec<u32> {
+    struct Cycle(SegalTheme, u32);
+    impl App for Cycle {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.column().fill().gap(0.).bg(self.0.palette.canvas).children(|ui| {
+                for step in 0..self.1 {
+                    let elapsed = std::time::Duration::from_secs_f32((step as f32 + 0.5) / SPINNER_FRAMES as f32);
+                    ui.row().w_fill().h(56.).center().gap(self.0.spacing.medium).children(|ui| {
+                        for pattern in SpinnerPattern::ALL {
+                            pattern.show_at(ui, &self.0, "Loading", SpinnerSize::Large, elapsed);
+                        }
+                    });
+                }
+            });
+        }
+    }
+    let mut ctx = Context::new(theme.to_cpui_theme());
+    // Reuse one raster for reduced motion so subpixel rounding cannot shimmer between rows.
+    let count = if theme.motion.reduced { 1 } else { SPINNER_FRAMES };
+    let mut target = Offscreen::with_fonts(300., 56. * count as f32, 2., &fonts()).unwrap().with_threads(1);
+    ctx.frame(&mut target, &mut Cycle(theme, count));
+    target.snapshot().pixels.clone()
+}
+
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spinner_timeline_changes_only_with_motion_enabled() {
+        for reduced in [false, true] {
+            let pixels = spinner_frames(SegalTheme::default().with_reduced_motion(reduced));
+            let (frames, remainder) = pixels.as_chunks::<{ 600 * 112 }>();
+            assert!(remainder.is_empty());
+            if reduced {
+                assert_eq!(frames.len(), 1);
+                assert!(frames[0].iter().any(|&pixel| pixel != frames[0][0]));
+            } else {
+                assert_eq!(frames.len(), SPINNER_FRAMES as usize);
+                assert!(frames.windows(2).all(|pair| pair[0] != pair[1]));
+            }
+        }
+    }
 
     #[test]
     fn glass_changes_each_component_on_a_plain_canvas() {
@@ -2100,6 +2155,12 @@ mod web {
         Ok(showcase_theme(preset.colors).with_reduced_motion(reduced))
     }
 
+    // Use the same samples for selection keyframes and the motion catalog.
+    #[wasm_bindgen]
+    pub fn sample_curves() -> Vec<f32> {
+        MotionCurve::ALL.into_iter().flat_map(|curve| (0..=100).map(move |i| curve.sample(i as f32 / 100.))).collect()
+    }
+
     // One triplet per card in the same order as the generated catalog.
     #[wasm_bindgen]
     pub fn sample_motion(reduced: bool, elapsed_ms: f32) -> Vec<f32> {
@@ -2111,15 +2172,6 @@ mod web {
                 let value = spec.sample(elapsed_ms / spec.duration_ms.max(1) as f32);
                 [value.opacity, value.scale, value.offset_x]
             })
-            .collect()
-    }
-
-    #[wasm_bindgen]
-    pub fn selection_path(distance: f32) -> Vec<f32> {
-        SegalMotion::default_motion()
-            .selection_path(distance)
-            .into_iter()
-            .flat_map(|(time, position)| [time, position])
             .collect()
     }
 
@@ -2150,6 +2202,9 @@ mod web {
         glass: bool,
     ) -> Result<Vec<u8>, JsValue> {
         let theme = theme(preset, reduced)?.with_glass(glass);
+        if id == "spinner-cycle" {
+            return Ok(rgba(spinner_frames(theme)));
+        }
         if let Some(id) = id.strip_prefix("template-") {
             let pixels = templates::snapshot(id, theme.with_reduced_motion(true)).ok_or("Unknown template")?;
             return Ok(rgba(pixels));
