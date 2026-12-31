@@ -32,7 +32,7 @@ const ROW_END: f32 = ROW_INSET_X - crate::widgets::SWITCH_END_GAP;
 const ROW_GAP: f32 = 4.;
 /// How much of the selection's color the ground of the selected row has. In full it is too light for
 /// the groove of a switch that is off.
-const SELECTED_GROUND: f32 = 0.65;
+pub(crate) const SELECTED_GROUND: f32 = 0.65;
 
 /// The ground of the selected row, over the color the list stands on.
 pub(crate) fn selected_ground(palette: &SegalPalette) -> Color {

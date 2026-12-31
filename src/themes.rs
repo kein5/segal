@@ -18,6 +18,7 @@ use cpui::Color;
 use crate::color::{
     Oklch, Rgb, contrast, from_oklch, from_oklch_keeping_hue, from_u32, luminance, parse_hex, to_oklch, to_u32,
 };
+use crate::node_card::INACTIVE_OPACITY;
 use crate::tokens::{FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, SegalTheme, tint_over};
 
 /// The preset name of the user's own two colors.
@@ -426,7 +427,11 @@ impl SegalPalette {
 
         let base = to_oklch(colors.base);
         let accent = to_oklch(colors.accent);
-        let base_chroma = base.chroma.min(0.03);
+        // These presets keep a faint tint on near-white surfaces. Lift darker neutrals
+        // before the contrast checks so field borders and text can still darken as needed.
+        let pastel = ALL_PRESETS.iter().any(|p| p.colors == colors && matches!(p.id, "airmail" | "petal" | "iris"));
+        let base_chroma = base.chroma.min(if pastel { 0.012 } else { 0.03 });
+        let neutral_lightness = |l: f64| if pastel { l + 0.016_f64.min((1.0 - l) * 0.5) } else { l };
 
         let make_step =
             |lightness: f64, chroma: f64, hue: f64| from_oklch_keeping_hue(Oklch { lightness, chroma, hue });
@@ -442,11 +447,11 @@ impl SegalPalette {
 
         // Light grounds and surfaces: step 50 is the crispest elevated white, 200 the canvas,
         // 300 the recessed rail, 400 hairline dividers / grooves / hover fill.
-        let n50 = make_step(0.996, base_chroma * 0.25, base.hue);
-        let n100 = make_step(0.980, base_chroma * 0.60, base.hue);
-        let n200 = make_step(0.959, base_chroma, base.hue);
-        let n300 = make_step(0.931, base_chroma, base.hue);
-        let n400 = make_step(0.864, base_chroma, base.hue);
+        let n50 = make_step(neutral_lightness(0.996), base_chroma * 0.25, base.hue);
+        let n100 = make_step(neutral_lightness(0.980), base_chroma * 0.60, base.hue);
+        let n200 = make_step(neutral_lightness(0.959), base_chroma, base.hue);
+        let n300 = make_step(neutral_lightness(0.931), base_chroma, base.hue);
+        let n400 = make_step(neutral_lightness(0.864), base_chroma, base.hue);
 
         // Light brand tints (50..300), with step 100 as the selection fill.
         let b50 = make_step(0.955, accent.chroma * 0.16, accent.hue);
@@ -454,32 +459,35 @@ impl SegalPalette {
         let b200 = make_step(0.840, accent.chroma * 0.45, accent.hue);
         let b300 = make_step(0.720, accent.chroma * 0.72, accent.hue);
 
-        // Selected item row ground over the rail (`item_list::selected_ground` uses alpha 0.65).
-        let selected_row = blend(b100, n300, 0.65);
+        let row = tint_over(to_color(b100).alpha(crate::item_list::SELECTED_GROUND), to_color(n300));
+        let selected_row = rgb_of(row);
 
         // Dark neutral roles (500..900), strictly decreasing in OKLCH lightness.
-        let n500 = darken_until(0.559, base_chroma, base.hue, &|c| {
+        let n500 = darken_until(neutral_lightness(0.559), base_chroma, base.hue, &|c| {
             contrast(c, n100) >= 3.5
                 && [n50, n200, n300, selected_row].into_iter().all(|g| contrast(c, g) >= 3.0)
                 && contrast([255, 255, 255], c) >= 3.0
         });
-        let n600_start = 0.439_f64.min(to_oklch(n500).lightness - 0.04);
+        let n600_start = neutral_lightness(0.439).min(to_oklch(n500).lightness - 0.04);
         let n600 = darken_until(n600_start, base_chroma, base.hue, &|c| {
             [n50, n100, n200, n300].into_iter().all(|g| contrast(c, g) >= 4.5)
         });
-        let n700_start = 0.285_f64.min(to_oklch(n600).lightness - 0.04);
+        let n700_start = neutral_lightness(0.285).min(to_oklch(n600).lightness - 0.04);
         let n700 = darken_until(n700_start, base_chroma, base.hue, &|c| {
+            // Rounding both layers can hide a low-contrast Off mark on the selected row.
+            let off = tint_over(to_color(c).alpha(INACTIVE_OPACITY), row);
             [n50, n100, n200, n300, b100].into_iter().all(|g| contrast(c, g) >= 4.5)
                 && contrast(blend(c, n100, 0.8), n100) >= 4.5
-                && contrast(blend(c, selected_row, 0.52), selected_row) >= 3.0
+                && contrast(blend(c, selected_row, INACTIVE_OPACITY), selected_row) >= 3.0
+                && crate::tokens::contrast_ratio(off, row) >= 3.0
         });
-        let n800_start = 0.215_f64.min(to_oklch(n700).lightness - 0.04);
+        let n800_start = neutral_lightness(0.215).min(to_oklch(n700).lightness - 0.04);
         let n800 = darken_until(n800_start, base_chroma, base.hue, &|c| {
             [n50, n100, n200, n300, n400, b100, selected_row].into_iter().all(|g| contrast(c, g) >= 4.5)
                 && contrast(blend(c, n100, 0.72), n100) >= 4.5
                 && contrast(blend(c, n200, 0.72), n200) >= 4.5
         });
-        let n900_start = 0.155_f64.min(to_oklch(n800).lightness - 0.04);
+        let n900_start = neutral_lightness(0.155).min(to_oklch(n800).lightness - 0.04);
         let n900 = make_step(n900_start.max(0.05), base_chroma, base.hue);
 
         // Dark brand roles (400..900), strictly decreasing in OKLCH lightness.
@@ -803,6 +811,17 @@ mod tests {
                 assert!(new.lightness < old.lightness, "{} {name}", preset.id);
                 assert!(new.chroma <= old.chroma + 0.001, "{} {name}", preset.id);
             }
+        }
+    }
+
+    #[test]
+    fn pastel_presets_keep_their_primary_colors_on_near_white_canvases() {
+        for (id, primary) in [("airmail", 0x01699c), ("petal", 0xa62767), ("iris", 0x7143b6)] {
+            let palette = SegalTheme::for_setting(id, "#123456", "#abcdef").palette;
+            assert_eq!(palette.primary, Color::hex(primary), "{id}");
+            let c = palette.canvas;
+            let canvas = to_oklch([c.r, c.g, c.b].map(|v| (v * 255.0).round() as u8));
+            assert!(canvas.lightness >= 0.97 && canvas.chroma <= 0.015, "{id}: {canvas:?}");
         }
     }
 
