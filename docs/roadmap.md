@@ -11,8 +11,8 @@ stages, [design.md](design.md) for the shadcn/ui mapping, and
 [public-api-0.1.md](public-api-0.1.md) for the original API inventory from #211.
 
 The six presets and two modes below describe the original proposal.
-The [current catalog](../src/themes.rs) has eleven presets, six dark and
-five light. Each preset has one mode.
+The [current catalog](../src/themes.rs) has twelve presets, six dark and
+six light. Each preset has one mode.
 
 ## CPUI 0.4.2 update, 21 December 2026
 

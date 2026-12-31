@@ -148,6 +148,7 @@ impl ThemePreset {
             "papyrus" => "Papyrus",
             "airmail" => "Airmail",
             "petal" => "Petal",
+            "iris" => "Iris",
             id => id,
         }
     }
@@ -166,6 +167,7 @@ pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
     ThemePreset { id: "airmail", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
     ThemePreset { id: "petal", colors: ThemeColors::from_rgb(0xffe5ef, 0xb13270).with_light(true) },
+    ThemePreset { id: "iris", colors: ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true) },
 ];
 
 /// The original nine presets, retained for callers that depend on the array length.
@@ -684,7 +686,7 @@ mod tests {
         // The TypeScript reference lists the six dark presets only.
         let dark_presets = ALL_PRESETS.iter().filter(|preset| !preset.colors.is_light()).count();
         assert_eq!(dark_presets, expected.len());
-        assert_eq!(ALL_PRESETS.len(), expected.len() + 5);
+        assert_eq!(ALL_PRESETS.len(), expected.len() + 6);
         assert_eq!(PRESETS.len(), expected.len() + 3);
         // The file keeps the order from when Lilac was the default.
         for expected in &expected {
@@ -811,7 +813,7 @@ mod tests {
             names,
             [
                 "Graphite", "Lilac", "Midnight", "Lagoon", "Forest", "Rose", "Diurnal", "Tabloid", "Papyrus",
-                "Airmail", "Petal"
+                "Airmail", "Petal", "Iris"
             ]
         );
         assert_eq!(ThemePreset { id: "my_own", colors: ThemeColors::DEFAULT }.name(), "my_own");

@@ -14,7 +14,7 @@
 //! ```
 //!
 //! [`SegalTheme`] defines colors, typography, spacing, radii and motion.
-//! [`themes`] provides eleven presets (six dark and five light) and derives palettes from custom colors.
+//! [`themes`] provides twelve presets (six dark and six light) and derives palettes from custom colors.
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,

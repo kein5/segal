@@ -205,6 +205,19 @@ canvas:"#ffeaf2",rail:"#f8e1ea",surface:"#fef6f9",surface_elevated:"#fffdfe",dia
 [800,"#590132","#23151b"],
 [900,"#3f0122","#15070d"],
 ]},
+{id:"iris",name:"Iris",light:true,roles:{
+canvas:"#f3eeff",rail:"#ebe5fa",surface:"#f9f7fe",surface_elevated:"#fefdff",dialog:"#fefdff",dialog_border:"#777283",border:"#d5cfe4",primary:"#7143b6",primary_hover:"#7e55c2",primary_active:"#6233a4",on_primary:"#fefdff",selected:"#e9e1fe",focus:"#3a1369",text:"#1b1625",secondary_text:"#2b2636",field_border:"#777283",description_text:"#544f60",state_active:"#6233a4",state_warning:"#8b5800",state_failed:"#ab3d3d",},colors:[
+[50,"#f1ecff","#fefdff"],
+[100,"#e9e1fe","#f9f7fe"],
+[200,"#d1c1f8","#f3eeff"],
+[300,"#ae92e8","#ebe5fa"],
+[400,"#7e55c2","#d5cfe4"],
+[500,"#7143b6","#777283"],
+[600,"#6233a4","#544f60"],
+[700,"#4f2289","#2b2636"],
+[800,"#3a1369","#1b1625"],
+[900,"#28094c","#0e0917"],
+]},
 ];
 const metrics = {rail:208,control:40,compact:32};
 const tokens = {

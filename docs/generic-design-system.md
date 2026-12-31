@@ -7,8 +7,8 @@ Use that window as the independent test consumer. Use ASTAROT to test upgrades
 of a real application.
 
 The six presets and two modes below describe the original proposal.
-The [current catalog](../src/themes.rs) has eleven presets, six dark and
-five light. Each preset has one mode.
+The [current catalog](../src/themes.rs) has twelve presets, six dark and
+six light. Each preset has one mode.
 
 ## Where the boundary belongs
 
