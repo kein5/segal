@@ -55,7 +55,8 @@ function bindFrames() {
 }
 
 function segments(axis, labels, selected, choices) {
-  return `<div class="segments" role="group" aria-label="${t(axis)}" data-frame="segments"
+  const frame = axis === "style" ? "code-style" : "segments";
+  return `<div class="segments" role="group" aria-label="${t(axis)}" data-frame="${frame}"
     data-active="${selected}" data-choice="${labels.length}">` +
     labels.map((label,i) => `<button data-axis="${axis}" data-key="${choices?.[i] ?? i}"
       aria-pressed="${i === selected}">${label}</button>`).join("") + "</div>";

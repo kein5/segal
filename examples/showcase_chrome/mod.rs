@@ -169,9 +169,17 @@ impl App for Frame {
                     },
                 );
             }
-            "segments" => {
+            "segments" | "code-style" => {
+                // The workbench header already uses the regular segment track color.
+                let mut track = *t;
+                if self.kind == "code-style" {
+                    track.palette.rail = p.border;
+                    if !p.is_light() {
+                        track.palette.surface_elevated = p.rail;
+                    }
+                }
                 let entries: Vec<_> = (0..self.choice).map(|i| Segment::new(i, " ")).collect();
-                segmented(ui, t, "Options", &mut self.active, &entries, true);
+                segmented(ui, &track, "Options", &mut self.active, &entries, true);
             }
             "primary" => {
                 ui.button(" ").w_fill().small().primary();
@@ -224,6 +232,7 @@ pub(super) fn render(
         || height > 4096
         || (kind == "grid" && !matches!(choice, 1 | 2))
         || (kind == "segments" && !(1..=8).contains(&choice))
+        || (kind == "code-style" && choice != 2)
     {
         return None;
     }
@@ -273,6 +282,21 @@ mod tests {
             assert_eq!(slots, glass_slots, "{kind}");
             let changed = plain.iter().zip(tinted).filter(|(a, b)| **a != *b).count();
             assert!(changed > plain.len() / 10, "{kind}: {changed} pixels");
+        }
+    }
+
+    #[test]
+    fn code_style_has_one_track_behind_both_options() {
+        for id in ["graphite", "paper"] {
+            let theme = SegalTheme::for_setting(id, "#123456", "#abcdef");
+            let pixels = |active| render("code-style", theme, 180, 32, active, 2).unwrap().0;
+            let (left, right) = (pixels(0), pixels(1));
+            let (a, b) = (16 * 180 + 40, 16 * 180 + 140);
+            assert_eq!(left[a], right[b]);
+            assert_eq!(left[b], right[a]);
+            assert_ne!(left[a], left[b]);
+            let normal = render("segments", theme, 180, 32, 0, 2).unwrap().0;
+            assert_ne!(left[b], normal[b]);
         }
     }
 
