@@ -310,7 +310,7 @@ pub fn paint_graph_grid(p: &mut Painter<'_>, theme: &SegalTheme, view: GraphView
     while gap < GRID_MIN_GAP {
         gap *= 2.0;
     }
-    let (color, r) = (theme.palette.border, crate::widgets::scale(theme));
+    let (color, r) = (theme.control_palette().border, crate::widgets::scale(theme));
     let first = |pan: f32| pan.rem_euclid(gap);
     let mut y = first(view.pan.1);
     while y < h {

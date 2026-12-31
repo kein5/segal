@@ -691,7 +691,8 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         // switch. The keyboard adds a ring and leaves the color, and a press adds none, so the row
         // just opened looks like any selected one. The name is higher than the box of its row and
         // takes the gap to the next one.
-        let selected = selected_ground(&theme.palette);
+        let palette = theme.control_palette();
+        let selected = selected_ground(&palette);
         let plain = selected.alpha(0.);
         // The ring around the row is the one of the name too, which would have its own higher one.
         let base = ui.theme();
@@ -710,8 +711,8 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                 .pr(end_padding)
                 .rounded(theme.radii.control)
                 .bg(plain.mix(selected, selection))
-                .when(picked && !active, |r| r.bg(theme.palette.surface_elevated))
-                .when(!locked && !picked && !active, |r| r.hover(|r| r.bg(theme.palette.surface)))
+                .when(picked && !active, |r| r.bg(palette.surface_elevated))
+                .when(!locked && !picked && !active, |r| r.hover(|r| r.bg(palette.surface)))
                 .when(!locked, |r| r.active(|r| r.bg(theme.palette.primary_active)))
                 .children(|ui| {
                     let name = ui
@@ -951,7 +952,7 @@ impl<Id: Copy, Icon: Copy> StatusCard<'_, Id, Icon> {
         mut draw_icon: impl FnMut(&mut Painter<'_>, Icon, Rect, Color),
     ) -> Option<Id> {
         let s = scale(theme);
-        let c = theme.palette;
+        let c = theme.control_palette();
         ui.column()
             .w_fill()
             .p(if compact { 5. } else { 10. } * s)

@@ -13,11 +13,14 @@ const KEY_INSET: f32 = 7.0;
 /// The actual binding supplied by the host, for example "Ctrl K" or "⌘K".
 pub fn shortcut_hint(ui: &mut Ui<'_>, theme: &SegalTheme, binding: &str) {
     let scale = crate::widgets::scale(theme);
-    ui.row().px(KEY_INSET * scale).py(2.0 * scale).rounded(theme.radii.small).bg(theme.palette.surface).children(
-        |ui| {
+    ui.row()
+        .px(KEY_INSET * scale)
+        .py(2.0 * scale)
+        .rounded(theme.radii.small)
+        .bg(theme.control_palette().surface)
+        .children(|ui| {
             ui.text(binding).text_size(theme.typography.description).text_color(theme.palette.secondary_text);
-        },
-    );
+        });
 }
 
 /// A single-line search in the available column. The hint yields space to the editor first.
@@ -47,7 +50,7 @@ pub fn search_field(
         .gap(theme.spacing.small)
         .rounded(theme.radii.control)
         .border(1, theme.palette.field_border)
-        .bg(theme.palette.surface);
+        .bg(theme.control_palette().surface);
     let (input, frame) = ui.container(style).focus_within(|s| s.ring(3, t.ring)).children_with_response(|ui| {
         let input = ui
             .text_input(query)
@@ -112,8 +115,12 @@ pub fn action_row<A, B>(
 ) -> (A, B) {
     let style = Style::row().items_center().gap(0);
     let joined = Theme { radius: 0.0, ..ui.theme() };
-    ui.row().items_center().gap(theme.spacing.xsmall).rounded(theme.radii.control).bg(theme.palette.surface).children(
-        |ui| {
+    ui.row()
+        .items_center()
+        .gap(theme.spacing.xsmall)
+        .rounded(theme.radii.control)
+        .bg(theme.control_palette().surface)
+        .children(|ui| {
             ui.with_theme(joined, |ui| {
                 let first = group(ui, style, navigation, navigate);
                 ui.column().w(1).h(theme.spacing.large).children(|ui| {
@@ -122,8 +129,7 @@ pub fn action_row<A, B>(
                 let second = group(ui, style, actions, act);
                 (first, second)
             })
-        },
-    )
+        })
 }
 
 /// Compact, icon-only primary action, for example to start or stop a conversation.
@@ -149,7 +155,7 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool)
 /// left. Local replies use the selection color and sit on the right.
 /// Pass the display time in the reader's locale.
 pub fn history_message(ui: &mut Ui<'_>, theme: &SegalTheme, speaker: &str, time: &str, text: &str, local: bool) {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let s = theme.spacing;
     let meta = theme.typography.description;
     let name = theme.typography.readout;
@@ -242,7 +248,7 @@ pub fn message_bubble(
     translations: &[&str],
     local: bool,
 ) {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let s = theme.spacing;
     let scale = crate::widgets::scale(theme);
     ui.column().w_fill().gap(5.0 * scale).children(|ui| {

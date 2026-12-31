@@ -466,7 +466,7 @@ fn paint_frame(
     let compact = matches!(style, CardStyle::Compact);
     let width = spec.width;
     let toggle_x = width - 12. - TOGGLE_W;
-    let palette = theme.palette;
+    let palette = theme.control_palette();
     let h = card_height(spec.in_ports.len(), spec.out_ports.len()) + spec.settings.unwrap_or(0.0);
     let open = spec.settings.is_some_and(|rows| rows > 0.0);
     let ox = PORT_OVERHANG;

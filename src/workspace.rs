@@ -39,7 +39,7 @@ pub fn tool_panel_divider(ui: &mut Ui<'_>, theme: &SegalTheme, axis: ToolAxis) {
             ToolAxis::Vertical => Rect::new(6.0, 4.0, w - 12.0, 1.0),
             ToolAxis::Horizontal => Rect::new(4.0, 6.0, 1.0, h - 12.0),
         };
-        p.rect(line, theme.palette.border);
+        p.rect(line, theme.control_palette().border);
     });
 }
 
@@ -85,7 +85,7 @@ pub fn tool_panel<R>(
     axis: ToolAxis,
     tools: impl FnOnce(&mut Ui<'_>, &mut IconTools) -> R,
 ) -> R {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let cell = tool_panel_cell(theme);
     let mut colors = ui.theme();
     colors.control_height_sm = cell;
@@ -225,7 +225,7 @@ impl DetailPanel<'_> {
         content: impl FnOnce(&mut Ui<'_>) -> R,
         footer: Option<impl FnOnce(&mut Ui<'_>) -> F>,
     ) -> (DetailPanelResponse<R>, Option<F>) {
-        let p = theme.palette;
+        let p = theme.control_palette();
         let style = Style::row().w(width.max(0.0)).h_fill().bg(p.rail);
         region(ui, style, Role::Complementary, self.title, |ui| {
             // One hairline between the canvas and the panel.

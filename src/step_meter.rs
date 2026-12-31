@@ -9,7 +9,7 @@ pub fn step_meter(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, completed: u
     let completed = completed.min(total);
     let count = format!("{completed}/{total}");
     let scale = (theme.ui_scaling_percent as f32 / 100.).max(1.);
-    let colors = theme.palette;
+    let colors = theme.control_palette();
     let font = Font::ui(13. * scale);
     // Never higher than the buttons it stands beside, which stop at 40 px.
     let meter = ui

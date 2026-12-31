@@ -341,7 +341,7 @@ fn entry<Id>(
     active: bool,
     searching: bool,
 ) -> Response {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let mut style = Style::row()
         .w_fill()
         .min_h(row_height(theme))

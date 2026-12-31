@@ -61,7 +61,11 @@ const RINGED: f32 = 12.;
 /// Draws `mark` in the square box of `size` at `at`. `turn` is that of [`mark_turn`]. A mark too
 /// small for its ring keeps what stands inside it: a disc, an exclamation mark or a cross.
 pub fn paint_item_mark(p: &mut Painter<'_>, theme: &SegalTheme, mark: ItemMark, at: (f32, f32), size: f32, turn: f32) {
-    paint_mark_in(p, mark, mark.color(theme), at, size, turn);
+    let ink = mark.color(theme);
+    if theme.glass {
+        p.rounded(Rect::new(at.0, at.1, size, size), size / 2., ink.alpha(0.14));
+    }
+    paint_mark_in(p, mark, ink, at, size, turn);
 }
 
 /// [`paint_item_mark`] in a color of the caller's own, for a mark on a dimmed card.

@@ -150,9 +150,11 @@ Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the
 `lagoon` (Burgundy), `midnight` (Nocturnal), `airmail` (Celeste) and `petal` (Sakura).
 [Segal 0.7.0 will retire four IDs](https://github.com/kein5/segal/issues/328). Update saved settings and links that use `lilac`, `lagoon`, `midnight` or `rose` while 0.6.0 still accepts them.
 
-### Optional glass panels
+### Optional Liquid Glass theme effect
 
-Glass is off by default. Call `theme.with_glass(true)` to tint sidebars, window bars, preview cards, settings groups and dialogs. Use `theme.panel_background(style)` for a gradient that preserves the layout, or `theme.control_group(ui, style, body)` for a rounded panel with a highlight and soft shadow. Text and controls keep their full opacity. CPUI cannot blur or refract the background.
+Glass is off by default. Call `theme.with_glass(true)` before building the CPUI theme to apply it to controls, cards, bars and dialogs. The [segmented control](https://kein5.github.io/segal/?glass=on#components/segmented) shows how the background comes through the selected pill. CPUI supports transparency, gradients and shadows. It cannot blur or refract the background.
+
+Use `theme.panel_background(style)` to add a gradient without changing the layout. For a rounded panel with a highlight and soft shadow, use `theme.control_group(ui, style, body)`.
 
 Use the **Liquid Glass** switch beside the theme picker to compare the [dashboard with glass](https://kein5.github.io/segal/?glass=on#templates/dashboard) and the standard panels. The switch updates `glass=on` in the URL so you can share the view.
 
