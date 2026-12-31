@@ -222,8 +222,12 @@ function syncGlass() {
   if (enabled === glass) return;
   glass = enabled;
   glassSwitch.ariaChecked = String(glass);
+  document.documentElement.toggleAttribute("data-glass", glass);
+  if (!theme) return; // The initial changeTheme paints the first frame.
   observePreviews();
   updatePreviews();
+  surfaces.clear();
+  bindFrames();
 }
 
 glassSwitch.onclick = () => {

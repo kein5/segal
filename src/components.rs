@@ -396,7 +396,7 @@ pub fn setting_group_with_hint(
             .px(theme.spacing.medium)
             .py(theme.spacing.small)
             .gap(theme.spacing.xsmall)
-            .bg(theme.palette.surface)
+            .bg(theme.control_palette().surface)
             .rounded(theme.radii.group)
             .children(body);
     });
@@ -982,6 +982,7 @@ fn draw_badge(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, badge: &st
         .px(theme.spacing.small)
         .py(2.0)
         .bg(colors.background)
+        .when(theme.glass, |row| row.bg_gradient(theme.readout_gradient()))
         .border(1.0, colors.rule)
         .rounded(theme.radii.control)
         .children(|ui| {
@@ -1002,7 +1003,8 @@ fn draw_badge(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, badge: &st
 pub fn status_alert(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, title: &str, detail: &str) {
     let colors = tone.colors(&theme.palette);
     // CPUI's neutral alert uses this opaque pair directly. Its other tones apply another tint.
-    let scoped = cpui::Theme { muted: colors.background, foreground: colors.text, ..ui.theme() };
+    let muted = theme.alert_background(colors.background);
+    let scoped = cpui::Theme { muted, foreground: colors.text, ..ui.theme() };
     ui.with_theme(scoped, |ui| {
         ui.alert(detail).title(title).icon(status_icon(tone));
     });
@@ -1087,7 +1089,7 @@ pub enum BadgeStyle {
 /// Draw a tag or count. Pass an accessible action name such as "Remove Rust" to
 /// show a close button. Returns true when the user requests removal.
 pub fn badge(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, style: BadgeStyle, remove: Option<&str>) -> bool {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let (ink, fill) = match style {
         BadgeStyle::Neutral => (p.text, p.surface_elevated),
         BadgeStyle::Outline => (p.text, p.surface.alpha(0.)),
@@ -1171,7 +1173,11 @@ impl Widget for Readout<'_> {
             && text.split_word_bounds().any(|word| ui.font_system().measure(Font::ui(size), word) > room))
         .then_some(room);
         let mut words = None;
-        ui.row().w_fill().py(2.0).gap(gap).items_start().children(|ui| {
+        let row = ui.row().w_fill().py(2.0).gap(gap).items_start();
+        row.when(theme.glass, |row| {
+            row.bg(tone.colors(&p).background).rounded(theme.radii.small).bg_gradient(theme.readout_gradient())
+        })
+        .children(|ui| {
             if alert {
                 // As high as a line, so that it stands beside the first one of words that wrap.
                 ui.row().h((size * READOUT_LINE).round()).items_center().children(|ui| {

@@ -14,13 +14,13 @@ function paintFrame(host) {
   if (host.classList.contains("minimized") || !wasmModule || !host.isConnected || !host.clientWidth || !host.clientHeight) return;
   const {frame, active = 0, choice = 0} = host.dataset;
   const w = host.clientWidth, h = host.clientHeight;
-  const key = [frame, theme.id, w, h, active, choice].join("/");
+  const key = [frame, theme.id, glass, w, h, active, choice].join("/");
   let canvas = host.querySelector(":scope > .chrome");
   if (canvas?.dataset.key === key) return;
   let entry = surfaces.get(key);
   if (!entry) {
     const slots = new Float32Array(128);
-    const bytes = wasmModule.render_frame(frame, theme.id, w, h, +active, +choice, slots);
+    const bytes = wasmModule.render_frame(frame, theme.id, w, h, +active, +choice, glass, slots);
     entry = {slots, pixels:new ImageData(new Uint8ClampedArray(bytes.buffer,bytes.byteOffset,bytes.length), w, h)};
     // Reuse repeated card sizes, without keeping full-page buffers after resize.
     if (w*h < 250000 && surfaces.size < 48) surfaces.set(key,entry);
@@ -55,7 +55,8 @@ function bindFrames() {
 }
 
 function segments(axis, labels, selected, choices) {
-  return `<div class="segments" role="group" aria-label="${t(axis)}" data-frame="segments"
+  const frame = axis === "style" ? "code-style" : "segments";
+  return `<div class="segments" role="group" aria-label="${t(axis)}" data-frame="${frame}"
     data-active="${selected}" data-choice="${labels.length}">` +
     labels.map((label,i) => `<button data-axis="${axis}" data-key="${choices?.[i] ?? i}"
       aria-pressed="${i === selected}">${label}</button>`).join("") + "</div>";

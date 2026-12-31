@@ -58,15 +58,6 @@
   --syntax-call:#9ecbff;
   --syntax-field:#f4abae;
 }
-:root[data-theme="graphite"] {
-  --syntax-string:var(--soft);
-  --syntax-keyword:var(--ink);
-  --syntax-accent:var(--ink);
-  --syntax-number:var(--soft);
-  --syntax-type:var(--ink);
-  --syntax-call:var(--soft);
-  --syntax-field:var(--soft);
-}
 :root[data-theme-mode="light"] {
   --highlight:var(--primary-active, LinkText);
   color-scheme: light;
@@ -234,6 +225,37 @@ html { scroll-padding-top:62px }
 [hidden] { display:none !important }
 .skip { z-index:5 }
 header { position:sticky; top:0; z-index:4; background:var(--rail) }
+/* The browser owns the page and sticky header. CPUI paints the panels. */
+@media (forced-colors:none) {
+  :root[data-glass] {
+    --glint:color-mix(in srgb, white 18%, transparent);
+    --glass-shadow:0 8px 24px rgb(0 0 0 / 24%);
+  }
+  :root[data-glass][data-theme-mode="light"] {
+    --glint:rgb(255 255 255 / 90%);
+    --glass-shadow:0 8px 24px color-mix(in srgb, var(--primary) 15%, transparent);
+  }
+  [data-glass] body {
+    background:radial-gradient(ellipse at 15% 0, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%) no-repeat,
+      var(--canvas);
+    background-size:100% 85vh;
+  }
+  [data-glass] header {
+    background:linear-gradient(115deg, var(--glint), transparent 34%, color-mix(in srgb, var(--primary) 14%, transparent)),
+      color-mix(in srgb, var(--rail) 96%, transparent);
+    box-shadow:inset 0 1px var(--glint), var(--glass-shadow);
+  }
+  [data-glass] :is(.templates .tile, .body .motion, .token-list label:not(:hover),
+    .detail > .stage, .detail > pre, .reference .snippet, .reference table, .rail:not([data-frame]), dialog) {
+    background:linear-gradient(135deg, var(--glint), transparent 42%, color-mix(in srgb, var(--primary) 12%, transparent)),
+      color-mix(in srgb, var(--surface) 92%, var(--primary));
+    box-shadow:inset 0 1px var(--glint), var(--glass-shadow);
+  }
+  [data-glass] .snippet pre { background:transparent }
+  [data-glass] :is(.bench,.catalog .tile) {
+    box-shadow:var(--glass-shadow);
+  }
+}
 header .wrap,main:has(.rail),footer.wrap { width:min(1600px,95%) }
 header .wrap { height:47px; gap:var(--gap); flex-wrap:nowrap; white-space:nowrap }
 header img { width:102px; height:auto }

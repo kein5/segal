@@ -46,6 +46,7 @@ struct Sample {
     declarative: Option<Draw>,
     use_declarative: bool,
     dropdown: bool,
+    segmented: bool,
     theme: SegalTheme,
     width: Option<f32>,
 }
@@ -97,6 +98,19 @@ fn height(id: &str) -> f32 {
     }
 }
 
+#[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
+fn glass_backdrop(ui: &mut Ui<'_>, theme: &SegalTheme) {
+    let p = theme.palette;
+    ui.canvas(cpui::Sizing::FILL, cpui::Sizing::FILL).pointer_events_none().paint(|painter| {
+        let (w, h) = painter.size();
+        let band = |x: f32| ((w * 0.5 + x) - h * 0.12, -h * 0.1);
+        for (offset, width, color) in [(-42., 26., p.text.alpha(0.20)), (32., 24., p.primary.alpha(0.30))] {
+            let (x, y) = band(offset);
+            painter.line((x, y), (x + h * 0.24, h - y), width, color);
+        }
+    });
+}
+
 impl App for Sample {
     fn ui(&mut self, ui: &mut Ui<'_>) {
         #[cfg(target_arch = "wasm32")]
@@ -108,16 +122,27 @@ impl App for Sample {
         if self.dropdown {
             ui.with_theme(self.theme.to_settings_cpui_theme(), |ui| {
                 let tall = ui.window_size().1 >= 2. * height("dropdown-menu");
-                let column = ui.column().fill();
+                let column = self.theme.panel_background(cpui::Style::column().fill());
                 let column = if tall { column.center() } else { column.pt(6.).pl(54.) };
-                column.children(|ui| draw(ui, &self.theme));
+                ui.container(column).children(|ui| draw(ui, &self.theme));
             });
             return;
         }
         let Some(width) = self.width else {
             return draw(ui, &self.theme);
         };
-        ui.column().fill().center().children(|ui| {
+        // A band crossing the selected pill makes its transparency visible.
+        if self.segmented && self.theme.glass {
+            ui.stack().fill().children(|ui| {
+                glass_backdrop(ui, &self.theme);
+                ui.column().fill().center().children(|ui| {
+                    ui.column().w(width).items_center().children(|ui| draw(ui, &self.theme));
+                });
+            });
+            return;
+        }
+        let stage = self.theme.panel_background(cpui::Style::column().fill().center());
+        ui.container(stage).children(|ui| {
             ui.column().w(width).items_center().children(|ui| draw(ui, &self.theme));
         });
     }
@@ -143,6 +168,7 @@ fn render_snapshot(theme: SegalTheme, id: &str, draw: Draw, reduced: bool) -> (u
         declarative: None,
         use_declarative: false,
         dropdown: id == "dropdown-menu",
+        segmented: id == "segmented",
         theme,
         width: column(id),
     };
@@ -1271,6 +1297,8 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Identifier label",
         "Keep the distinguishing suffix of a long name.",
         imperative: |ui, theme| {
+            let p = theme.palette;
+            let ink = if theme.glass { p.text.mix(p.primary, 0.25) } else { p.text };
             ui.column().w(180.).gap(6.).children(|ui| {
                 for end in ["en", "ja"] {
                     identifier_label(
@@ -1278,12 +1306,14 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
                         end,
                         &format!("recordings/event-rehearsal-{end}.wav"),
                         cpui::Font::mono(13.),
-                        theme.palette.text,
+                        ink,
                     );
                 }
             });
         },
         declarative: |ui, theme| {
+            let p = theme.palette;
+            let ink = if theme.glass { p.text.mix(p.primary, 0.25) } else { p.text };
             view!(ui, theme, {
                 <col class="w-[180] gap-[6]">
                     for end in ["en", "ja"] {
@@ -1291,6 +1321,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
                             key={end}
                             text={&format!("recordings/event-rehearsal-{end}.wav")}
                             font={cpui::Font::mono(13.)}
+                            color={ink}
                         />
                     }
                 </col>
@@ -1919,6 +1950,46 @@ mod tests {
     use super::*;
 
     #[test]
+    fn glass_changes_each_component_on_a_plain_canvas() {
+        // Bypass the sample background so it cannot hide a missing control style.
+        struct Isolated(SegalTheme, Draw, Option<f32>);
+        impl App for Isolated {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                let Self(theme, draw, width) = self;
+                if let Some(width) = *width {
+                    ui.column().fill().center().children(|ui| {
+                        ui.column().w(width).items_center().children(|ui| draw(ui, theme));
+                    });
+                } else {
+                    draw(ui, theme);
+                }
+            }
+        }
+        let mut unchanged = Vec::new();
+        for preset in ["graphite", "paper"] {
+            let base = SegalTheme::for_setting(preset, "#123456", "#abcdef").with_reduced_motion(true);
+            samples(|spec| {
+                let render = |glass| {
+                    let theme = base.with_glass(glass);
+                    let mut ctx = Context::new(theme.to_cpui_theme());
+                    let mut app = Isolated(theme, spec.imperative, column(spec.id));
+                    let mut target =
+                        Offscreen::with_fonts(300., height(spec.id), 1., &fonts()).unwrap().with_threads(1);
+                    for _ in 0..3 {
+                        ctx.frame(&mut target, &mut app);
+                    }
+                    target.snapshot().pixels.clone()
+                };
+                let changed = render(false).iter().zip(render(true)).filter(|(x, y)| **x != *y).count();
+                if changed == 0 {
+                    unchanged.push(format!("{preset}/{}", spec.id));
+                }
+            });
+        }
+        assert!(unchanged.is_empty(), "missing glass style: {unchanged:?}");
+    }
+
+    #[test]
     fn glass_is_opt_in_for_light_and_dark_panels() {
         for id in ["graphite", "paper"] {
             let preset = ALL_PRESETS.iter().find(|p| p.id == id).unwrap();
@@ -1927,9 +1998,17 @@ mod tests {
             let glass = base.with_glass(true);
             assert_eq!(glass.palette, base.palette);
             assert_eq!(glass.with_glass(false), base);
-            for panel in ["dashboard", "settings"] {
+            for panel in ["shell", "setup", "profiles", "dashboard", "settings"] {
                 let plain = templates::snapshot(panel, base).unwrap();
-                assert_ne!(plain, templates::snapshot(panel, glass).unwrap(), "{id} {panel}");
+                let tinted = templates::snapshot(panel, glass).unwrap();
+                let changed = plain.iter().zip(&tinted).filter(|(a, b)| a != b).count();
+                // A changed icon or border alone should not pass for a glass panel.
+                assert!(changed > plain.len() / 10, "{id} {panel}: {changed} pixels");
+                if panel == "setup" {
+                    // Check the modal itself, independently of the dimmed sidebar.
+                    let center = |pixels: &[u32]| pixels[300 * 960 + 480];
+                    assert_ne!(center(&plain), center(&tinted), "{id} dialog");
+                }
             }
         }
     }
@@ -2043,10 +2122,12 @@ mod web {
         height: u32,
         active: usize,
         choice: usize,
+        glass: bool,
         slots: &mut [f32],
     ) -> Result<Vec<u8>, JsValue> {
-        let (pixels, layout) = showcase_chrome::render(kind, theme(preset, true)?, width, height, active, choice)
-            .ok_or("Invalid surface")?;
+        let (pixels, layout) =
+            showcase_chrome::render(kind, theme(preset, true)?.with_glass(glass), width, height, active, choice)
+                .ok_or("Invalid surface")?;
         slots.get_mut(..layout.len()).ok_or("Not enough slots")?.copy_from_slice(&layout);
         Ok(rgba(pixels))
     }
@@ -2119,6 +2200,7 @@ mod web {
                 declarative: declarative_draw,
                 use_declarative: declarative,
                 dropdown: id == "dropdown-menu",
+                segmented: id == "segmented",
                 theme,
                 width: column(id),
             },

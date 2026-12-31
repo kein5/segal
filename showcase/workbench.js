@@ -73,10 +73,18 @@ function selectedTemplate() {
   return templates[bench.template][0];
 }
 
+// Keep leading spaces in the copied source. Give soft wraps an extra indent.
+function homeCode(source) {
+  return source.split("\n").map(line => {
+    const spaces = line.length - line.trimStart().length;
+    return `<span class="source-line" style="--hang:${1.25 + spaces * 0.25}em">${highlight(line)}</span>`;
+  }).join("\n");
+}
+
 function benchCode() {
   const [parts,view,rust] = extracts[selectedTemplate()];
   const code = bench.mode ? rust : "view!(ui, theme, {\n  " + view.replaceAll("\n","\n  ") + "\n});";
-  main.querySelector(".bench code").innerHTML = highlight(code);
+  main.querySelector(".bench code").innerHTML = homeCode(code);
   main.querySelector(".used").innerHTML = parts.map(id =>
     `<a href="#components/${id}" data-frame="surface">${id.replaceAll("-","_")}</a>`).join("");
   main.querySelector(".bench-file").textContent = "examples/templates/" + selectedTemplate() + ".rs";
@@ -97,6 +105,8 @@ function refreshBench() {
   const narrow = host.clientWidth < 960;
   host.dataset.active = bench.template;
   host.dataset.choice = bench.pane;
+  // A frame resize can run before this observer updates which slots are visible.
+  if (host.dataset.narrow !== String(narrow)) host.querySelector(":scope > .chrome")?.removeAttribute("data-key");
   host.dataset.narrow = narrow;
   host.querySelectorAll("[data-pane]").forEach(el => {
     el.hidden = el.dataset.pane === "tabs" ? !narrow : narrow && +el.dataset.pane !== bench.pane;
@@ -110,6 +120,13 @@ function refreshBench() {
   host.querySelector(".session-name").textContent = theme.name + " · 960 × 600";
   const grid = main.querySelector(".evidence");
   grid.dataset.choice = grid.clientWidth < 880 ? 1 : 2;
+  // CPUI divides this grid into equal rows. Leave space for wrapped examples.
+  const examples = grid.querySelector("article > div");
+  if (grid.classList.contains("painted")) {
+    const bottom = parseFloat(getComputedStyle(examples.parentElement).paddingBottom);
+    const row = examples.offsetTop + examples.offsetHeight + bottom + 1;
+    grid.style.minHeight = row * (4 / grid.dataset.choice) + "px";
+  }
   paintFrame(grid);
   paintFrame(host);
 }
@@ -134,11 +151,16 @@ function home() {
       <p class="wasm-fallback" hidden>${t("previewFailed")}</p></div>${label} ↗</a>`;
   };
   const buttons = components.find(row => row[0]==="buttons");
-  // Break the generated Rust at control boundaries before counting display lines.
-  const declarative = buttons[4].replace(/> </g,">\n    <").replace(/\n +/g,"\n  ");
-  const imperative = buttons[3].replace("; ui.button", ";\n    ui.button").replace(/\n +/g,"\n  ");
+  // Rust's stringify! can break a tag or put several controls on one line.
+  // Restore the row and closure boundaries before counting the display lines.
+  const declarative = buttons[4].replace(/\n\s*/g, " ")
+    .replace(" <row", "\n  <row").replace(" </row> ", "\n  </row>\n")
+    .replaceAll("> <", ">\n    <");
+  const imperative = buttons[3].replace(/\n\s*/g, " ")
+    .replace("; ui.container", ";\nui.container").replace("{ ui.", "{\n  ui.")
+    .replace("; });", ";\n});").replaceAll("; ", ";\n  ");
   const listing = (name,source) => `<div data-frame="code"><b>${name} · ${t("lines").replace("{n}",source.trim().split("\n").length)}</b>
-    <pre><code lang="en">${highlight(source.trim())}</code></pre></div>`;
+    <pre><code lang="en">${homeCode(source.trim())}</code></pre></div>`;
   document.title = "SEGAL · "+title;
   main.innerHTML = `<div class="intro">
       <div><h1 tabindex="-1">${title}</h1><p>${intro}</p></div>
@@ -227,6 +249,7 @@ function home() {
   templateResize.observe(host);
   templateResize.observe(view);
   templateResize.observe(main.querySelector(".evidence"));
+  templateResize.observe(main.querySelector(".evidence article > div"));
   bindFrames();
   observePreviews();
   mountTemplate();

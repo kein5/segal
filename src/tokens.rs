@@ -426,7 +426,12 @@ pub(crate) struct ReadoutColors {
 
 /// Identify Graphite in CPUI controls by its projected canvas and primary fill.
 pub(crate) fn is_graphite(canvas: Color, primary: Color) -> bool {
-    canvas == Color::hex(0x1e1e1e) && primary == Color::hex(0x8491d6)
+    let blue = Color::hex(0x8491d6);
+    canvas == Color::hex(0x1e1e1e) && (primary == blue || primary == glass_accent(blue, false))
+}
+
+fn glass_accent(accent: Color, light: bool) -> Color {
+    accent.mix(if light { Color::hex(0x000000) } else { Color::hex(0xffffff) }, 0.08)
 }
 
 impl ReadoutTone {
@@ -570,7 +575,7 @@ impl SegalMotion {
 /// Complete Segal for CPUI design token bundle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalTheme {
-    /// Use translucent panels for control groups. Defaults to false.
+    /// Use glass on controls, panels, bars and dialogs. Defaults to false.
     pub glass: bool,
     pub palette: SegalPalette,
     pub spacing: SegalSpacing,
@@ -588,13 +593,95 @@ impl Default for SegalTheme {
 }
 
 impl SegalTheme {
-    /// Enable or disable glass panels without changing the palette.
+    /// Enable or disable glass without changing the source palette.
     /// CPUI draws a translucent tint, gradients and a soft shadow. It cannot
     /// blur or refract the background.
     #[must_use]
     pub const fn with_glass(mut self, enabled: bool) -> Self {
         self.glass = enabled;
         self
+    }
+
+    // Project the same material onto CPUI controls and Segal's custom painters.
+    // Keep the source palette, semantic ink and keyboard focus colors intact.
+    pub(crate) fn control_palette(&self) -> SegalPalette {
+        let mut p = self.palette;
+        if self.glass {
+            let accent = p.primary;
+            let light = p.is_light();
+            p.surface = p.surface.mix(accent, 0.07).alpha(0.86);
+            p.surface_elevated = p.surface_elevated.mix(accent, 0.12).alpha(0.82);
+            p.rail = p.rail.mix(accent, 0.08);
+            p.track = p.track.mix(accent, 0.23);
+            p.secondary_hover = p.secondary_hover.mix(accent, 0.16);
+            p.selected = p.selected.mix(accent, 0.12);
+            p.border = p.border.mix(accent, 0.30);
+            p.field_border = p.field_border.mix(p.text, 0.22);
+            p.primary = glass_accent(accent, light);
+            p.shadow = p.shadow.mix(accent, 0.15).alpha(if light { 0.13 } else { 0.32 });
+        }
+        p
+    }
+
+    // Shift the ground away from the status ink, even at the brightest edge.
+    fn readout_edge(&self) -> Color {
+        if self.palette.is_light() { Color::hex(0xffffff) } else { Color::hex(0x000000) }
+    }
+
+    pub(crate) fn alert_background(&self, background: Color) -> Color {
+        if self.glass { background.mix(self.readout_edge(), 0.32) } else { background }
+    }
+
+    pub(crate) fn readout_gradient(&self) -> cpui::Gradient {
+        let edge = self.readout_edge();
+        cpui::Gradient::linear(135., edge.alpha(0.40), edge.alpha(0.04))
+    }
+
+    // Only the narrow rim carries color. The middle stays clear, including
+    // over the label and the native focus indicator.
+    pub(crate) fn glass_rim(painter: &mut cpui::Painter<'_>, rect: cpui::Rect, width: f32) {
+        use cpui::{ColorStop, FillRule, GradientShape, Path, Rect};
+        if rect.w <= width * 2. || rect.h <= width * 2. {
+            return;
+        }
+        let mut rim = Path::new();
+        let r = rect.h.min(rect.w) * 0.5;
+        rim.rounded_rect(rect, r);
+        let inside = Rect::new(rect.x + width, rect.y + width, rect.w - 2. * width, rect.h - 2. * width);
+        rim.rounded_rect(inside, r - width);
+        let white = Color::hex(0xffffff);
+        let stops = [
+            ColorStop::new(white.alpha(0.98), 0.),
+            ColorStop::new(Color::hex(0x9beaff).alpha(0.68), 0.22),
+            ColorStop::new(white.alpha(0.18), 0.52),
+            ColorStop::new(Color::hex(0xffb7db).alpha(0.63), 0.78),
+            ColorStop::new(white.alpha(0.94), 1.),
+        ];
+        painter.fill_path_gradient(&rim, FillRule::EvenOdd, GradientShape::Linear(140.), &stops, rect);
+    }
+
+    // CPUI owns the sheet and alert styles. Use a denser tint over the scrim
+    // so labels behind the modal cannot compete with its contents.
+    pub(crate) fn modal_surface(&self) -> Color {
+        let p = self.palette;
+        if self.glass { p.dialog.mix(p.primary, if p.is_light() { 0.09 } else { 0.14 }).alpha(0.97) } else { p.dialog }
+    }
+
+    /// Apply the glass tint and highlight to a flat panel such as a sidebar.
+    /// This keeps its layout, border and corners. With glass off, return the original style.
+    #[must_use]
+    pub fn panel_background(&self, base: cpui::Style) -> cpui::Style {
+        if !self.glass {
+            return base;
+        }
+        let p = self.palette;
+        let light = p.is_light();
+        let white = Color::hex(0xffffff);
+        let tint = p.surface.mix(p.primary, if light { 0.06 } else { 0.10 });
+        let fill = cpui::Gradient::linear(135., white.alpha(if light { 0.78 } else { 0.14 }), p.primary.alpha(0.09))
+            .via(white.alpha(if light { 0.12 } else { 0.01 }))
+            .via_at(0.42);
+        base.bg(tint.alpha(0.43)).bg_gradient(fill)
     }
 
     /// Draw a panel around controls. Glass replaces the background, border,
@@ -609,24 +696,15 @@ impl SegalTheme {
         let p = self.palette;
         let light = p.is_light();
         let white = Color::hex(0xffffff);
-        let tint = p.surface.mix(p.primary, if light { 0.085 } else { 0.14 });
-        let fill = Gradient::linear(
-            145.,
-            white.alpha(if light { 0.90 } else { 0.12 }),
-            p.primary.alpha(if light { 0.07 } else { 0.10 }),
-        )
-        .via(white.alpha(if light { 0.24 } else { 0.012 }))
-        .via_at(0.50);
         let line = Gradient::linear(90., white.alpha(0.02), white.alpha(0.0))
             .via(white.alpha(if light { 1.0 } else { 0.72 }))
             .via_at(0.22);
         let radius = self.radii.group + 4.;
-        let style = base
+        let style = self
+            .panel_background(base)
             .rounded(radius)
-            .bg(tint.alpha(if light { 0.78 } else { 0.72 }))
-            .bg_gradient(fill)
             .border(1., white.alpha(if light { 0.80 } else { 0.16 }))
-            .shadow(15., 4., p.shadow.mix(p.primary, 0.12).alpha(if light { 0.15 } else { 0.42 }));
+            .shadow(21., 7., p.shadow.mix(p.primary, 0.08).alpha(if light { 0.21 } else { 0.46 }));
         ui.container(style).children(|ui| {
             let edge = Style::row().absolute().left(radius).right(radius).top(0.).h(1.5).bg_gradient(line);
             ui.container(edge).children(|_| {});
@@ -684,14 +762,14 @@ impl SegalTheme {
     /// (`TextInput`, `Switch`, `Slider`, `Select`, `Button`, `Dialog`, `Tooltip`, `List`)
     /// match the theme.
     ///
-    /// Every color of CPUI's theme takes a role of the palette, so it is a step of one of the
-    /// two scales or a color that keeps its meaning in every theme; nothing is mixed here.
+    /// CPUI takes its colors from the palette. Glass tints control surfaces without changing
+    /// the original theme or the semantic colors.
     /// `docs/design/components/segal-theme.md` lists where CPUI draws each one and what it
     /// stands on, and the tests below check those contrasts in every preset and in the sweep of
     /// the user's own colors. Where one color of CPUI's theme does several jobs, the role is the
     /// one that keeps every job readable; a widget scoped in [`crate::widgets`] narrows it.
     pub fn to_cpui_theme(&self) -> Theme {
-        let p = self.palette;
+        let p = self.control_palette();
         let factor = self.ui_scaling_percent as f32 / 100.0;
         let even = |v: f32| ((v * factor) / 2.0).round().max(12.0) * 2.0;
 
@@ -752,7 +830,7 @@ impl SegalTheme {
             font_size_title: self.typography.display,
             text_scale: 1.0,
             radius_sm: self.radii.small,
-            radius: self.radii.control,
+            radius: if self.glass { self.radii.group } else { self.radii.control },
             // CPUI uses `radius_lg` for popovers and toasts. Both use the control radius.
             // Dialogs use `radii.dialog` in their own scoped theme.
             radius_lg: self.radii.control,

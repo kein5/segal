@@ -117,7 +117,11 @@ impl Waterfall<'_> {
             .paint(|p| {
                 let (hovered, rect) = (p.response().hovered(), p.response().rect());
                 let at = pointer.filter(|_| hovered).map(|(x, y)| (x - rect.x, y - rect.y));
-                let (palette, radius, ground) = (&theme.palette, theme.radii.control, theme.palette.canvas);
+                let mut colors = theme.control_palette();
+                if theme.glass {
+                    colors.canvas = colors.rail;
+                }
+                let (palette, radius, ground) = (&colors, theme.radii.control, colors.canvas);
                 self.paint(&mut Chart { p, fonts: &fonts, palette, layout: &layout, radius, ground }, at);
             });
         let under = pointer.filter(|_| chart.hovered()).and_then(|(_, y)| layout.lane(y - chart.rect().y));

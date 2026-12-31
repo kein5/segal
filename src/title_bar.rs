@@ -256,7 +256,8 @@ fn title_bar(
     let height = metrics.bar_height + config.workspace_top_padding;
     let mut buttons = [ButtonResult::default(); 3];
     ui.column().w_fill().children(|ui| {
-        ui.row().w_fill().h(height).bg(p.rail).children(|ui| {
+        let bar = cpui::Style::row().w_fill().h(height).bg(p.rail);
+        ui.container(theme.panel_background(bar)).children(|ui| {
             // Title and the free space move the window. The buttons are outside it, so a press
             // on one never starts a move.
             ui.row()

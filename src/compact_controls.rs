@@ -236,13 +236,8 @@ fn size_within(mut size: f32, room: f32, width: impl Fn(f32) -> f32) -> f32 {
 
 /// The colors of a toggle among commands: its icon has one color, and its ground says what it is.
 fn toggle_colors(ui: &Ui<'_>, theme: &SegalTheme) -> Theme {
-    Theme {
-        secondary: theme.palette.selected,
-        muted: theme.palette.secondary_hover,
-        muted_foreground: theme.palette.text,
-        spacing: 0.,
-        ..ui.theme()
-    }
+    let p = theme.control_palette();
+    Theme { secondary: p.selected, muted: p.secondary_hover, muted_foreground: p.text, spacing: 0., ..ui.theme() }
 }
 
 /// Show a percentage and a linear slider in the width allocated by the caller.

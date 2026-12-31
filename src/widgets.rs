@@ -108,7 +108,7 @@ pub fn group<R>(ui: &mut Ui<'_>, style: Style, label: &str, body: impl FnOnce(&m
 /// The tab bar has a transparent background. Each tab is as tall as a compact control,
 /// and the selected tab uses the raised surface.
 fn tabs_theme(base: &Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme {
         muted: clear(p.surface),
         surface: p.surface_elevated,
@@ -140,7 +140,7 @@ pub fn tabs<V: PartialEq + Clone, T: Display>(
     let scoped = tabs_theme(&ui.theme(), theme);
     let mut bar = |ui: &mut Ui<'_>| {
         ui.row()
-            .border(1.0, theme.palette.border)
+            .border(1.0, theme.control_palette().border)
             .rounded(theme.radii.control)
             .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
     };
@@ -224,7 +224,7 @@ pub fn sidebar_width(theme: &SegalTheme) -> f32 {
 /// The theme CPUI's sidebar items are drawn with: rows as high as a control, the control radius,
 /// and the selection's fill, which CPUI also shows at half strength under the pointer.
 fn sidebar_theme(base: &Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme {
         muted: p.selected,
         foreground: p.text,
@@ -248,7 +248,7 @@ pub fn sidebar<R>(
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> R {
     let style = Style::column().w(width.max(0.0)).h_fill().bg(theme.palette.rail);
-    region(ui, style, Role::Navigation, label, |ui| {
+    region(ui, theme.panel_background(style), Role::Navigation, label, |ui| {
         ui.scroll().fill().p(theme.spacing.small).gap(theme.spacing.small + theme.spacing.xsmall).children(body)
     })
 }
@@ -355,7 +355,7 @@ pub fn sidebar_group_rule<R>(
     region(ui, style, Role::Group, label, |ui| {
         ui.row().w_fill().h((GROUP_LABEL_HEIGHT_BASE * scale(theme)).round()).px(ITEM_PADDING).items_center().children(
             |ui| {
-                ui.row().w_fill().h(1.0).bg(theme.palette.border).children(|_| {});
+                ui.row().w_fill().h(1.0).bg(theme.control_palette().border).children(|_| {});
             },
         );
         body(ui)
@@ -424,7 +424,7 @@ pub fn sidebar_action(ui: &mut Ui<'_>, theme: &SegalTheme, entry: SidebarEntry<'
 /// The theme CPUI's accordion is drawn with for a [`fold`]: the title's ground under the pointer
 /// is the lists' hover ground, and its arrow is as quiet as the secondary text.
 fn fold_theme(base: &Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme {
         muted: p.secondary_hover,
         foreground: p.text,
@@ -451,7 +451,7 @@ pub fn fold<R>(
     let outer = ui.theme();
     let scoped = fold_theme(&outer, theme);
     let mut section = open.then_some(0);
-    let result = ui.column().w_fill().bg(theme.palette.surface).rounded(theme.radii.group).children(|ui| {
+    let result = ui.column().w_fill().bg(theme.control_palette().surface).rounded(theme.radii.group).children(|ui| {
         ui.with_theme(scoped, |ui| {
             // What stands in the fold keeps the look it has anywhere else.
             ui.accordion()
@@ -475,7 +475,7 @@ pub struct ToggleOptions {
 
 /// A latching button. Use a switch for an immediate settings change.
 pub fn toggle(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, value: &mut bool, options: ToggleOptions) -> Response {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let scoped = Theme {
         secondary: p.selected,
         muted: p.secondary_hover,
@@ -507,9 +507,9 @@ pub fn select<V: PartialEq + Clone, T: Display>(
     options: &[(V, T)],
     unavailable: &[V],
 ) -> Response {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let scoped = Theme {
-        surface: p.dialog,
+        surface: theme.modal_surface(),
         border: p.dialog_border,
         radius: theme.radii.control,
         ..combobox_theme(&ui.theme(), theme)
@@ -542,7 +542,7 @@ pub fn segmented<V: PartialEq + Clone>(
     items: &[Segment<'_, V>],
     compact: bool,
 ) -> bool {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let scoped = Theme {
         muted: p.rail,
         surface: p.surface_elevated,
@@ -550,8 +550,22 @@ pub fn segmented<V: PartialEq + Clone>(
         muted_foreground: p.description_text,
         ..ui.theme()
     };
+    let height = if compact { scoped.control_height_sm } else { scoped.control_height };
+    let scoped = if theme.glass {
+        Theme {
+            muted: p.surface.alpha(0.18),
+            surface: p.surface_elevated.alpha(0.45),
+            radius: height * 0.5,
+            radius_sm: height * 0.5,
+            muted_foreground: p.secondary_text,
+            ..scoped
+        }
+    } else {
+        scoped
+    };
     ui.with_theme(scoped, |ui| {
-        ui.stack().w_fill().children(|ui| {
+        let track = ui.stack().w_fill().when(theme.glass, |s| s.rounded(scoped.radius).shadow(15., 5., p.shadow));
+        track.children(|ui| {
             let selected = items.iter().position(|item| item.value == *value);
             let mut bounds = None;
             let group = ui.segmented(value).w_fill().aria_label(label);
@@ -570,6 +584,13 @@ pub fn segmented<V: PartialEq + Clone>(
             ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|painter| {
                 if let Some(r) = bounds.filter(|r| r.w > 1. && r.h > 1.) {
                     let origin = painter.response().rect();
+                    if theme.glass {
+                        let (w, h) = painter.size();
+                        SegalTheme::glass_rim(painter, Rect::new(0., 0., w, h), 1.);
+                        let pill = Rect::new(r.x - origin.x, r.y - origin.y, r.w, r.h);
+                        SegalTheme::glass_rim(painter, pill, 1.5);
+                        return;
+                    }
                     let mut edge = cpui::Path::new();
                     edge.rounded_rect(
                         Rect::new(r.x - origin.x + 0.5, r.y - origin.y + 0.5, r.w - 1., r.h - 1.),
@@ -663,7 +684,7 @@ pub fn empty<R>(
 }
 
 fn popup_theme(base: &Theme, theme: &SegalTheme) -> Theme {
-    let shadow = theme.palette.shadow;
+    let shadow = theme.control_palette().shadow;
     Theme { shadow: shadow.alpha(shadow.a * 0.5), ..dialog_theme(base, theme) }
 }
 
@@ -689,7 +710,7 @@ pub fn popover<R>(
 }
 
 pub(crate) fn menu_theme(base: &Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme { muted: p.secondary_hover, danger: p.state_failed, ..popup_theme(base, theme) }
 }
 
@@ -729,7 +750,7 @@ pub fn menu_heading(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, keys: &[&s
 
 /// Separate adjacent groups without adding a focus stop.
 pub fn menu_separator(ui: &mut Ui<'_>, theme: &SegalTheme) {
-    ui.with_theme(Theme { border: theme.palette.border, ..ui.theme() }, |ui| ui.menu_separator());
+    ui.with_theme(Theme { border: theme.control_palette().border, ..ui.theme() }, |ui| ui.menu_separator());
 }
 
 #[derive(Default)]
@@ -821,7 +842,7 @@ pub fn sheet_footer<R>(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&m
 /// The combobox border lightens on hover. The row under the pointer or keyboard focus
 /// uses the list hover color.
 fn combobox_theme(base: &Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme {
         surface: p.surface,
         border: p.field_border,
@@ -871,16 +892,16 @@ pub fn settings_command<'a, V: PartialEq, T: Display>(
     requested
 }
 
-/// Dialogs use the dialog background, border and corner radius, with no shadow.
+/// Glass dialogs and sheets share a tint and shadow above the scrim.
 /// The panel title uses Segal's title size.
 fn dialog_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     // CPUI sets a panel's title half way between body text and a heading.
     let title = theme.typography.title - theme.typography.body;
     Theme {
-        surface: p.dialog,
+        surface: theme.modal_surface(),
         border: p.dialog_border,
-        shadow: clear(p.shadow),
+        shadow: if theme.glass { p.shadow.alpha(0.16) } else { clear(p.shadow) },
         scrim: p.scrim,
         foreground: p.text,
         muted_foreground: p.description_text,
@@ -907,7 +928,12 @@ pub fn dialog<R>(
     let outer = ui.theme();
     let scoped = dialog_theme(&outer, theme);
     // The panel is the dialog's; what stands in it keeps the look it has anywhere else.
-    ui.with_theme(scoped, |ui| ui.dialog(key).title(title).children(|ui| ui.with_theme(outer, on_raised(theme, body))))
+    ui.with_theme(scoped, |ui| {
+        let dialog = ui.dialog(key).title(title);
+        #[cfg(feature = "cpui-05")]
+        let dialog = dialog.panel(|style| theme.panel_background(style).bg(scoped.surface));
+        dialog.children(|ui| ui.with_theme(outer, on_raised(theme, body)))
+    })
 }
 
 /// `body` for a panel as light as a tooltip is elsewhere, such as a dialog: the tooltips opened in
@@ -1051,13 +1077,13 @@ pub fn place_toasts(ui: &mut Ui<'_>, theme: &SegalTheme, placement: ToastPlaceme
 /// (`DESIGN.md` "Colors": `border`), which assistive technology reads as a separator. CPUI's own
 /// separator takes the brighter edge of a field.
 pub fn separator(ui: &mut Ui<'_>, theme: &SegalTheme) {
-    let scoped = Theme { border: theme.palette.border, ..ui.theme() };
+    let scoped = Theme { border: theme.control_palette().border, ..ui.theme() };
     ui.with_theme(scoped, |ui| ui.separator());
 }
 
 /// Divide adjacent controls with a one-pixel line as tall as the parent row.
 pub fn vertical_separator(ui: &mut Ui<'_>, theme: &SegalTheme) {
-    let scoped = Theme { border: theme.palette.border, ..ui.theme() };
+    let scoped = Theme { border: theme.control_palette().border, ..ui.theme() };
     ui.with_theme(scoped, |ui| ui.vertical_separator());
 }
 
@@ -1247,7 +1273,7 @@ pub fn history_skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str) {
 /// The theme CPUI's progress bar is drawn with: the bars' groove, and the value in the tone's
 /// color.
 fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme {
-    Theme { muted: theme.palette.track, accent: progress_fill(theme, tone), ..*base }
+    Theme { muted: theme.control_palette().track, accent: progress_fill(theme, tone), ..*base }
 }
 
 /// A progress bar uses the same ink as its status readout.
@@ -1275,7 +1301,7 @@ pub fn progress(
 }
 
 fn indeterminate_progress(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, label: &str) -> Response {
-    let (track, fill) = (theme.palette.track, progress_fill(theme, tone));
+    let (track, fill) = (theme.control_palette().track, progress_fill(theme, tone));
     // Xwayland can keep delivering frames while minimized. Leave the bar
     // visible but still while another window has focus.
     let still = !theme.motion.continuous_enabled(ui);
@@ -1338,7 +1364,7 @@ pub fn slider<N: cpui::Num>(
     step: Option<N>,
     disabled: bool,
 ) -> Response {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let scoped =
         Theme { muted: p.track, accent: p.text, border_strong: p.secondary_text, surface: p.surface, ..ui.theme() };
     ui.with_theme(scoped, |ui| {
@@ -1352,7 +1378,7 @@ pub fn slider<N: cpui::Num>(
 }
 
 fn choice_theme(base: Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme {
         foreground: p.text,
         accent: p.text,
@@ -1429,7 +1455,7 @@ pub enum EditMode {
 }
 
 fn editor_theme(base: Theme, theme: &SegalTheme) -> Theme {
-    let p = theme.palette;
+    let p = theme.control_palette();
     Theme {
         foreground: p.text,
         muted_foreground: p.secondary_text,
@@ -1511,7 +1537,9 @@ pub fn spinner(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, size: SpinnerSi
         for i in 0..9 {
             let (sin, cos) = ((phase + i as f32) * std::f32::consts::TAU / 12.).sin_cos();
             let at = |r: f32| (center + r * side * cos, center + r * side * sin);
-            p.line(at(0.26), at(0.44), side * 0.09, theme.palette.text);
+            let ink = theme.palette.text;
+            let ink = if theme.glass { ink.alpha(0.35 + 0.65 * i as f32 / 8.) } else { ink };
+            p.line(at(0.26), at(0.44), side * 0.09, ink);
         }
     })
 }
@@ -1525,7 +1553,7 @@ pub enum SkeletonShape {
 }
 
 fn skeleton_theme(base: Theme, theme: &SegalTheme) -> Theme {
-    Theme { secondary: theme.palette.track, motion: base.motion.min(theme.motion.effective_fast()), ..base }
+    Theme { secondary: theme.control_palette().track, motion: base.motion.min(theme.motion.effective_fast()), ..base }
 }
 
 /// A named placeholder using the same pulse as [history_skeleton].
@@ -1634,7 +1662,7 @@ pub fn avatar(
     image: Option<&cpui::Bitmap>,
     size: AvatarSize,
 ) -> Response {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let scoped = Theme { muted: p.track, muted_foreground: p.text, ..ui.theme() };
     ui.with_theme(scoped, |ui| {
         let face = ui.avatar(name);
@@ -1662,7 +1690,7 @@ pub fn table<'a>(
     selected: &mut Option<usize>,
     row: impl FnMut(&mut cpui::TableRow<'_, 'a>, usize),
 ) -> cpui::TableResponse {
-    let p = theme.palette;
+    let p = theme.control_palette();
     let scoped = Theme {
         foreground: p.text,
         muted_foreground: p.secondary_text,

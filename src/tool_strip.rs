@@ -59,7 +59,7 @@ impl ToolStrip {
         let (w, h) = if self.column { (self.cell, DIVIDER) } else { (DIVIDER, self.cell) };
         ui.canvas(w, h).pointer_events_none().paint(|p| {
             let line = if self.column { Rect::new(6., 4., w - 12., 1.) } else { Rect::new(4., 6., 1., h - 12.) };
-            p.rect(line, theme.palette.border);
+            p.rect(line, theme.control_palette().border);
         });
     }
 
@@ -76,8 +76,8 @@ impl ToolStrip {
             .w(self.rect.w)
             .h(self.rect.h)
             .p(PADDING)
-            .bg(theme.palette.surface_elevated)
-            .border(1., theme.palette.border)
+            .bg(theme.control_palette().surface_elevated)
+            .border(1., theme.control_palette().border)
             .rounded(theme.radii.control)
             .shadow_md()
             .children(|ui| {
@@ -122,8 +122,8 @@ fn island<'u, 'a>(ui: &'u mut Ui<'a>, theme: &SegalTheme) -> cpui::Container<'u,
     ui.row()
         .h(island_height(theme))
         .items_center()
-        .bg(theme.palette.surface)
-        .border(1., theme.palette.border)
+        .bg(theme.control_palette().surface)
+        .border(1., theme.control_palette().border)
         .rounded(theme.radii.control)
 }
 

@@ -123,12 +123,12 @@ fn workbench(ui: &mut Ui<'_>, f: &mut Frame) {
                 if !narrow {
                     vertical_separator(ui, t);
                 }
-                let panel = ui.column().h_fill().bg(t.palette.rail);
+                let panel = Style::column().h_fill().bg(t.palette.rail);
                 let panel = if narrow { panel.w_fill() } else { panel.w((width * 0.24).clamp(280., 345.)) };
-                panel.children(|ui| {
+                ui.container(t.panel_background(panel)).children(|ui| {
                     slots.place(ui, Style::row().w_fill().h(48));
                     separator(ui, t);
-                    slots.place(ui, Style::column().fill().bg(t.palette.canvas));
+                    slots.place(ui, t.panel_background(Style::column().fill().bg(t.palette.canvas)));
                     separator(ui, t);
                     slots.place(ui, Style::row().w_fill().h(90).bg(t.palette.surface));
                 });
@@ -169,9 +169,17 @@ impl App for Frame {
                     },
                 );
             }
-            "segments" => {
+            "segments" | "code-style" => {
+                // The workbench header already uses the regular segment track color.
+                let mut track = *t;
+                if self.kind == "code-style" {
+                    track.palette.rail = p.border;
+                    if !p.is_light() {
+                        track.palette.surface_elevated = p.rail;
+                    }
+                }
                 let entries: Vec<_> = (0..self.choice).map(|i| Segment::new(i, " ")).collect();
-                segmented(ui, t, "Options", &mut self.active, &entries, true);
+                segmented(ui, &track, "Options", &mut self.active, &entries, true);
             }
             "primary" => {
                 ui.button(" ").w_fill().small().primary();
@@ -186,7 +194,7 @@ impl App for Frame {
                 let bg = if self.kind == "code" { p.rail } else { p.surface };
                 let radius = if self.kind == "grid" { t.radii.group } else { t.radii.control };
                 let style = Style::column().fill().bg(bg).rounded(radius).border(1., p.border).overflow_hidden();
-                group(ui, style, "Panel", |ui| {
+                group(ui, t.panel_background(style), "Panel", |ui| {
                     if self.kind == "grid" {
                         let columns = self.choice;
                         for row in 0..4 / columns {
@@ -224,6 +232,7 @@ pub(super) fn render(
         || height > 4096
         || (kind == "grid" && !matches!(choice, 1 | 2))
         || (kind == "segments" && !(1..=8).contains(&choice))
+        || (kind == "code-style" && choice != 2)
     {
         return None;
     }
@@ -253,6 +262,41 @@ mod tests {
                 assert_eq!(center(20), center(height - 2));
                 assert_ne!(center(20), center(height + 12));
             }
+        }
+    }
+
+    #[test]
+    fn glass_repaints_panels_without_moving_browser_controls() {
+        let theme = SegalTheme::default();
+        for (kind, width, height, active, choice) in [
+            ("workbench", 1320, 616, 0, 1),
+            ("workbench", 292, 560, 0, 2),
+            ("categories", 208, 536, 0, 0),
+            ("preview", 320, 220, 144, 0),
+            ("grid", 960, 680, 0, 2),
+            ("code", 320, 238, 0, 0),
+        ] {
+            let frame = |glass| render(kind, theme.with_glass(glass), width, height, active, choice).unwrap();
+            let (plain, slots) = frame(false);
+            let (tinted, glass_slots) = frame(true);
+            assert_eq!(slots, glass_slots, "{kind}");
+            let changed = plain.iter().zip(tinted).filter(|(a, b)| **a != *b).count();
+            assert!(changed > plain.len() / 10, "{kind}: {changed} pixels");
+        }
+    }
+
+    #[test]
+    fn code_style_has_one_track_behind_both_options() {
+        for id in ["graphite", "paper"] {
+            let theme = SegalTheme::for_setting(id, "#123456", "#abcdef");
+            let pixels = |active| render("code-style", theme, 180, 32, active, 2).unwrap().0;
+            let (left, right) = (pixels(0), pixels(1));
+            let (a, b) = (16 * 180 + 40, 16 * 180 + 140);
+            assert_eq!(left[a], right[b]);
+            assert_eq!(left[b], right[a]);
+            assert_ne!(left[a], left[b]);
+            let normal = render("segments", theme, 180, 32, 0, 2).unwrap().0;
+            assert_ne!(left[b], normal[b]);
         }
     }
 
