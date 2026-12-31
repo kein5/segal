@@ -46,7 +46,7 @@ pub fn property_row<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, field: 
 /// [`property_row`] as tall as a compact one.
 ///
 /// ```
-/// use segal_cpui::{NumberField, SegalTheme};
+/// use segal_cpui::{cpui, NumberField, SegalTheme};
 /// let theme = SegalTheme::default();
 /// let mut opacity = 0.5_f32;
 /// cpui::doctest::show(move |ui| {

@@ -1,5 +1,6 @@
 //! The same screens drive the gallery canvases and interactive examples.
 use cpui::{App, Context, FontWeight, IconName, Offscreen, TableColumn, Ui, accesskit::Role};
+use segal_cpui::cpui;
 use segal_cpui::{setting_surface::setting_group, *};
 
 mod dashboard;

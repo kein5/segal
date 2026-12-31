@@ -6,6 +6,7 @@
 use std::time::Duration;
 
 use cpui::{App, IconName, Key, Options, Rect, Ui};
+use segal_cpui::cpui;
 use segal_cpui::graph_canvas::GRAPH_ZOOM_STEP;
 use segal_cpui::node_card::*;
 use segal_cpui::*;

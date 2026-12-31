@@ -1,6 +1,7 @@
 //! Compose the showcase chrome in Segal. The browser uses the measured rectangles
 //! for selectable text, native links, IME input and separately focused live canvases.
 use cpui::{App, Context, Offscreen, Rect, Style, Ui};
+use segal_cpui::cpui;
 use segal_cpui::*;
 
 #[derive(Default)]

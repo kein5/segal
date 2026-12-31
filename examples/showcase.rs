@@ -9,6 +9,7 @@ use std::{fmt::Write, fs, path::Path};
 use cpui::{App, IconName, Ui};
 #[cfg(any(target_arch = "wasm32", test))]
 use cpui::{Context, Offscreen};
+use segal_cpui::cpui;
 use segal_cpui::*;
 
 /// A Noto Sans CJK JP Regular subset, the font the web build embeds for both live canvases

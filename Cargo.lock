@@ -577,8 +577,41 @@ checksum = "238c63fa9c57ca44f14883eba22430314958aabe1a27d6872f11a95a30049687"
 dependencies = [
  "accesskit",
  "accesskit_winit",
- "cpui-icons",
- "cpui-render",
+ "cpui-icons 0.4.2",
+ "cpui-render 0.4.2",
+ "icu_segmenter",
+ "jni",
+ "js-sys",
+ "libc",
+ "objc2 0.6.5",
+ "sys-locale",
+ "unicode-bidi",
+ "unicode-segmentation",
+ "wasm-bindgen",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
+ "web-sys",
+ "web-time",
+ "windows",
+ "windows-core",
+ "windows-sys 0.59.0",
+ "winit",
+ "x11rb",
+ "zed-xim",
+]
+
+[[package]]
+name = "cpui"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0a645f17282ff28dcaed9b23f9ed1ae43d1d9c2de7aae25468d0b28a1b1ca2c"
+dependencies = [
+ "accesskit",
+ "accesskit_winit",
+ "cpui-icons 0.5.0",
+ "cpui-render 0.5.0",
+ "encoding_rs",
  "icu_segmenter",
  "jni",
  "js-sys",
@@ -606,6 +639,12 @@ name = "cpui-icons"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2d251bf5fa820a78614674f5e28c3fa4f48600cd6f52af32af5d3514403a0b40"
+
+[[package]]
+name = "cpui-icons"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0106dcb72a9e76626f2311afea8c0c87900371e1bbfb5317661c38d9e8d1bf6a"
 
 [[package]]
 name = "cpui-render"
@@ -637,6 +676,42 @@ dependencies = [
  "web-sys",
  "web-time",
  "windows",
+ "windows-sys 0.59.0",
+ "winit",
+ "x11rb",
+ "yeslogic-fontconfig-sys",
+ "zeno",
+]
+
+[[package]]
+name = "cpui-render"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5891e64ef429becf48aef97e26aa7ba28f3aff24f43b7123f6e5f7e08a13b0bd"
+dependencies = [
+ "fontconfig",
+ "harfrust",
+ "libc",
+ "memmap2",
+ "miniz_oxide",
+ "ndk",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-text",
+ "objc2-io-surface",
+ "objc2-quartz-core 0.3.2",
+ "skrifa",
+ "softbuffer",
+ "sys-locale",
+ "unicode-bidi",
+ "unicode-properties",
+ "unicode-segmentation",
+ "wasm-bindgen",
+ "wayland-backend",
+ "wayland-client",
+ "web-sys",
+ "web-time",
  "windows-sys 0.59.0",
  "winit",
  "x11rb",
@@ -1931,9 +2006,10 @@ dependencies = [
 
 [[package]]
 name = "segal-cpui"
-version = "0.5.1"
+version = "0.6.0"
 dependencies = [
- "cpui",
+ "cpui 0.4.2",
+ "cpui 0.5.0",
  "segal-cpui-macros",
  "unicode-segmentation",
  "wasm-bindgen",
@@ -1941,7 +2017,7 @@ dependencies = [
 
 [[package]]
 name = "segal-cpui-macros"
-version = "0.5.1"
+version = "0.6.0"
 
 [[package]]
 name = "semver"

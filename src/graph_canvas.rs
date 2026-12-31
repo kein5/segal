@@ -396,7 +396,7 @@ pub struct GraphCanvasResponse<R> {
 /// The ground of a graph, declared with [`GraphCanvas::show`].
 ///
 /// ```
-/// use segal_cpui::{GraphCanvas, GraphView, SegalTheme, Wire};
+/// use segal_cpui::{cpui, GraphCanvas, GraphView, SegalTheme, Wire};
 /// let theme = SegalTheme::default();
 /// let mut view = GraphView::default();
 /// cpui::doctest::show(move |ui| {

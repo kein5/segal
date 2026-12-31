@@ -14,12 +14,12 @@ Try the [48 component examples] or compare animations in the [motion playground]
 
 ## Getting started
 
-Create a project with `cargo new segal-demo`. For Segal 0.5.1, use these dependencies in `segal-demo/Cargo.toml`.
+Create a project with `cargo new segal-demo`. For Segal 0.6.0, use these dependencies in `segal-demo/Cargo.toml`.
 
 ```toml
 [dependencies]
-cpui = "=0.4.2"
-segal-cpui = "=0.5.1"
+cpui = "=0.5.0"
+segal-cpui = "=0.6.0"
 ```
 
 To try the code before publication, clone the repository next to `segal-demo` and replace the Segal dependency with this line.
@@ -28,7 +28,15 @@ To try the code before publication, clone the repository next to `segal-demo` an
 segal-cpui = { path = "../segal" }
 ```
 
-Keep CPUI at the pinned version because Segal uses CPUI types in its public API.
+If your app still uses CPUI 0.4.1 or 0.4.2, keep your existing CPUI version and switch Segal to `cpui-04`:
+
+```toml
+[dependencies]
+cpui = "=0.4.2"
+segal-cpui = { version = "=0.6.0", default-features = false, features = ["cpui-04"] }
+```
+
+Choose one CPUI feature across the dependency graph. Cargo combines features, so any dependency that keeps the default `cpui-05` will conflict with `cpui-04`. Segal exposes CPUI types such as `Ui` and `Theme` in its public API. You can import `segal_cpui::cpui` instead of declaring CPUI separately. Both `view!` and `style!` use that same crate.
 
 Replace `src/main.rs` and run `cargo run` from `segal-demo`. Focus the checkbox and press Space to toggle it.
 

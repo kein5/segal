@@ -169,7 +169,7 @@ pub fn tab_panel<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: impl
 /// The in-place [Enter](crate::MotionPreset::Enter) fade also works with reduced motion.
 ///
 /// ```
-/// use segal_cpui::{SegalTheme, fading_tab_panel, tabs};
+/// use segal_cpui::{cpui, SegalTheme, fading_tab_panel, tabs};
 /// let theme = SegalTheme::default();
 /// let mut page = 0;
 /// cpui::doctest::show(move |ui| {
@@ -1125,10 +1125,11 @@ pub fn danger_button(ui: &mut Ui<'_>, theme: &SegalTheme, text: impl Display, bu
     })
 }
 
-/// The size of CPUI's switch track in logical px, which no UI scaling changes, and the room it
-/// keeps after it for the switch's words (`switch.rs` of CPUI 0.4.2).
+/// Default track size and label gap in logical pixels on both CPUI versions.
 const SWITCH_TRACK: (f32, f32) = (36.0, 20.0);
 const SWITCH_WORDS_GAP: f32 = 8.0;
+// CPUI 0.5 centers an unlabeled track in its 44 px target. In 0.4 the gap follows it.
+pub(crate) const SWITCH_END_GAP: f32 = if cfg!(feature = "cpui-05") { 4.0 } else { 8.0 };
 
 /// How far a switch's target reaches over and under the room it takes, at 100%.
 const SWITCH_REACH: f32 = 4.0;
@@ -1193,7 +1194,7 @@ pub fn scaled_switch(
         element.response()
     };
     // The room after the track shrinks with it. This gives back what is missing at a row's end.
-    let row = if options.at_row_end { ui.row().justify_end().pr(SWITCH_WORDS_GAP * (1.0 - drawn)) } else { ui.row() };
+    let row = if options.at_row_end { ui.row().justify_end().pr(SWITCH_END_GAP * (1.0 - drawn)) } else { ui.row() };
     let (mut response, target) = row
         .min_w(switch_width(theme))
         .min_h((SWITCH_TRACK.1 + 2.0 * SWITCH_REACH) * tall)
@@ -3568,7 +3569,8 @@ mod tests {
             // The track and the room after it, at the size they are drawn.
             assert!((own.w - 44.0 * drawn).abs() < 0.01, "{percent}%: {own:?}");
             // Both end their track at the same place.
-            let end = |r: Rect| r.x + r.w * 36.0 / 44.0;
+            let track_end = if cfg!(feature = "cpui-05") { 40.0 } else { 36.0 };
+            let end = |r: Rect| r.x + r.w * track_end / 44.0;
             assert!((end(own) - end(bare)).abs() < 0.01, "{percent}%: {own:?} under {bare:?}");
             // At its middle, and just inside each side of its target.
             let (right, middle, factor) = (end(own), own.y + own.h / 2.0, percent as f32 / 100.0);

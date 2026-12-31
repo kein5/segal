@@ -182,7 +182,8 @@ records the 21 December approval for `cpui`, `cpui-icons` and `cpui-render` at 0
 [Decision 399, question 5](https://github.com/kein5/segal/pull/230#issuecomment-7835169655)
 waives the wait only for dependencies resolved by a fresh user install.
 
-The manifest pins `cpui = "=0.4.2"`. CPUI types cross public signatures.
+Segal 0.6 defaults to CPUI 0.5.0. The optional `cpui-04` feature supports
+0.4.1 and 0.4.2 with default features off. CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
 before changing the pin. Treat a pin change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking

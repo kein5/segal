@@ -1,9 +1,11 @@
-//! Segal is a design system for CPUI 0.4.2.
+//! Segal is a design system for CPUI 0.5.0 by default.
+//! For CPUI 0.4.1 or 0.4.2, disable default features and enable `cpui-04`.
+//! Use [`segal_cpui::cpui`](cpui) to access the same types as Segal.
 //!
 //! Apply the same theme to CPUI controls and Segal widgets.
 //!
 //! ```
-//! use segal_cpui::{FontConfig, SegalTheme};
+//! use segal_cpui::{cpui, FontConfig, SegalTheme};
 //!
 //! let theme = SegalTheme::default();
 //! let options = cpui::Options::new("Settings")
@@ -30,6 +32,16 @@
 //! [`motion`] samples animation curves as the application advances each frame.
 
 extern crate self as segal_cpui;
+
+#[cfg(all(feature = "cpui-04", feature = "cpui-05"))]
+compile_error!("choose one CPUI version: disable default features to use cpui-04");
+#[cfg(not(any(feature = "cpui-04", feature = "cpui-05")))]
+compile_error!("enable cpui-05 (default) or cpui-04");
+
+#[cfg(all(feature = "cpui-04", not(feature = "cpui-05")))]
+pub extern crate cpui04 as cpui;
+#[cfg(feature = "cpui-05")]
+pub extern crate cpui05 as cpui;
 
 mod color;
 pub mod command_list;

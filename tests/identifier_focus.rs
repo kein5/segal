@@ -1,4 +1,5 @@
 use cpui::{App, Context, Font, Offscreen, Ui};
+use segal_cpui::cpui;
 use segal_cpui::{SegalTheme, compact_text::identifier_label_with_focus};
 
 #[test]
