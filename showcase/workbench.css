@@ -166,7 +166,9 @@
 .loading-frame > div:nth-child(2)::before { width:36%; height:22px }
 .loading-frame > div:nth-child(2)::after { height:12px; width:96% }
 .bench:has(.loading-frame) { overflow:hidden; container-type:inline-size }
-.bench:has(.loading-frame) > :not(.loading-frame) { visibility:hidden }
+/* Keep the inert iframe eligible for animation frames while CPUI draws. */
+.bench:has(.loading-frame) > :not(.loading-frame,.viewport) { visibility:hidden }
+.bench:has(.loading-frame) > .viewport { opacity:0 }
 .bench .loading-frame { position:absolute; inset:0; height:100% }
 /* The links are usable before CPUI paints their backgrounds. */
 .actions a:not(.painted,:focus-visible) { border-radius:var(--radius-control); outline:1px solid var(--button-border); outline-offset:-1px }
