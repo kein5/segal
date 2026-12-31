@@ -44,7 +44,7 @@ impl Screen for SetupDialog {
             }
 
             dialog(ui, theme, "setup-wizard", "Initial setup", |ui| {
-                ui.column().w(440.0).gap(18.0).children(|ui| {
+                ui.column().w_fill().gap(18.0).children(|ui| {
                     ui.row().w_fill().items_center().gap(theme.spacing.small).children(|ui| {
                         let label = if self.step == 1 { "Step 1 of 2 · Basics" } else { "Step 2 of 2 · Readiness" };
                         ui.text(label)

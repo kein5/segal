@@ -53,7 +53,6 @@ nav a[aria-current] { background:var(--surface-elevated); color:var(--ink) }
 nav,.repo,footer,label,button,input { font-size:14px; font-weight:500; color:var(--soft) }
 .theme { margin-left:auto; flex-wrap:wrap; gap:10px }
 .theme-control { position:relative; display:inline-flex; align-items:center; color:var(--soft) }
-.theme-control:hover { color:var(--highlight) }
 .theme-dot {
   position:absolute; left:10px; top:50%; transform:translateY(-50%);
   width:9px; height:9px; border-radius:50%; background:var(--primary);
@@ -62,16 +61,16 @@ nav,.repo,footer,label,button,input { font-size:14px; font-weight:500; color:var
 .theme select {
   appearance:none; -webkit-appearance:none;
   font:inherit; line-height:1.5; letter-spacing:inherit; color:inherit;
-  background:var(--select-bg); border:1px solid var(--control-border); border-radius:var(--radius-control);
+  background:transparent; border:0;
   padding:5px 30px 5px 27px; margin:0; cursor:pointer;
 }
-.theme-chevron {
+.select-chevron {
   position:absolute; right:10px; top:50%; transform:translateY(-50%);
   width:12px; height:12px; pointer-events:none; color:currentColor;
 }
 .theme option { background:var(--select-bg); color:var(--ink) }
 @media(forced-colors:active) {
-  .theme select { background:Field; color:ButtonText; border-color:ButtonBorder }
+  .language,.theme select { background:Field; color:ButtonText; border:1px solid ButtonBorder }
 }
 main { flex:1 0 auto; padding:60px 0 80px }
 .heading,.bar,footer { justify-content:space-between }
@@ -196,11 +195,13 @@ header nav { gap:var(--space-xsmall); margin-left:var(--space-small) }
 header :is(nav,.repo,button,label) { font-size:13px }
 .theme { margin:0 }
 .theme>span:first-child,#menu { display:none }
-.theme select,.language,#search { border:1px solid var(--field-border); height:var(--size-compact); border-radius:var(--radius-control) }
-#search,.language { display:flex; align-items:center; padding:0 var(--space-small); gap:var(--space-small); background:var(--panel-bg) }
-#search { margin-left:auto }
+.theme select,.language,#search { height:var(--size-compact); border-radius:var(--radius-control) }
+#search,.language { display:flex; align-items:center; padding:0 var(--space-small); gap:var(--space-small) }
+#search { margin-left:auto; border:1px solid var(--field-border); background:var(--panel-bg) }
+.language:hover,.theme-control:hover select { background:var(--surface-elevated) }
+.language:hover,.theme-control:hover { color:var(--highlight) }
 kbd { font:11px monospace; margin-left:24px; border:1px solid var(--line); padding:1px 4px; border-radius:var(--radius-small) }
-.language { position:relative }
+.language { position:relative; padding-right:30px }
 .language:focus-within { outline:2px solid var(--focus) }
 .language select { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
 dialog { background:var(--dialog); color:var(--ink); width:min(560px,94vw); border:1px solid var(--dialog-border); border-radius:var(--radius-dialog); padding:var(--space-medium) }
@@ -256,11 +257,12 @@ main:has(.rail) { display:grid; grid-template-columns:var(--size-rail) minmax(0,
 @media(max-width:620px) {
   header .wrap { gap:5px }
   header img { width:76px }
-  header .repo,kbd,.language svg { display:none }
+  header .repo,kbd,.language svg:first-child { display:none }
   .theme select { width:94px; padding:4px 16px 4px 6px }
   .theme-dot { display:none }
-  .theme-chevron { right:4px }
-  #search,.language { padding:0 5px }
+  .select-chevron { right:4px }
+  #search { padding:0 5px }
+  .language { padding:0 20px 0 5px }
 }
 @media(forced-colors:active) {
   nav [aria-current],.rail [aria-current],.rail [aria-pressed=true],.filters [aria-pressed=true] { outline:1px solid Highlight }
