@@ -12,7 +12,7 @@
 //! ```
 //!
 //! [`SegalTheme`] defines colors, typography, spacing, radii and motion.
-//! [`themes`] provides nine presets (six dark and three light) and derives palettes from custom colors.
+//! [`themes`] provides eleven presets (six dark and five light) and derives palettes from custom colors.
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
@@ -93,7 +93,7 @@ pub use preview_card::preview_card;
 pub use property::{NumberField, property_row};
 pub use state_mark::{ItemMark, mark_turn, paint_item_mark, paint_mark_in};
 pub use step_meter::step_meter;
-pub use themes::{CUSTOM_PRESET, DEFAULT_PRESET, PRESETS, ThemeColors, ThemePreset};
+pub use themes::{ALL_PRESETS, CUSTOM_PRESET, DEFAULT_PRESET, PRESETS, ThemeColors, ThemePreset};
 pub use title_bar::{
     TITLE_BAR_BUTTON_WIDTH_BASE, TITLE_BAR_HEIGHT_BASE, TitleBarActions, TitleBarButton, TitleBarConfig,
     TitleBarLabels, TitleBarMetrics, TitleBarPointer, TitleBarState, window_border_color, window_frame,

@@ -117,18 +117,22 @@ See the [build instructions] to run the catalog locally.
 
 ## Themes
 
-Choose from nine presets or supply your own base and accent colors. Graphite is the default.
+Choose from eleven presets or supply your own base and accent colors. Graphite is the default.
 
 | Mode | Presets |
 | --- | --- |
 | Dark | Graphite, Lilac, Midnight, Lagoon, Forest, Rose |
-| Light | Diurnal, Tabloid, Papyrus |
+| Light | Diurnal, Tabloid, Papyrus, Airmail, Petal |
 
 | Light preset | Background and accents |
 | --- | --- |
 | Diurnal | Cool white with indigo accents |
 | Tabloid | White with muted green surfaces and accents |
 | Papyrus | Yellowed paper with brown accents |
+| Airmail | Pale sky blue with blue accents |
+| Petal | Pale pink with rose accents |
+
+Use `ALL_PRESETS` for theme pickers. The original `PRESETS` array keeps its nine entries for callers that depend on its length.
 
 Diurnal keeps Paper’s colors and saved ID (`paper`). Lilac keeps the original Dark Studio ID (`dark_plum`).
 
@@ -207,7 +211,7 @@ Graphite uses `#d4a162` for warnings and `#e4938e` for errors. Light themes use 
 
 | Source | What it controls |
 | --- | --- |
-| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of nine presets (six dark and three light) or supply a base and an accent color. |
+| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of eleven presets (six dark and five light) or supply a base and an accent color. |
 | [Fonts](https://github.com/kein5/segal/blob/main/src/fonts.rs) | System font fallback and optional fonts supplied by the application or selected by the user. |
 | [Layout](https://github.com/kein5/segal/blob/main/src/components.rs) and [settings surfaces](https://github.com/kein5/segal/blob/main/src/setting_surface.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
 | [Widgets](https://github.com/kein5/segal/blob/main/src/widgets.rs) | Colors and dimensions for sidebars, dialogs, progress bars and notifications. |

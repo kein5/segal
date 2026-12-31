@@ -1678,7 +1678,7 @@ mod tests {
     use cpui::{App, Context, Key, Offscreen};
 
     use super::*;
-    use crate::themes::{CUSTOM_PRESET, PRESETS, ThemeColors};
+    use crate::themes::{ALL_PRESETS, CUSTOM_PRESET, ThemeColors};
     use crate::tokens::{SegalPalette, contrast_ratio};
 
     const PAGES: [(u8, &str); 2] = [(0, "一行"), (1, "複数行")];
@@ -2034,7 +2034,7 @@ mod tests {
     fn themes() -> impl Iterator<Item = (&'static str, SegalTheme)> {
         let (base, accent) = OWN_COLORS[4];
         let own = (CUSTOM_PRESET, ThemeColors::from_rgb(base, accent));
-        let named = PRESETS.iter().map(|preset| (preset.id, preset.colors));
+        let named = ALL_PRESETS.iter().map(|preset| (preset.id, preset.colors));
         named.chain([own]).map(|(name, colors)| (name, SegalTheme::from_colors(colors).with_reduced_motion(true)))
     }
 
@@ -2717,7 +2717,7 @@ mod tests {
     #[test]
     fn every_theme_keeps_the_widgets_readable() {
         let own = OWN_COLORS.map(|(base, accent)| ThemeColors::from_rgb(base, accent));
-        for colors in PRESETS.iter().map(|preset| preset.colors).chain(own) {
+        for colors in ALL_PRESETS.iter().map(|preset| preset.colors).chain(own) {
             let theme = SegalTheme::from_colors(colors);
             let (p, name) = (theme.palette, format!("{} {}", colors.base_hex(), colors.accent_hex()));
             let reaches = |a: Color, b: Color, min: f32, what: &str| {
@@ -3618,7 +3618,7 @@ mod tests {
 
     #[test]
     fn an_idle_danger_button_is_its_look_at_half_strength() {
-        for preset in PRESETS.iter().filter(|preset| preset.id != CUSTOM_PRESET) {
+        for preset in ALL_PRESETS.iter().filter(|preset| preset.id != CUSTOM_PRESET) {
             let segal = SegalTheme::from_colors(preset.colors);
             let base = segal.to_cpui_theme();
             let (danger, idle) = (danger_theme(&base, &segal), idle_danger_theme(&base, &segal));
@@ -4046,7 +4046,7 @@ mod tests {
             assert_eq!(b.app.0, expected);
             assert_eq!(b.node(Role::Slider, "Gain").numeric_value(), Some(expected));
         }
-        for preset in PRESETS {
+        for preset in ALL_PRESETS {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.text, p.track) >= 4.5);
         }
@@ -4086,7 +4086,7 @@ mod tests {
 
     #[test]
     fn disabled_choices_keep_readable_labels() {
-        for preset in PRESETS {
+        for preset in ALL_PRESETS {
             let theme = SegalTheme::from_colors(preset.colors);
             let t = choice_theme(theme.to_cpui_theme(), &theme);
             for bg in [theme.palette.canvas, theme.palette.surface] {
@@ -4175,7 +4175,7 @@ mod tests {
         let tree = b.ctx.accessibility();
         let keys: Vec<_> = tree.nodes.iter().filter_map(|(_, n)| n.value()).collect();
         assert_eq!(keys, ["Esc", "Ctrl", "+"]);
-        for preset in PRESETS {
+        for preset in ALL_PRESETS {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.secondary_text, p.surface) >= 4.5);
         }
@@ -4263,7 +4263,7 @@ mod tests {
         b.frames(2);
         b.key(Key::Enter);
         assert_eq!(b.app.0, "Kei");
-        for preset in PRESETS {
+        for preset in ALL_PRESETS {
             let theme = SegalTheme::from_colors(preset.colors);
             let t = editor_theme(theme.to_cpui_theme(), &theme);
             assert!(
@@ -4411,7 +4411,7 @@ mod tests {
         assert!(visible(&b));
         b.key(Key::Escape);
         assert!(!visible(&b));
-        for preset in PRESETS {
+        for preset in ALL_PRESETS {
             let p = SegalTheme::from_colors(preset.colors).palette;
             assert!(contrast_ratio(p.text, p.canvas) >= 4.5);
         }

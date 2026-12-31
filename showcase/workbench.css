@@ -23,7 +23,7 @@ main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .intro h1 { font-size:clamp(25px,2.5vw,36px); letter-spacing:-.03em; line-height:1.3 }
 .intro p span { white-space:nowrap }
 .intro p { margin-top:6px; font-size:15px }
-.bench { height:576px }
+.bench { height:616px }
 .bench:not(.painted),.evidence:not(.painted) { height:auto; overflow:auto }
 .bench:not(.painted) .viewport { position:relative; aspect-ratio:8/5 }
 .bench:not(.painted) .bench-file { display:none }
@@ -45,7 +45,7 @@ main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .session { justify-content:end; font-size:13px }
 .session span:first-child { margin-right:auto }
 .session-name { margin-right:16px }
-.bench.expanded { position:fixed; inset:0; max-width:4096px; max-height:4096px; height:max(576px,100dvh); z-index:10 }
+.bench.expanded { position:fixed; inset:0; max-width:4096px; max-height:4096px; height:max(616px,100dvh); z-index:10 }
 .bench.minimized { max-height:36px; overflow:hidden }
 .minimized > .chrome { height:auto }
 .minimized > [data-slot]:not([data-window]) { visibility:hidden }

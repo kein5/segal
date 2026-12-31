@@ -221,7 +221,7 @@ fn main() {
         .unwrap();
     });
     data.push_str("];\nconst themes = [\n");
-    for preset in PRESETS {
+    for &preset in ALL_PRESETS {
         let p = SegalTheme::from_colors(preset.colors).palette;
         writeln!(data, "{{id:{:?},name:{:?},light:{},roles:{{", preset.id, preset.name(), preset.colors.is_light())
             .unwrap();
@@ -1917,7 +1917,7 @@ mod tests {
                 return;
             };
             checked += 1;
-            for preset in PRESETS {
+            for &preset in ALL_PRESETS {
                 let (imp_w, imp_h, imp_pixels) = render_snapshot(preset, spec.id, spec.imperative, false);
                 let (dec_w, dec_h, dec_pixels) = render_snapshot(preset, spec.id, declarative, false);
                 assert_eq!(imp_w, dec_w, "{} ({}): width mismatch", spec.id, preset.id);
@@ -1990,7 +1990,7 @@ mod web {
     }
 
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
-        let preset = PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
+        let preset = ALL_PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
         Ok(SegalTheme::from_colors(preset.colors).with_reduced_motion(reduced))
     }
 
@@ -2037,7 +2037,7 @@ mod web {
             }
         });
         let (imperative, declarative_draw) = found.ok_or("Unknown component")?;
-        let preset = PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
+        let preset = ALL_PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
         let draw = if declarative { declarative_draw.unwrap_or(imperative) } else { imperative };
         let (_, _, pixels) = render_snapshot(*preset, id, draw, reduced);
         Ok(rgba(pixels))

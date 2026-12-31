@@ -39,7 +39,7 @@ fn rail(ui: &mut Ui<'_>, theme: &SegalTheme, slots: &mut Slots, active: usize, h
         slots.place(ui, Style::row().w_fill().h(22));
         if home {
             ui.column().w_fill().gap(6.).children(|ui| {
-                for presets in PRESETS.chunks(3) {
+                for presets in ALL_PRESETS.chunks(3) {
                     ui.row().w_fill().gap(6.).children(|ui| {
                         for preset in presets {
                             let colors = SegalTheme::from_colors(preset.colors).palette;
@@ -50,7 +50,7 @@ fn rail(ui: &mut Ui<'_>, theme: &SegalTheme, slots: &mut Slots, active: usize, h
                             let tile = ui
                                 .column()
                                 .w_fill()
-                                .h(43)
+                                .h(39)
                                 .p(5)
                                 .rounded(theme.radii.control)
                                 .bg(fill)
@@ -62,6 +62,9 @@ fn rail(ui: &mut Ui<'_>, theme: &SegalTheme, slots: &mut Slots, active: usize, h
                                 });
                             });
                             slots.push(response.rect());
+                        }
+                        for _ in presets.len()..3 {
+                            ui.column().w_fill().children(|_| {});
                         }
                     });
                 }
@@ -241,7 +244,7 @@ mod tests {
 
     #[test]
     fn cards_use_the_requested_preview_height_in_every_theme() {
-        for preset in PRESETS {
+        for preset in ALL_PRESETS {
             let theme = SegalTheme::from_colors(preset.colors);
             for height in [112, 168] {
                 let (pixels, _) = render("preview", theme, 320, height + 76, height as usize, 0).unwrap();
@@ -255,8 +258,8 @@ mod tests {
     #[test]
     fn browser_slots_follow_the_segal_layout() {
         for (kind, w, h, choice, n) in [
-            ("workbench", 1320, 576, 1, 24),
-            ("workbench", 292, 570, 0, 21),
+            ("workbench", 1320, 616, 1, 15 + ALL_PRESETS.len()),
+            ("workbench", 292, 616, 0, 12 + ALL_PRESETS.len()),
             ("workbench", 292, 326, 1, 6),
             ("workbench", 292, 560, 2, 8),
             ("categories", 208, 536, 0, 13),

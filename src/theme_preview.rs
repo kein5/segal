@@ -131,7 +131,7 @@ mod tests {
     use cpui::{App, Context, Offscreen};
 
     use super::*;
-    use crate::themes::{PRESETS, ThemeColors};
+    use crate::themes::{ALL_PRESETS, ThemeColors};
 
     #[test]
     fn every_preset_and_custom_theme_renders_a_distinct_preview_card() {
@@ -143,7 +143,7 @@ mod tests {
         impl App for PreviewApp {
             fn ui(&mut self, ui: &mut Ui<'_>) {
                 ui.row().flex_wrap().gap(12.0).children(|ui| {
-                    for preset in PRESETS {
+                    for preset in ALL_PRESETS {
                         let res = theme_preview_card(
                             ui,
                             &self.theme,
@@ -174,7 +174,7 @@ mod tests {
                 });
             }
         }
-        let mut app = PreviewApp { theme, active: PRESETS[0].id };
+        let mut app = PreviewApp { theme, active: ALL_PRESETS[0].id };
         let mut target = Offscreen::new(800.0, 320.0, 1.0).expect("offscreen");
         let mut ctx = Context::new(app.theme.to_cpui_theme());
         for _ in 0..3 {
@@ -184,14 +184,14 @@ mod tests {
         let active = &tree
             .nodes
             .iter()
-            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(PRESETS[0].id))
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(ALL_PRESETS[0].id))
             .expect("default preset button")
             .1;
         assert_eq!(active.toggled(), Some(Toggled::True));
         let other = &tree
             .nodes
             .iter()
-            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(PRESETS[1].id))
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(ALL_PRESETS[1].id))
             .expect("second preset button")
             .1;
         assert_eq!(other.toggled(), Some(Toggled::False));
@@ -205,6 +205,6 @@ mod tests {
         let _ = ctx.frame(&mut target, &mut app);
         ctx.input.pointer = None;
         let _ = ctx.frame(&mut target, &mut app);
-        assert_eq!(app.active, PRESETS[1].id);
+        assert_eq!(app.active, ALL_PRESETS[1].id);
     }
 }

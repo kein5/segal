@@ -8,7 +8,7 @@ use crate::color::{Oklch, Rgb, hue_apart, to_oklch};
 use crate::components::ReadoutTone;
 use crate::item_list::selected_ground;
 use crate::state_mark::ItemMark;
-use crate::themes::{PRESETS, ThemeColors, sample_themes};
+use crate::themes::{ALL_PRESETS, ThemeColors, sample_themes};
 use crate::tokens::{
     FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, SegalTheme, Step, contrast_ratio, tint_over,
 };
@@ -59,7 +59,7 @@ fn cases() -> Vec<Case> {
         theme: SegalTheme::from_colors(colors),
         preset,
     };
-    let presets = PRESETS.iter().map(|preset| case(preset.id.to_owned(), preset.colors, true));
+    let presets = ALL_PRESETS.iter().map(|preset| case(preset.id.to_owned(), preset.colors, true));
     let sweep = sample_themes()
         .into_iter()
         .map(|colors| case(format!("{} {}", colors.base_hex(), colors.accent_hex()), colors, false));
@@ -289,11 +289,11 @@ fn every_scale_has_ten_steps_from_light_to_dark() {
         }
     }
     found.assert_none();
-    // Lilac's brand colors stand where `DESIGN.md` names them.
+    // Lilac keeps its brand accent and uses the muted plum canvas.
     let p = SegalPalette::lilac();
-    assert_eq!(p.neutral.get(Step::S700), ThemeColors::LILAC.base(), "Dark Plum");
+    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1e1a21), "Lilac canvas");
     assert_eq!(p.brand.get(Step::S500), ThemeColors::LILAC.accent(), "Lilac");
-    assert_eq!(p.neutral.get(Step::S50), Color::hex(0xfafafc), "Off-White");
+    assert_eq!(p.neutral.get(Step::S50), Color::hex(0xf7f7f7), "Off-White");
     assert_eq!(Step::ALL.map(Step::number), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 }
 
