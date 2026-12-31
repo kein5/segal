@@ -176,7 +176,7 @@ pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
     ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
     ThemePreset { id: "celeste", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
-    ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xff82ad).with_light(true) },
+    ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xce2674).with_light(true) },
     ThemePreset { id: "wisteria", colors: ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true) },
 ];
 
@@ -520,11 +520,17 @@ impl SegalPalette {
         let n400 = make_step(neutral_lightness(0.864), base_chroma, base.hue);
 
         // Light brand tints (50..300), with step 100 as the selection fill.
-        let b50 = make_step(0.955, accent.chroma * 0.16, accent.hue);
-        let b100 = make_step(0.922, accent.chroma * 0.28, accent.hue);
         let sakura = id == "sakura";
-        let b200 = make_step(0.840, accent.chroma * 0.45, accent.hue);
-        let b300 = if sakura { colors.accent } else { make_step(0.720, accent.chroma * 0.72, accent.hue) };
+        // Keep Sakura's pale pink tints softer than the high-contrast button fill.
+        let tint_chroma = if sakura { 0.15 } else { accent.chroma };
+        let b50 = make_step(0.955, tint_chroma * 0.16, accent.hue);
+        let b100 = make_step(0.922, tint_chroma * 0.28, accent.hue);
+        let b200 = make_step(if sakura { 0.865 } else { 0.840 }, tint_chroma * 0.45, accent.hue);
+        let b300 = if sakura {
+            make_step(0.80, 0.126, accent.hue)
+        } else {
+            make_step(0.720, accent.chroma * 0.72, accent.hue)
+        };
 
         let row = tint_over(to_color(b100).alpha(crate::item_list::SELECTED_GROUND), to_color(n300));
         let selected_row = rgb_of(row);
@@ -559,15 +565,17 @@ impl SegalPalette {
 
         // Dark brand roles (400..900), strictly decreasing in OKLCH lightness.
         let on_primary = n50;
-        // Use the spring pink seed directly at 300. For button fills, start
-        // bright and stop at the contrast needed for the white labels.
-        let (hover, primary, pressed): (f64, f64, f64) =
-            if sakura { (0.60, 0.57, 0.49) } else { (0.544, 0.496, 0.444) };
+        let (hover, pressed) = if sakura { (0.60, 0.51_f64) } else { (0.544, 0.444_f64) };
         let b400 = darken_until(hover, accent.chroma * 0.95, accent.hue, &|c| contrast(on_primary, c) >= 4.5);
-        let b500_start = primary.min(to_oklch(b400).lightness - if sakura { 0.02 } else { 0.035 });
-        let b500 = darken_until(b500_start, accent.chroma, accent.hue, &|c| {
-            contrast(c, n100) >= 4.5 && contrast(on_primary, c) >= 5.0 && contrast(c, selected_row) >= 3.0
-        });
+        // Sakura's seed is already the bright pink that meets 5:1 under white text.
+        let b500 = if sakura {
+            colors.accent
+        } else {
+            let start = 0.496_f64.min(to_oklch(b400).lightness - 0.035);
+            darken_until(start, accent.chroma, accent.hue, &|c| {
+                contrast(c, n100) >= 4.5 && contrast(on_primary, c) >= 5.0 && contrast(c, selected_row) >= 3.0
+            })
+        };
         let active_tint_bg = blend(b500, n100, 0x29 as f32 / 255.0);
         let b600_start = pressed.min(to_oklch(b500).lightness - 0.035);
         let b600 = darken_until(b600_start, accent.chroma, accent.hue, &|c| {
@@ -885,8 +893,9 @@ mod tests {
         let old = to_oklch(from_u32(0xe16a84));
         assert!(wine.lightness < old.lightness && wine.chroma < old.chroma);
         assert!(hue_apart(old.hue, wine.hue) < 2.0);
-        assert_eq!(sakura.brand.get(crate::tokens::Step::S300), Color::hex(0xff82ad));
-        assert!(tone(sakura.primary).lightness > to_oklch(from_u32(0x99175c)).lightness + 0.09);
+        let pink = sakura.brand.get(crate::tokens::Step::S300);
+        assert!(tone(pink).lightness > to_oklch(from_u32(0xff82ad)).lightness);
+        assert!(tone(sakura.primary).lightness > to_oklch(from_u32(0xba4471)).lightness);
     }
 
     #[test]
@@ -939,7 +948,7 @@ mod tests {
 
     #[test]
     fn pastel_presets_use_their_documented_fills_on_near_white_canvases() {
-        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0xba4471), ("wisteria", 0x7143b6)] {
+        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0xce2674), ("wisteria", 0x7143b6)] {
             let palette = SegalTheme::for_setting(id, "#123456", "#abcdef").palette;
             assert_eq!(palette.primary, Color::hex(primary), "{id}");
             let c = palette.canvas;
