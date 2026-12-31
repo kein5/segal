@@ -7,7 +7,8 @@ document.querySelector(".skip").onclick = event => {
 
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
-const glass = new URL(location).searchParams.get("glass") === "on";
+const glassSwitch = document.querySelector("#glass");
+let glass = false;
 
 const picker = document.querySelector("#theme");
 const logo = document.querySelector("header img");
@@ -86,7 +87,7 @@ function showFallback(canvas) {
 }
 
 function renderKey(canvas) {
-  return `${canvas.dataset.id}|${theme.id}|${reduced}|${canvas.dataset.declarative}`;
+  return `${canvas.dataset.id}|${theme.id}|${glass}|${reduced}|${canvas.dataset.declarative}`;
 }
 
 function drawCanvas(canvas) {
@@ -214,6 +215,25 @@ function changeTheme() {
 function previewLabel(name) {
   return name + " · " + picker.selectedOptions[0].text;
 }
+
+function syncGlass() {
+  const enabled = new URL(location).searchParams.get("glass") === "on";
+  if (enabled === glass) return;
+  glass = enabled;
+  glassSwitch.ariaChecked = String(glass);
+  observePreviews();
+  updatePreviews();
+}
+
+glassSwitch.onclick = () => {
+  const url = new URL(location);
+  if (glass) url.searchParams.delete("glass");
+  else url.searchParams.set("glass", "on");
+  history.replaceState(history.state, "", url);
+  syncGlass();
+};
+window.addEventListener("popstate", syncGlass);
+syncGlass();
 
 picker.onchange = changeTheme;
 changeTheme();

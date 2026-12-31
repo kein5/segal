@@ -154,7 +154,7 @@ Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the
 
 Glass is off by default. Call `theme.with_glass(true)` to give settings groups and dashboard cards a translucent tint, a gradient highlight and a soft shadow. Use `theme.control_group(ui, style, body)` for your own panels. Text and controls keep their full opacity. CPUI cannot blur or refract the background.
 
-Try the [dashboard with glass](https://kein5.github.io/segal/?glass=on#templates/dashboard) or remove `glass=on` from the URL to see the standard panels.
+Use the **Liquid Glass** switch beside the theme picker to compare the [dashboard with glass](https://kein5.github.io/segal/?glass=on#templates/dashboard) and the standard panels. The switch updates `glass=on` in the URL so you can share the view.
 
 ## Color system
 

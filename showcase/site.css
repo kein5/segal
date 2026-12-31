@@ -231,11 +231,20 @@ header nav { gap:var(--space-xsmall); margin-left:var(--space-small) }
 header :is(nav,.repo,button,label) { font-size:13px }
 .theme { margin:0 }
 .theme>span:first-child,#menu { display:none }
-.theme select,.language,#search { height:var(--size-compact); border-radius:var(--radius-control) }
-#search,.language { display:flex; align-items:center; padding:0 var(--space-small); gap:var(--space-small) }
+.theme select,.language,#search,#glass { height:var(--size-compact); border-radius:var(--radius-control) }
+#search,.language,#glass { display:flex; align-items:center; padding:0 var(--space-small); gap:var(--space-small) }
 #search { margin-left:auto; border:1px solid var(--field-border); background:var(--panel-bg) }
-.language:hover,.theme-control:hover select { background:var(--surface-elevated) }
+#glass:hover,.language:hover,.theme-control:hover select { background:var(--surface-elevated) }
 .language:hover,.theme-control:hover { color:var(--highlight) }
+#glass { border:0 }
+#glass svg { display:none }
+#glass .track {
+  display:flex; align-items:center; width:30px; height:18px; padding:2px;
+  border:1px solid var(--field-border); border-radius:9px; background:var(--surface)
+}
+#glass .track::after { content:""; width:12px; height:12px; border-radius:50%; background:var(--soft) }
+#glass[aria-checked=true] .track { justify-content:flex-end; background:var(--primary); border-color:var(--primary) }
+#glass[aria-checked=true] .track::after { background:var(--on-primary) }
 kbd { font:11px var(--ui-font); margin-left:24px; border:1px solid var(--line); padding:1px 4px; border-radius:var(--radius-small) }
 .language { position:relative; padding-right:30px }
 .language:focus-within { outline:2px solid var(--focus) }
@@ -267,14 +276,23 @@ main:has(.rail) { display:grid; grid-template-columns:var(--size-rail) minmax(0,
 .body p { font-size:14px }
 .body .heading { margin-bottom:var(--space-medium); padding-bottom:var(--space-medium); border-bottom:1px solid var(--line) }
 .body .heading p { margin-top:6px }
-@media(max-width:1280px) {
+@media(max-width:1420px) {
   #search span { display:none }
   kbd,header nav { margin:0 }
   header .wrap { gap:var(--space-small) }
   header nav { gap:0 }
 }
-@media(max-width:1120px) {
+@media(min-width:1041px) and (max-width:1250px), (max-width:680px) {
+  #glass { gap:var(--space-xsmall); padding:0 var(--space-xsmall) }
+  #glass span:first-child { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  #glass svg { display:block }
+}
+@media(max-width:1180px) {
   #search kbd { display:none }
+}
+@media(min-width:1041px) and (max-width:1120px) {
+  header .wrap { gap:var(--space-xsmall) }
+  header nav a { padding:0 var(--space-xsmall) }
 }
 @media(max-width:1040px) {
   #menu { display:block; border:0; padding:5px 9px }
@@ -302,6 +320,9 @@ main:has(.rail) { display:grid; grid-template-columns:var(--size-rail) minmax(0,
   .language { padding:0 20px 0 5px }
 }
 @media(forced-colors:active) {
+  #glass .track::after { background:ButtonText }
+  #glass[aria-checked=true] .track { background:Highlight }
+  #glass[aria-checked=true] .track::after { background:HighlightText }
   nav [aria-current],.rail [aria-current],.rail [aria-pressed=true],.filters [aria-pressed=true] { outline:1px solid Highlight }
 }
 header .wrap { padding:0 }
@@ -390,6 +411,12 @@ button.copy { display:grid; place-items:center; flex:none; width:var(--size-comp
   header .wrap { width:98%; gap:var(--space-xsmall) }
   header img { width:64px }
   .theme select { width:88px; font-size:12px }
+}
+
+@media(max-width:360px) {
+  .language { padding:0 5px }
+  .language span,.language .select-chevron { display:none }
+  .language svg:first-child { display:block }
 }
 
 .templates,.screens { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-medium) }
