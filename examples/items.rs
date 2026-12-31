@@ -311,6 +311,14 @@ mod tests {
             let r = self.node(role, label).bounds().unwrap();
             self.click_at(((r.x0 + r.x1) as f32 / 2., (r.y0 + r.y1) as f32 / 2.));
         }
+        fn open_second_row_menu(&mut self) {
+            let bounds = self.node(Role::Button, "2 / 100").bounds().unwrap();
+            self.ctx.input.pointer = Some((bounds.x0 as f32 + 15., bounds.y0 as f32 + 12.));
+            self.frames();
+            self.ctx.input.secondary = true;
+            self.frames();
+            assert_eq!(menu_labels(self), [LABELS.reorder, "複製", "削除"]);
+        }
         fn click_at(&mut self, point: (f32, f32)) {
             self.ctx.input.pointer = Some(point);
             self.frames();
@@ -366,12 +374,7 @@ mod tests {
             assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
             s.key(Key::Escape);
             assert!(s.focused().contains("2 / 100"));
-            let bounds = s.node(Role::Button, "2 / 100").bounds().unwrap();
-            s.ctx.input.pointer = Some((bounds.x0 as f32 + 15., bounds.y0 as f32 + 12.));
-            s.frames();
-            s.ctx.input.secondary = true;
-            s.frames();
-            assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+            s.open_second_row_menu();
             s.shot(if scale == 200 { "context-200" } else { "context" });
             s.key(Key::Down);
             assert_eq!(s.focused(), "複製");
@@ -380,6 +383,54 @@ mod tests {
             assert_eq!(s.app.commands_sent, [(2, 1)]);
             assert!(menu_labels(&s).is_empty());
         }
+    }
+
+    #[test]
+    fn row_menu_waits_for_release_when_a_press_moves_focus() {
+        for label in [COMMANDS[0].label, LABELS.reorder] {
+            let mut s = Stage::new(1000.);
+            s.app.list.context_actions();
+            s.frames();
+            s.open_second_row_menu();
+            if label == LABELS.reorder {
+                s.key(Key::Down);
+            }
+            let r = s.node(Role::MenuItem, label).bounds().unwrap();
+            s.ctx.input.pointer = Some(((r.x0 + r.x1) as f32 / 2., (r.y0 + r.y1) as f32 / 2.));
+            s.frames();
+            let before = s.focused();
+            assert_eq!(before, if label == LABELS.reorder { COMMANDS[0].label } else { LABELS.reorder });
+            s.ctx.input.pressed = true;
+            s.ctx.input.down = true;
+            s.frames();
+            assert_ne!(s.focused(), before);
+            assert_eq!(menu_labels(&s), [LABELS.reorder, "複製", "削除"]);
+            assert!(s.app.commands_sent.is_empty());
+            assert!(!s.focused().contains(LABELS.moving));
+
+            s.ctx.input.down = false;
+            s.ctx.input.released = true;
+            s.frames();
+            assert!(menu_labels(&s).is_empty());
+            if label == LABELS.reorder {
+                assert!(s.focused().contains(LABELS.moving));
+                assert!(s.app.commands_sent.is_empty());
+            } else {
+                assert_eq!(s.app.commands_sent, [(2, 1)]);
+            }
+        }
+    }
+
+    #[test]
+    fn an_outside_click_dismisses_the_row_menu_without_choosing() {
+        let mut s = Stage::new(1000.);
+        s.app.list.context_actions();
+        s.frames();
+        s.open_second_row_menu();
+        s.click_at((970., 590.));
+        assert!(menu_labels(&s).is_empty());
+        assert!(s.app.commands_sent.is_empty());
+        assert_eq!(s.app.selected, Some(1));
     }
 
     #[test]
