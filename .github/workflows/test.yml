@@ -36,6 +36,11 @@ jobs:
         run: |
           cargo update -p cpui@0.4.2 --precise 0.4.1
           cargo test --locked --workspace --no-default-features --features cpui-04
+      - name: Check CPUI 0.4.3
+        run: |
+          cargo update -p cpui@0.4 --precise 0.4.3
+          cargo test --locked --workspace --no-default-features --features cpui-04
+          cargo build --locked --example showcase --no-default-features --features cpui-04
   renders:
     # The committed images are what the catalog and the two guides show. A part that
     # changes without its images leaves them describing an older Segal, so this job draws

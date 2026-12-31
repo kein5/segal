@@ -28,7 +28,7 @@ To use this checkout, clone the repository next to `segal-demo` and replace the 
 segal-cpui = { path = "../segal" }
 ```
 
-The published Segal 0.5.1 crate requires CPUI 0.4.2. For Segal 0.6.0 with CPUI 0.4.2, use the dependencies below. For 0.4.1, change the first dependency to `cpui = "=0.4.1"`.
+The published Segal 0.5.1 crate requires CPUI 0.4.2. Segal 0.6.0 also supports CPUI 0.4.1 and 0.4.3. To use any of these versions, disable default features and enable `cpui-04`. Replace `=0.4.2` below with the exact version your app uses.
 
 ```toml
 [dependencies]
@@ -325,10 +325,11 @@ One spring cycle takes twice the normal duration. One ring cycle takes five time
 | 0.6.0 | 0.5.0 | Default (`cpui-05`) |
 | 0.6.0 | 0.4.1 | Disable default features and enable `cpui-04` |
 | 0.6.0 | 0.4.2 | Disable default features and enable `cpui-04` |
+| 0.6.0 | 0.4.3 | Disable default features and enable `cpui-04` |
 | 0.5.1 | 0.4.1 | Workspace build, tests and native showcase build passed |
 | 0.5.1 | 0.4.2 | Workspace build, tests and native showcase build passed |
 
-Both Windows x86-64 (GNU) runs on the 0.5.1 checkout used `cpui-icons` and `cpui-render` 0.4.2. For Segal 0.6.0, [Cargo.lock] selects CPUI, icons and renderer 0.5.0 by default and 0.4.2 with `cpui-04`.
+Both Windows x86-64 (GNU) runs on the 0.5.1 checkout used `cpui-icons` and `cpui-render` 0.4.2. For Segal 0.6.0, [Cargo.lock] selects CPUI, icons and renderer 0.5.0 by default and 0.4.2 with `cpui-04`. CI also tests 0.4.1 and 0.4.3 with temporary lockfiles.
 
 [Cargo.lock]: https://github.com/kein5/segal/blob/main/Cargo.lock
 

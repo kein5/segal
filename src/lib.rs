@@ -1,5 +1,5 @@
 //! Segal is a design system for CPUI. The default feature selects CPUI 0.5.0.
-//! For CPUI 0.4.1 or 0.4.2, disable default features and enable `cpui-04`.
+//! For CPUI 0.4.1 through 0.4.3, disable default features and enable `cpui-04`.
 //! Use [`segal_cpui::cpui`](cpui) to access the same types as Segal.
 //!
 //! Apply the same theme to CPUI controls and Segal widgets.
