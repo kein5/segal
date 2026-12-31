@@ -3,14 +3,9 @@
 //! Lilac retains its original accent and uses a muted plum neutral scale.
 //! [`crate::themes`] derives the preset palettes from their base and accent colors.
 //!
-//! A theme's colors come in three layers. Two scales of ten steps hold every color the theme
-//! has: [`SegalPalette::brand`], from its accent color, and [`SegalPalette::neutral`], from its
-//! base color, which gives the grounds, the greys, the text and the shadows their hue. The roles
-//! of [`SegalPalette`] (the canvas, the text, the primary action and so on) each take one step
-//! of a scale, so a screen names what a color is for and never mixes a color of its own. The
-//! colors that carry a meaning in every theme (warning, failed, the destructive fill, the
-//! speakers) are the only roles outside the two scales. [`SegalTheme::to_cpui_theme`] then gives
-//! each color of CPUI's theme one of these roles.
+//! The brand scale supplies primary actions, selections and focus. The neutral scale
+//! supplies backgrounds, text and shadows. Status colors, destructive fills and speaker
+//! labels sit outside both scales. [`SegalTheme::to_cpui_theme`] maps these roles to CPUI.
 
 use cpui::{Color, Theme};
 
@@ -101,11 +96,11 @@ impl SegalScale {
 /// Every role names what the color is for, not how it looks, and takes a step of
 /// [`SegalPalette::brand`] or [`SegalPalette::neutral`]; the comment of each role says which.
 /// A tint is a step over the ground at a fixed alpha. Only the colors that keep their meaning in
-/// every theme are outside the scales: the warning, failed and destructive colors, success and
+/// every theme are outside the scales: status colors, destructive fills and
 /// the speakers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalPalette {
-    /// The ten steps of the accent color: the primary action, the selection, the active state
+    /// The ten steps of the accent color: the primary action, the selection
     /// and the keyboard focus. Step 500 is the accent color of the Lilac theme.
     pub brand: SegalScale,
     /// The ten steps of the base color: the grounds, the edges, the text and the shadows.
@@ -152,12 +147,11 @@ pub struct SegalPalette {
     pub secondary_text: Color,
     /// Descriptions, helper text and placeholders (neutral 200, `--vox_description_text`).
     pub description_text: Color,
-    /// Active readout text and accent (brand 400, `--vox_state_active`).
+    /// Active readout text, progress and successful operations.
     pub state_active: Color,
-    /// Warning text and accent (`--vox_state_warning`). The same in every theme.
+    /// Warning text and accent.
     pub state_warning: Color,
     /// Failed text and accent, and the words of a destructive action (`--vox_state_failed`).
-    /// The same in every theme.
     pub state_failed: Color,
     /// Destructive fill under [`SegalPalette::on_danger`]: the title bar's close button
     /// (`--error_bc_color`). The same in every theme.
@@ -166,7 +160,7 @@ pub struct SegalPalette {
     pub danger_active: Color,
     /// Text on a destructive fill (neutral 50).
     pub on_danger: Color,
-    /// Positive/success indicator: speaker C's color, the same hue in every theme.
+    /// Positive indicator, shared with active readouts.
     pub success: Color,
     /// Text on success fill (neutral 900).
     pub on_success: Color,
@@ -175,12 +169,12 @@ pub struct SegalPalette {
     pub speaker_b: Color,
     pub speaker_c: Color,
     pub speaker_d: Color,
-    /// Left border rule for environment readouts (brand 500, `--vox_readout_rule`).
+    /// Informational text and the border of informational readouts.
     pub readout_rule: Color,
     /// Neutral fill under the pointer in lists and on the title bar's buttons (neutral 400,
     /// `--vox_secondary_hover`).
     pub secondary_hover: Color,
-    /// Lilac tint of an active readout (brand 500 at 16%, `--vox_highlight_tint`).
+    /// Informational readout tint at 16%.
     pub highlight_tint: Color,
     /// Amber tint of a warning readout and the restart badge (the warning color at 15%,
     /// `--vox_warning_tint`).
@@ -196,9 +190,11 @@ pub struct SegalPalette {
     pub selection: Color,
 }
 
-/// The colors that keep their meaning, and so their hue, in every theme (`DESIGN.md` "Colors").
+/// Colors with a semantic role outside the two ramps.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct KeptColors {
+    pub state_active: Color,
+    pub info: Color,
     pub state_warning: Color,
     pub state_failed: Color,
     pub danger: Color,
@@ -210,9 +206,10 @@ pub(crate) struct KeptColors {
 }
 
 impl KeptColors {
-    /// Their values in the Lilac theme, which the warning, failed and destructive colors keep
-    /// in every theme.
+    /// Default status and speaker colors on dark surfaces.
     pub(crate) const LILAC: Self = Self {
+        state_active: Color::hex(0x5fcf8c),
+        info: Color::hex(0x76d4ff),
         state_warning: Color::hex(0xd4a162),
         state_failed: Color::hex(0xe4938e),
         danger: Color::hex(0xbb4448),
@@ -333,21 +330,21 @@ impl SegalPalette {
             text: neutral.get(S50),
             secondary_text: neutral.get(S100),
             description_text: neutral.get(S200),
-            state_active: brand.get(S400),
+            state_active: kept.state_active,
             state_warning: kept.state_warning,
             state_failed: kept.state_failed,
             danger: kept.danger,
             danger_active: kept.danger_active,
             on_danger: neutral.get(S50),
-            success: kept.speaker_c,
+            success: kept.state_active,
             on_success: neutral.get(S900),
             speaker_a: kept.speaker_a,
             speaker_b: kept.speaker_b,
             speaker_c: kept.speaker_c,
             speaker_d: kept.speaker_d,
-            readout_rule: brand.get(S500),
+            readout_rule: kept.info,
             secondary_hover: neutral.get(S400),
-            highlight_tint: brand.get(S500).alpha(HIGHLIGHT_TINT_ALPHA),
+            highlight_tint: kept.info.alpha(HIGHLIGHT_TINT_ALPHA),
             warning_tint: kept.state_warning.alpha(STATE_TINT_ALPHA),
             failed_tint: kept.state_failed.alpha(STATE_TINT_ALPHA),
             shadow: neutral.get(S900).alpha(SHADOW_ALPHA),
@@ -387,21 +384,21 @@ impl SegalPalette {
             text: neutral.get(S800),
             secondary_text: neutral.get(S700),
             description_text: neutral.get(S600),
-            state_active: brand.get(S600),
+            state_active: kept.state_active,
             state_warning: kept.state_warning,
             state_failed: kept.state_failed,
             danger: kept.danger,
             danger_active: kept.danger_active,
             on_danger: neutral.get(S50),
-            success: kept.speaker_c,
+            success: kept.state_active,
             on_success: neutral.get(S50),
             speaker_a: kept.speaker_a,
             speaker_b: kept.speaker_b,
             speaker_c: kept.speaker_c,
             speaker_d: kept.speaker_d,
-            readout_rule: brand.get(S500),
+            readout_rule: kept.info,
             secondary_hover: neutral.get(S400),
-            highlight_tint: brand.get(S500).alpha(HIGHLIGHT_TINT_ALPHA),
+            highlight_tint: kept.info.alpha(HIGHLIGHT_TINT_ALPHA),
             warning_tint: kept.state_warning.alpha(STATE_TINT_ALPHA),
             failed_tint: kept.state_failed.alpha(STATE_TINT_ALPHA),
             shadow: neutral.get(S900).alpha(SHADOW_ALPHA),
@@ -427,24 +424,20 @@ pub(crate) struct ReadoutColors {
     pub background: Color,
 }
 
-/// The projected CPUI theme only carries colors, so identify Graphite by the
-/// same canvas and accent pair in both the palette and CPUI controls.
+/// Identify Graphite in CPUI controls by its projected canvas and primary fill.
 pub(crate) fn is_graphite(canvas: Color, primary: Color) -> bool {
     canvas == Color::hex(0x1e1e1e) && primary == Color::hex(0x8491d6)
 }
 
 impl ReadoutTone {
     pub(crate) fn colors(self, p: &SegalPalette) -> ReadoutColors {
-        let graphite = is_graphite(p.canvas, p.primary);
-        let (rule, text, tint) = match self {
-            Self::Info if graphite => (p.readout_rule, p.state_active, Some(p.highlight_tint)),
-            Self::Active if graphite => (p.success, p.success, Some(p.success.alpha(STATE_TINT_ALPHA))),
-            Self::Info => (p.readout_rule, p.secondary_text, None),
-            Self::Active => (p.state_active, p.state_active, Some(p.highlight_tint)),
-            Self::Warning => (p.state_warning, p.state_warning, Some(p.warning_tint)),
-            Self::Failed => (p.state_failed, p.state_failed, Some(p.failed_tint)),
+        let (text, tint) = match self {
+            Self::Info => (p.readout_rule, p.highlight_tint),
+            Self::Active => (p.state_active, p.state_active.alpha(STATE_TINT_ALPHA)),
+            Self::Warning => (p.state_warning, p.warning_tint),
+            Self::Failed => (p.state_failed, p.failed_tint),
         };
-        ReadoutColors { rule, text, background: tint.map_or(p.surface, |tint| tint_over(tint, p.surface)) }
+        ReadoutColors { rule: text, text, background: tint_over(tint, p.surface) }
     }
 }
 

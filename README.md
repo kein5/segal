@@ -195,7 +195,7 @@ The primary button starts at Brand 500, lightens to 400 on hover and darkens to 
 | Neutral step | 700 | 600 | 50 |
 | Graphite | `#1e1e1e` | `#2b2b2b` | `#fafafa` |
 
-Graphite uses blue (`#9ca8e1`) for information, green (`#5fcf8c`) for success, amber (`#d4a162`) for warnings and red (`#e4938e`) for errors. Pair each state with a label or an icon so readers can identify it without relying on color.
+Status colors stay separate from the primary action. Graphite uses cyan (`#76d4ff`) for information, green (`#5fcf8c`) for success, amber (`#d4a162`) for warnings and red (`#e4938e`) for errors. Forest and Tabloid use blue tones for active states so they stand apart from green actions. Amber uses a yellow warning and Papyrus uses burnt orange. Pair each state with a label or an icon so readers can identify it without relying on color.
 
 ## Ten rules for color
 

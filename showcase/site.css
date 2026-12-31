@@ -48,7 +48,7 @@
   --ink:var(--text, CanvasText);
   --soft:var(--secondary-text, CanvasText);
   --placeholder:var(--description-text, GrayText);
-  --highlight:var(--state-active, LinkText);
+  --highlight:var(--primary-hover, LinkText);
   --gap:calc(var(--space-small) + var(--space-xsmall));
   --syntax-accent:var(--brand-200);
   --syntax-string:#99dbad;
@@ -68,6 +68,7 @@
   --syntax-field:var(--soft);
 }
 :root[data-theme-mode="light"] {
+  --highlight:var(--primary-active, LinkText);
   color-scheme: light;
   --syntax-accent:var(--brand-700);
   --syntax-string:#12603a;

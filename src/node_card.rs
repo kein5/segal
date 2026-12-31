@@ -381,7 +381,7 @@ pub const PORT_AUDIO_COLOR: Color = Color::hex(0x2dd4bf);
 pub const PORT_TEXT_COLOR: Color = Color::hex(0xa78bfa);
 /// Image data on a dark graph.
 pub const PORT_IMAGE_COLOR: Color = Color::hex(0x38bdf8);
-/// Active green status dot color.
+/// Original green for callers with a fixed palette. Nodes use the theme’s success color.
 pub const STATUS_ACTIVE_GREEN: Color = Color::hex(0x34d399);
 
 /// Paint-only feedback. The enclosing UI must be keyed by node ID.
@@ -575,7 +575,7 @@ fn paint_frame(
             ox + width - 12.0 - handle - 26.0,
             if compact { foot_y - 0.5 } else { foot_y },
             level.clamp(0.0, 1.0),
-            STATUS_ACTIVE_GREEN,
+            palette.success,
             palette.border,
         );
     }

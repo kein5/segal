@@ -22,7 +22,7 @@ pub fn step_meter(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, completed: u
         let (width, height) = p.size();
         let x = (width - p.measure(font, &count)).max(0.);
         let y = height / 2.;
-        let ink = if total > 0 && completed == total { colors.success } else { colors.primary_hover };
+        let ink = if total > 0 && completed == total { colors.success } else { colors.readout_rule };
         p.text(font, (x, y - 7. * scale), &count, colors.secondary_text);
         let span = x - 10. * scale;
         if total == 0 || span < 10. {

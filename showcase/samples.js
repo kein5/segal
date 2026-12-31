@@ -63,7 +63,7 @@ const components = [
 ];
 const themes = [
 {id:"graphite",name:"Graphite",light:false,roles:{
-canvas:"#1e1e1e",rail:"#161616",surface:"#2b2b2b",surface_elevated:"#373737",dialog:"#373737",dialog_border:"#808080",border:"#454545",primary:"#8491d6",primary_hover:"#9ca8e1",primary_active:"#7a87cd",on_primary:"#1e1e1e",selected:"#363e73",focus:"#cad1ef",text:"#fafafa",secondary_text:"#c9c9c9",field_border:"#808080",description_text:"#a5a5a5",state_active:"#9ca8e1",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+canvas:"#1e1e1e",rail:"#161616",surface:"#2b2b2b",surface_elevated:"#373737",dialog:"#373737",dialog_border:"#808080",border:"#454545",primary:"#8491d6",primary_hover:"#9ca8e1",primary_active:"#7a87cd",on_primary:"#1e1e1e",selected:"#363e73",focus:"#cad1ef",text:"#fafafa",secondary_text:"#c9c9c9",field_border:"#808080",description_text:"#a5a5a5",state_active:"#5fcf8c",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e9ecf8","#fafafa"],
 [100,"#dadff4","#c9c9c9"],
 [200,"#cad1ef","#a5a5a5"],
@@ -76,7 +76,7 @@ canvas:"#1e1e1e",rail:"#161616",surface:"#2b2b2b",surface_elevated:"#373737",dia
 [900,"#363e73","#0d0d0d"],
 ]},
 {id:"amber",name:"Amber",light:false,roles:{
-canvas:"#1c1a19",rail:"#121110",surface:"#272625",surface_elevated:"#333230",dialog:"#333230",dialog_border:"#7c7b79",border:"#41403e",primary:"#ff9414",primary_hover:"#ffad63",primary_active:"#f58c00",on_primary:"#1c1a19",selected:"#643601",focus:"#ffd5b3",text:"#f4f3f3",secondary_text:"#c3c2c1",field_border:"#7c7b79",description_text:"#a09e9e",state_active:"#ffad63",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+canvas:"#1c1a19",rail:"#121110",surface:"#272625",surface_elevated:"#333230",dialog:"#333230",dialog_border:"#7c7b79",border:"#41403e",primary:"#ff9414",primary_hover:"#ffad63",primary_active:"#f58c00",on_primary:"#1c1a19",selected:"#643601",focus:"#ffd5b3",text:"#f4f3f3",secondary_text:"#c3c2c1",field_border:"#7c7b79",description_text:"#a09e9e",state_active:"#5fcf8c",state_warning:"#ffe36b",state_failed:"#e4938e",},colors:[
 [50,"#feeee1","#f4f3f3"],
 [100,"#ffe1c9","#c3c2c1"],
 [200,"#ffd5b3","#a09e9e"],
@@ -89,7 +89,7 @@ canvas:"#1c1a19",rail:"#121110",surface:"#272625",surface_elevated:"#333230",dia
 [900,"#643601","#0a0908"],
 ]},
 {id:"nocturnal",name:"Nocturnal",light:false,roles:{
-canvas:"#19191b",rail:"#111213",surface:"#262728",surface_elevated:"#313234",dialog:"#313234",dialog_border:"#7b7c7d",border:"#3f4042",primary:"#5f97ea",primary_hover:"#80aef2",primary_active:"#558de0",on_primary:"#19191b",selected:"#144181",focus:"#bbd4f9",text:"#f3f3f3",secondary_text:"#c2c2c3",field_border:"#7b7c7d",description_text:"#9e9ea0",state_active:"#80aef2",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+canvas:"#19191b",rail:"#111213",surface:"#262728",surface_elevated:"#313234",dialog:"#313234",dialog_border:"#7b7c7d",border:"#3f4042",primary:"#5f97ea",primary_hover:"#80aef2",primary_active:"#558de0",on_primary:"#19191b",selected:"#144181",focus:"#bbd4f9",text:"#f3f3f3",secondary_text:"#c2c2c3",field_border:"#7b7c7d",description_text:"#9e9ea0",state_active:"#5fcf8c",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e3edfc","#f3f3f3"],
 [100,"#cfe0f9","#c2c2c3"],
 [200,"#bbd4f9","#9e9ea0"],
@@ -102,7 +102,7 @@ canvas:"#19191b",rail:"#111213",surface:"#262728",surface_elevated:"#313234",dia
 [900,"#144181","#09090b"],
 ]},
 {id:"forest",name:"Forest",light:false,roles:{
-canvas:"#191a1a",rail:"#111212",surface:"#252626",surface_elevated:"#313232",dialog:"#313232",dialog_border:"#7b7c7b",border:"#3e3f3f",primary:"#46ae73",primary_hover:"#73be8f",primary_active:"#3aa369",on_primary:"#191a1a",selected:"#00512c",focus:"#b7dcc3",text:"#f4f4f4",secondary_text:"#c2c3c3",field_border:"#7b7c7b",description_text:"#9e9f9e",state_active:"#73be8f",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+canvas:"#191a1a",rail:"#111212",surface:"#252626",surface_elevated:"#313232",dialog:"#313232",dialog_border:"#7b7c7b",border:"#3e3f3f",primary:"#46ae73",primary_hover:"#73be8f",primary_active:"#3aa369",on_primary:"#191a1a",selected:"#00512c",focus:"#b7dcc3",text:"#f4f4f4",secondary_text:"#c2c3c3",field_border:"#7b7c7b",description_text:"#9e9f9e",state_active:"#52e1eb",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e1f1e6","#f4f4f4"],
 [100,"#cde7d5","#c2c3c3"],
 [200,"#b7dcc3","#9e9f9e"],
@@ -115,7 +115,7 @@ canvas:"#191a1a",rail:"#111212",surface:"#252626",surface_elevated:"#313232",dia
 [900,"#00512c","#080908"],
 ]},
 {id:"indigo",name:"Indigo",light:false,roles:{
-canvas:"#1a191e",rail:"#131216",surface:"#26252b",surface_elevated:"#323136",dialog:"#323136",dialog_border:"#7b7a7f",border:"#403f45",primary:"#a178ff",primary_hover:"#b296ff",primary_active:"#986cf7",on_primary:"#1a191e",selected:"#4e2293",focus:"#d4c8ff",text:"#f4f4f4",secondary_text:"#c2c2c5",field_border:"#7b7a7f",description_text:"#9f9fa3",state_active:"#b296ff",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+canvas:"#1a191e",rail:"#131216",surface:"#26252b",surface_elevated:"#323136",dialog:"#323136",dialog_border:"#7b7a7f",border:"#403f45",primary:"#a178ff",primary_hover:"#b296ff",primary_active:"#986cf7",on_primary:"#1a191e",selected:"#4e2293",focus:"#d4c8ff",text:"#f4f4f4",secondary_text:"#c2c2c5",field_border:"#7b7a7f",description_text:"#9f9fa3",state_active:"#5fcf8c",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#ede9fe","#f4f4f4"],
 [100,"#e0d8ff","#c2c2c5"],
 [200,"#d4c8ff","#9f9fa3"],
@@ -128,7 +128,7 @@ canvas:"#1a191e",rail:"#131216",surface:"#26252b",surface_elevated:"#323136",dia
 [900,"#4e2293","#0a090c"],
 ]},
 {id:"burgundy",name:"Burgundy",light:false,roles:{
-canvas:"#1d1919",rail:"#141112",surface:"#292525",surface_elevated:"#353131",dialog:"#353131",dialog_border:"#7e7b7b",border:"#433f3f",primary:"#e16a84",primary_hover:"#eb8b9d",primary_active:"#d6617b",on_primary:"#1d1919",selected:"#771b36",focus:"#f7c2ca",text:"#f4f3f3",secondary_text:"#c4c2c2",field_border:"#7e7b7b",description_text:"#a19f9f",state_active:"#eb8b9d",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+canvas:"#1d1919",rail:"#141112",surface:"#292525",surface_elevated:"#353131",dialog:"#353131",dialog_border:"#7e7b7b",border:"#433f3f",primary:"#e16a84",primary_hover:"#eb8b9d",primary_active:"#d6617b",on_primary:"#1d1919",selected:"#771b36",focus:"#f7c2ca",text:"#f4f3f3",secondary_text:"#c4c2c2",field_border:"#7e7b7b",description_text:"#a19f9f",state_active:"#5fcf8c",state_warning:"#edcd6b",state_failed:"#ffa085",},colors:[
 [50,"#fbe5e8","#f4f3f3"],
 [100,"#f9d5da","#c4c2c2"],
 [200,"#f7c2ca","#a19f9f"],
@@ -141,7 +141,7 @@ canvas:"#1d1919",rail:"#141112",surface:"#292525",surface_elevated:"#353131",dia
 [900,"#771b36","#0a0808"],
 ]},
 {id:"tabloid",name:"Tabloid",light:true,roles:{
-canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",surface_elevated:"#fdfefd",dialog:"#fdfefd",dialog_border:"#717473",border:"#cfd3d2",primary:"#436c58",primary_hover:"#537966",primary_active:"#355d4a",on_primary:"#fdfefd",selected:"#dde8e2",focus:"#173628",text:"#171a19",secondary_text:"#272a29",field_border:"#717473",description_text:"#4f5251",state_active:"#355d4a",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
+canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",surface_elevated:"#fdfefd",dialog:"#fdfefd",dialog_border:"#717473",border:"#cfd3d2",primary:"#436c58",primary_hover:"#537966",primary_active:"#355d4a",on_primary:"#fdfefd",selected:"#dde8e2",focus:"#173628",text:"#171a19",secondary_text:"#272a29",field_border:"#717473",description_text:"#4f5251",state_active:"#005888",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
 [50,"#ebf2ee","#fdfefd"],
 [100,"#dde8e2","#f6f9f7"],
 [200,"#bdd1c6","#eef2f1"],
@@ -154,7 +154,7 @@ canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",surface_elevated:"#fdfefd",dia
 [900,"#0e241a","#0a0c0c"],
 ]},
 {id:"papyrus",name:"Papyrus",light:true,roles:{
-canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",surface_elevated:"#fffefb",dialog:"#fffefb",dialog_border:"#7a7461",border:"#d9d2bc",primary:"#7c5d0c",primary_hover:"#896b27",primary_active:"#6b4f01",on_primary:"#fffefb",selected:"#ede4d2",focus:"#3e2c00",text:"#1e1909",secondary_text:"#2e2917",field_border:"#7a7461",description_text:"#58523f",state_active:"#6b4f01",state_warning:"#8d5900",state_failed:"#ad3e3e",},colors:[
+canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",surface_elevated:"#fffefb",dialog:"#fffefb",dialog_border:"#7a7461",border:"#d9d2bc",primary:"#7c5d0c",primary_hover:"#896b27",primary_active:"#6b4f01",on_primary:"#fffefb",selected:"#ede4d2",focus:"#3e2c00",text:"#1e1909",secondary_text:"#2e2917",field_border:"#7a7461",description_text:"#58523f",state_active:"#006238",state_warning:"#ac4100",state_failed:"#951c44",},colors:[
 [50,"#f4efe5","#fffefb"],
 [100,"#ede4d2","#fdf9ec"],
 [200,"#d8c9ab","#f8f1db"],
@@ -167,7 +167,7 @@ canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",surface_elevated:"#fffefb",dia
 [900,"#2a1d00","#110c01"],
 ]},
 {id:"paper",name:"Diurnal",light:true,roles:{
-canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dialog:"#fdfeff",dialog_border:"#737477",border:"#d1d2d5",primary:"#4853bd",primary_hover:"#5765c9",primary_active:"#3c44ad",on_primary:"#fdfeff",selected:"#dde4ff",focus:"#1f226e",text:"#19191b",secondary_text:"#28292c",field_border:"#737477",description_text:"#515254",state_active:"#3c44ad",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
+canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dialog:"#fdfeff",dialog_border:"#737477",border:"#d1d2d5",primary:"#4853bd",primary_hover:"#5765c9",primary_active:"#3c44ad",on_primary:"#fdfeff",selected:"#dde4ff",focus:"#1f226e",text:"#19191b",secondary_text:"#28292c",field_border:"#737477",description_text:"#515254",state_active:"#006238",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
 [50,"#ecf0ff","#fdfeff"],
 [100,"#dde4ff","#f8f8fb"],
 [200,"#bcc8fb","#f0f1f4"],
@@ -180,7 +180,7 @@ canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dia
 [900,"#131450","#0b0c0e"],
 ]},
 {id:"celeste",name:"Celeste",light:true,roles:{
-canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dialog:"#feffff",dialog_border:"#737a7e",border:"#d0d9de",primary:"#01699c",primary_hover:"#1077ae",primary_active:"#015985",on_primary:"#feffff",selected:"#d1e9fb",focus:"#00334f",text:"#171e22",secondary_text:"#232a2e",field_border:"#737a7e",description_text:"#51585c",state_active:"#015985",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
+canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dialog:"#feffff",dialog_border:"#737a7e",border:"#d0d9de",primary:"#01699c",primary_hover:"#1077ae",primary_active:"#015985",on_primary:"#feffff",selected:"#d1e9fb",focus:"#00334f",text:"#171e22",secondary_text:"#232a2e",field_border:"#737a7e",description_text:"#51585c",state_active:"#006238",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
 [50,"#e6f3fd","#feffff"],
 [100,"#d1e9fb","#f9fdfe"],
 [200,"#aad0ec","#f0f9fe"],
@@ -193,20 +193,20 @@ canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dia
 [900,"#012236","#0b1114"],
 ]},
 {id:"sakura",name:"Sakura",light:true,roles:{
-canvas:"#fdf5f8",rail:"#f3ebee",surface:"#fffbfc",surface_elevated:"#fffefe",dialog:"#fffefe",dialog_border:"#7f777a",border:"#ddd5d8",primary:"#a62767",primary_hover:"#b43d75",primary_active:"#941058",on_primary:"#fffefe",selected:"#ffdae7",focus:"#590132",text:"#211c1e",secondary_text:"#2e272a",field_border:"#7f777a",description_text:"#5c5457",state_active:"#941058",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
+canvas:"#fdf5f8",rail:"#f3ebee",surface:"#fffbfc",surface_elevated:"#fffefe",dialog:"#fffefe",dialog_border:"#7f777a",border:"#ddd5d8",primary:"#99175c",primary_hover:"#b43d75",primary_active:"#88014f",on_primary:"#fffefe",selected:"#ffdae7",focus:"#590132",text:"#211c1e",secondary_text:"#2e272a",field_border:"#7f777a",description_text:"#5c5457",state_active:"#006238",state_warning:"#8f5b00",state_failed:"#b23416",},colors:[
 [50,"#ffeaf1","#fffefe"],
 [100,"#ffdae7","#fffbfc"],
 [200,"#f4b6cd","#fdf5f8"],
 [300,"#e183a9","#f3ebee"],
 [400,"#b43d75","#ddd5d8"],
-[500,"#a62767","#7f777a"],
-[600,"#941058","#5c5457"],
+[500,"#99175c","#7f777a"],
+[600,"#88014f","#5c5457"],
 [700,"#780045","#2e272a"],
 [800,"#590132","#211c1e"],
 [900,"#3f0122","#130e10"],
 ]},
 {id:"wisteria",name:"Wisteria",light:true,roles:{
-canvas:"#f8f6fd",rail:"#efedf4",surface:"#fcfbfe",surface_elevated:"#fefeff",dialog:"#fefeff",dialog_border:"#79777e",border:"#d8d6dd",primary:"#7143b6",primary_hover:"#7e55c2",primary_active:"#6233a4",on_primary:"#fefeff",selected:"#e9e1fe",focus:"#3a1369",text:"#1e1c22",secondary_text:"#2b2930",field_border:"#79777e",description_text:"#57555c",state_active:"#6233a4",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
+canvas:"#f8f6fd",rail:"#efedf4",surface:"#fcfbfe",surface_elevated:"#fefeff",dialog:"#fefeff",dialog_border:"#79777e",border:"#d8d6dd",primary:"#7143b6",primary_hover:"#7e55c2",primary_active:"#6233a4",on_primary:"#fefeff",selected:"#e9e1fe",focus:"#3a1369",text:"#1e1c22",secondary_text:"#2b2930",field_border:"#79777e",description_text:"#57555c",state_active:"#006238",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
 [50,"#f1ecff","#fefeff"],
 [100,"#e9e1fe","#fcfbfe"],
 [200,"#d1c1f8","#f8f6fd"],

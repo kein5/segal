@@ -2,13 +2,12 @@
 //!
 //! Renamed presets accept their former saved IDs. The old Rose ID selects Amber's orange palette.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
-//! of primary actions, selections, active states and keyboard focus. Dark themes start each step
+//! of primary actions, selections and keyboard focus. Dark themes start each step
 //! from the Lilac scale (`DESIGN.md` "Colors"). Amber lifts its orange fills and tints. Light themes
 //! keep the same lightest-to-darkest scale order (50 to 900) and map grounds to the light end and
 //! text, borders and focus to the darker end. A step that misses a contrast `DESIGN.md` asks for
-//! is then made lighter or darker within its hue until it reaches it. Warning, failed, the
-//! destructive fills and the speakers keep their hues in every theme: they carry a meaning, not
-//! the theme's look.
+//! is then made lighter or darker within its hue until it reaches it. Status colors have their own
+//! palette so a primary action cannot double as a warning or a connection indicator.
 //!
 //! Tokens retain the original CSS variable names. The Rust tests compare dark theme values
 //! with the former TypeScript implementation's output in `tests/data/theme_tokens.txt`.
@@ -396,6 +395,8 @@ impl ThemeTokens {
             color = from_oklch(Oklch { lightness: start.lightness + direction * f64::from(step) * 0.005, ..start });
             step += 1;
         }
+        #[cfg(test)]
+        assert!(step <= 200, "contrast correction reached its limit for {}", rule.adjust);
         self.0[at] = color;
     }
 }
@@ -425,13 +426,48 @@ fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     from_oklch_keeping_hue(Oklch { lightness, chroma: share * to.chroma, hue: to.hue })
 }
 
+impl KeptColors {
+    /// Keep the status and the primary action distinguishable even on green,
+    /// orange and red presets. Choose each pair for its actual tinted ground.
+    fn for_preset(mut self, id: &str) -> Self {
+        match id {
+            "forest" => {
+                self.state_active = Color::hex(0x52e1eb);
+                self.info = Color::hex(0xc3a4ff);
+            }
+            "amber" => self.state_warning = Color::hex(0xffe36b),
+            "burgundy" => {
+                self.state_warning = Color::hex(0xedcd6b);
+                self.state_failed = Color::hex(0xffa085);
+            }
+            "tabloid" => {
+                self.state_active = Color::hex(0x005888);
+                self.info = Color::hex(0x6e288f);
+            }
+            "papyrus" => {
+                self.state_warning = Color::hex(0xac4100);
+                self.state_failed = Color::hex(0x951c44);
+            }
+            "celeste" | DIURNAL_PRESET => self.info = Color::hex(0x7c268a),
+            "sakura" => self.state_failed = Color::hex(0xb23416),
+            _ => {}
+        }
+        self
+    }
+}
+
 impl SegalPalette {
     /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::lilac`].
     pub fn from_colors(colors: ThemeColors) -> Self {
-        if colors.is_light() { Self::from_light_colors(colors) } else { Self::from_tokens(&ThemeTokens::of(colors)) }
+        let id = ALL_PRESETS.iter().find(|p| p.colors == colors).map_or(CUSTOM_PRESET, |p| p.id);
+        if colors.is_light() {
+            Self::from_light_colors(colors, id)
+        } else {
+            Self::from_tokens(&ThemeTokens::of(colors), id)
+        }
     }
 
-    fn from_tokens(tokens: &ThemeTokens) -> Self {
+    fn from_tokens(tokens: &ThemeTokens, id: &str) -> Self {
         let scale = |names: [&str; 10]| SegalScale::new(names.map(|token| tokens.color(token)));
         let brand = scale(BRAND_STEPS);
         let neutral = scale(NEUTRAL_STEPS);
@@ -440,13 +476,12 @@ impl SegalPalette {
             speaker_b: tokens.color("--vox_speaker_b"),
             speaker_c: tokens.color("--vox_speaker_c"),
             speaker_d: tokens.color("--vox_speaker_d"),
-            // Warning, failed and the destructive fills are the same in every theme.
             ..KeptColors::LILAC
         };
-        Self::from_scales(brand, neutral, tokens.color("--vox_on_primary"), kept)
+        Self::from_scales(brand, neutral, tokens.color("--vox_on_primary"), kept.for_preset(id))
     }
 
-    fn from_light_colors(colors: ThemeColors) -> Self {
+    fn from_light_colors(colors: ThemeColors, id: &str) -> Self {
         let to_color = |rgb: Rgb| Color::hex(to_u32(rgb));
         let rgb_of = |c: Color| [c.r, c.g, c.b].map(|v| (v * 255.0).round() as u8);
         let blend = |fg: Rgb, bg: Rgb, alpha: f32| rgb_of(tint_over(to_color(fg).alpha(alpha), to_color(bg)));
@@ -455,8 +490,7 @@ impl SegalPalette {
         let accent = to_oklch(colors.accent);
         // These presets keep a faint tint on near-white surfaces. Lift darker neutrals
         // before the contrast checks so field borders and text can still darken as needed.
-        let pastel =
-            ALL_PRESETS.iter().any(|p| p.colors == colors && matches!(p.id, "celeste" | "sakura" | "wisteria"));
+        let pastel = matches!(id, "celeste" | "sakura" | "wisteria");
         let base_chroma = base.chroma.min(if pastel { 0.012 } else { 0.03 });
         let neutral_lightness = |l: f64| if pastel { l + 0.016_f64.min((1.0 - l) * 0.5) } else { l };
 
@@ -469,6 +503,8 @@ impl SegalPalette {
                 step += 1;
                 color = from_oklch(Oklch { lightness: start_l - f64::from(step) * 0.005, chroma, hue });
             }
+            #[cfg(test)]
+            assert!(step < 200, "contrast correction reached its limit for {id}");
             color
         };
 
@@ -520,12 +556,14 @@ impl SegalPalette {
         // Dark brand roles (400..900), strictly decreasing in OKLCH lightness.
         let on_primary = n50;
         let b400 = darken_until(0.544, accent.chroma * 0.95, accent.hue, &|c| contrast(on_primary, c) >= 4.5);
-        let b500_start = 0.496_f64.min(to_oklch(b400).lightness - 0.035);
+        // Deepen the plum fill without changing Sakura's hue or its pale tints.
+        let primary_lightness: f64 = if id == "sakura" { 0.46 } else { 0.496 };
+        let b500_start = primary_lightness.min(to_oklch(b400).lightness - 0.035);
         let b500 = darken_until(b500_start, accent.chroma, accent.hue, &|c| {
             contrast(c, n100) >= 4.5 && contrast(on_primary, c) >= 5.0 && contrast(c, selected_row) >= 3.0
         });
         let active_tint_bg = blend(b500, n100, 0x29 as f32 / 255.0);
-        let b600_start = 0.444_f64.min(to_oklch(b500).lightness - 0.035);
+        let b600_start = (primary_lightness - 0.052).min(to_oklch(b500).lightness - 0.035);
         let b600 = darken_until(b600_start, accent.chroma, accent.hue, &|c| {
             contrast(on_primary, c) >= 4.5
                 && [n100, n200, n300, active_tint_bg].into_iter().all(|g| contrast(c, g) >= 4.5)
@@ -572,6 +610,8 @@ impl SegalPalette {
             }))
         };
         let kept = KeptColors {
+            state_active: Color::hex(0x006238),
+            info: Color::hex(0x064e82),
             state_warning: to_color(state_warning),
             state_failed: to_color(state_failed),
             speaker_a: derive_speaker(KeptColors::LILAC.speaker_a),
@@ -583,7 +623,7 @@ impl SegalPalette {
 
         let brand = SegalScale::new([b50, b100, b200, b300, b400, b500, b600, b700, b800, b900].map(to_color));
         let neutral = SegalScale::new([n50, n100, n200, n300, n400, n500, n600, n700, n800, n900].map(to_color));
-        Self::from_light_scales(brand, neutral, to_color(on_primary), kept)
+        Self::from_light_scales(brand, neutral, to_color(on_primary), kept.for_preset(id))
     }
 }
 
@@ -879,8 +919,8 @@ mod tests {
     }
 
     #[test]
-    fn pastel_presets_keep_their_primary_colors_on_near_white_canvases() {
-        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0xa62767), ("wisteria", 0x7143b6)] {
+    fn pastel_presets_use_their_documented_fills_on_near_white_canvases() {
+        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0x99175c), ("wisteria", 0x7143b6)] {
             let palette = SegalTheme::for_setting(id, "#123456", "#abcdef").palette;
             assert_eq!(palette.primary, Color::hex(primary), "{id}");
             let c = palette.canvas;
@@ -1003,7 +1043,7 @@ mod tests {
                     assert!(ratio >= rule.min, "{name}: {} on {ground} {ratio:.2}", rule.adjust);
                 }
             }
-            let palette = SegalPalette::from_tokens(&tokens);
+            let palette = SegalPalette::from_tokens(&tokens, CUSTOM_PRESET);
             assert_design_md_contrasts(&palette, &name);
             // No theme is a light one: CPUI keeps its dark appearance.
             assert!(SegalTheme { palette, ..SegalTheme::lilac() }.to_cpui_theme().is_dark(), "{name}");

@@ -1061,7 +1061,8 @@ pub fn status_banner<R>(
     let tint = match tone {
         ReadoutTone::Warning => p.warning_tint,
         ReadoutTone::Failed => p.failed_tint,
-        _ => p.primary.alpha(0.12),
+        ReadoutTone::Info => p.highlight_tint,
+        ReadoutTone::Active => p.state_active.alpha(0.12),
     };
     ui.column()
         .w_fill()
