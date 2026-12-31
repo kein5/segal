@@ -170,7 +170,7 @@ pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: "amber", colors: ThemeColors::AMBER },
     ThemePreset { id: "nocturnal", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
-    ThemePreset { id: "indigo", colors: ThemeColors::from_rgb(0x171d46, 0x5866cf) },
+    ThemePreset { id: "indigo", colors: ThemeColors::from_rgb(0x33166b, 0x8051db) },
     ThemePreset { id: "burgundy", colors: ThemeColors::from_rgb(0x410c1b, 0xa33150) },
     ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
@@ -730,7 +730,7 @@ mod tests {
             let original = colors(expected[2], expected[3]);
             // Three published IDs now select new colors. Keep the reference export intact.
             let current = match expected[1] {
-                "dark_plum" => ThemeColors::from_rgb(0x171d46, 0x5866cf),
+                "dark_plum" => ThemeColors::from_rgb(0x33166b, 0x8051db),
                 "lagoon" => ThemeColors::from_rgb(0x410c1b, 0xa33150),
                 "rose" => ThemeColors::from_rgb(0x321d08, 0xff9414),
                 _ => original,
