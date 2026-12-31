@@ -7,8 +7,8 @@ Use that window as the independent test consumer. Use ASTAROT to test upgrades
 of a real application.
 
 The six presets and two modes below describe the original proposal.
-The [current catalog](../src/themes.rs) has nine presets, six dark and
-three light. Each preset has one mode.
+The [current catalog](../src/themes.rs) has eleven presets, six dark and
+five light. Each preset has one mode.
 
 ## Where the boundary belongs
 
@@ -53,8 +53,8 @@ for an icon with an accessible name.
 | Application policy | Keep font selection, fallback, status display and desktop frame drawing. Move settings keys, restart decisions, packaged directory conventions and product copy to the host. | Keep current entry points until callers migrate. Let the host supply font sources, translated strings and window actions. |
 
 Graphite is the default since the decision of 23 December 2026. The former
-default, Dark Studio, is now called Lilac and stays in the chooser with the same
-colors and the same ID, `dark_plum`. A host can choose another preset on first
+default, Dark Studio, is now called Lilac. It retains its accent and saved ID
+(`dark_plum`) with a softer plum tint. A host can choose another preset on first
 launch. To compare screens before and after the dependency migration, name the
 same preset in both builds.
 
@@ -158,7 +158,7 @@ Repeat these checks on the final merged revision before publishing 0.1.0.
 
    Compare the registry versions and checksums with the packaged lockfile.
    Check that `cpui`, `cpui-icons` and `cpui-render` all resolve to 0.4.2.
-   The direct CPUI pin alone allows newer icons and renderer patches.
+   The CPUI requirement alone allows newer icons and renderer patches.
    Run `cargo run --locked --config "patch.crates-io.segal-cpui.path='$SEGAL'"`.
    Only Segal comes from disk. Record a fresh resolution without a lockfile
    separately. It cannot establish what the pinned renderer displays.
@@ -183,9 +183,10 @@ records the 21 December approval for `cpui`, `cpui-icons` and `cpui-render` at 0
 waives the wait only for dependencies resolved by a fresh user install.
 
 Segal 0.6 defaults to CPUI 0.5.0. The optional `cpui-04` feature supports
-0.4.1 and 0.4.2 with default features off. CPUI types cross public signatures.
+0.4.1 and 0.4.2 with default features off. The lockfile selects 0.4.2 for that feature.
+CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
-before changing the pin. Treat a pin change that excludes current callers as
+before changing the range. Treat a change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking
 changes before 1.0 and a new major afterward. Deprecate for at least one
 release and provide a migration example. Check every reachable public item,

@@ -14,7 +14,9 @@
   const canvas = document.querySelector("canvas");
   const tile = frame?.closest(".tile");
   const notice = (tile || frame?.closest(".template-detail,.bench"))?.querySelector(".wasm-fallback");
+  const loading = frame?.closest(".bench")?.querySelector(".loading-frame");
   function fallback() {
+    loading?.remove();
     if (notice) notice.hidden = false;
     frame?.remove();
   }
@@ -71,6 +73,7 @@
           clearTimeout(timeout);
           if (notice) notice.hidden = true;
           frame.inert = false;
+          loading?.remove();
         } else {
           requestAnimationFrame(reveal);
         }

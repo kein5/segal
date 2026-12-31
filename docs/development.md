@@ -114,7 +114,20 @@ The [Pages workflow](../.github/workflows/pages.yml) compiles the example on
 relevant PRs. Only main packages and deploys it. To redeploy, run **Deploy SEGAL
 showcase** on main from Actions.
 
-The web build embeds a [Noto Sans CJK JP subset](../assets/showcase-jp.otf)
+### Showcase fonts
+
+The HTML shell serves [Inter](../showcase/fonts/Inter-OFL.txt) and four regional
+[Noto Sans subsets](../showcase/fonts/NotoSans-OFL.txt) from the site. Each WOFF2
+file covers weights 400 through 700. The browser picks the regional face from
+the page language. Characters outside the subsets fall back to system fonts.
+
+When adding characters to the translations or templates, regenerate the subsets
+with Python, FontTools 4.61.1 and Brotli 1.2.0. Run
+`python scripts/showcase_fonts.py` from the repository root. The script downloads
+the pinned Google Fonts sources and licenses. Commit the updated files in
+`showcase/fonts` with the text changes. The site build uses the checked-in files.
+
+The canvas renderer embeds a [Noto Sans CJK JP subset](../assets/showcase-jp.otf)
 under the [SIL Open Font License](../showcase/OFL.txt). CPUI cannot use system
 fonts on the web. To reproduce the subset with FontTools 4.69.1, use face 0 of
 NotoSansCJK-Regular.ttc 2.004 (SHA-256

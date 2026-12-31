@@ -10,7 +10,7 @@ public Rust API changes on its own.
 ## 1. Token usage and color-mode safety
 
 SEGAL supports both dark presets (default Graphite, Lilac, Midnight, Lagoon,
-Forest, Rose) and light presets (Diurnal, Tabloid, Papyrus). Follow this consumption order so
+Forest, Rose) and light presets (Diurnal, Tabloid, Papyrus, Airmail, Petal). Follow this consumption order so
 screens stay readable when themes or color modes change:
 
 1. **SEGAL components** (`segal_cpui::*` functions, builders and `view!`

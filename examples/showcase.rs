@@ -22,6 +22,14 @@ mod showcase_chrome;
 #[cfg(any(target_arch = "wasm32", test))]
 mod templates;
 
+/// Keep the previews flat. Both Segal panels and CPUI controls read this shadow color.
+#[cfg(any(target_arch = "wasm32", test))]
+fn showcase_theme(colors: ThemeColors) -> SegalTheme {
+    let mut theme = SegalTheme::from_colors(colors);
+    theme.palette.shadow = theme.palette.shadow.alpha(0.);
+    theme
+}
+
 #[cfg(any(target_arch = "wasm32", test))]
 fn fonts() -> cpui::FontSet {
     let mut fonts = cpui::FontSet::default();
@@ -39,7 +47,7 @@ struct Sample {
     use_declarative: bool,
     dropdown: bool,
     theme: SegalTheme,
-    width: f32,
+    width: Option<f32>,
 }
 
 struct SampleSpec<'a> {
@@ -65,11 +73,13 @@ struct SampleSpec<'a> {
 /// keeps its label beside the switch from 280 px, and the search field shows its shortcut from
 /// 298 px, which leaves it no margin in a 300 px image.
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
-fn column(id: &str) -> f32 {
+fn column(id: &str) -> Option<f32> {
     match id {
-        "toggle-row" => 284.,
-        "search" => 300.,
-        _ => 268.,
+        // The title bar positions its controls relative to the whole window.
+        "window-frame" => None,
+        "toggle-row" => Some(284.),
+        "search" => Some(300.),
+        _ => Some(268.),
     }
 }
 
@@ -104,8 +114,11 @@ impl App for Sample {
             });
             return;
         }
+        let Some(width) = self.width else {
+            return draw(ui, &self.theme);
+        };
         ui.column().fill().center().children(|ui| {
-            ui.column().w(self.width).items_center().children(|ui| draw(ui, &self.theme));
+            ui.column().w(width).items_center().children(|ui| draw(ui, &self.theme));
         });
     }
 }
@@ -124,7 +137,7 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> 
                 | "command-list"
                 | "dropdown-menu"
         );
-    let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(settle_motion);
+    let theme = showcase_theme(preset.colors).with_reduced_motion(settle_motion);
     let mut app = Sample {
         imperative: draw,
         declarative: None,
@@ -192,7 +205,7 @@ fn main() {
                 "actions"
             }
             "tabs" | "history" | "tool-island" | "tool-strip" | "vertical-separator" | "bottom-bar"
-            | "sidebar-group" | "fold" => "navigation",
+            | "sidebar-group" | "fold" | "window-frame" => "navigation",
             "badge" | "alert" | "generic-badge" | "status-card" | "spinner" | "skeleton" | "notifications"
             | "step-meter" | "state-mark" | "progress" | "empty" | "status" | "empty-search" => "feedback",
             "items" | "kbd" | "avatar" | "table" | "message" | "identifier-label" | "waterfall" => "data",
@@ -217,7 +230,7 @@ fn main() {
         .unwrap();
     });
     data.push_str("];\nconst themes = [\n");
-    for preset in PRESETS {
+    for &preset in ALL_PRESETS {
         let p = SegalTheme::from_colors(preset.colors).palette;
         writeln!(data, "{{id:{:?},name:{:?},light:{},roles:{{", preset.id, preset.name(), preset.colors.is_light())
             .unwrap();
@@ -1156,6 +1169,23 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         }
         ui.local_mut("running", || true, |value| *value = running);
     });
+    sample!("window-frame", "Window frame", "Draw the title bar and window controls.", |ui, theme| {
+        let mut state = ui.local("title-bar", TitleBarState::default);
+        let config = TitleBarConfig {
+            title: "Fieldnote Studio",
+            workspace_top_padding: 12.,
+            icon: None,
+            labels: TitleBarLabels { minimize: "Minimize", maximize: "Maximize", close: "Close" },
+            native_pointer: None,
+            corner_radius: 8.,
+        };
+        window_frame(ui, theme, config, &mut state, |ui| {
+            ui.column().fill().center().children(|ui| {
+                ui.text("Workspace").text_color(theme.palette.secondary_text);
+            });
+        });
+        ui.local_mut("title-bar", TitleBarState::default, |value| *value = state);
+    });
     sample!("detail-panel", "Detail panel", "Edit the selected item beside the canvas.", |ui, theme| {
         let mut quality = ui.local("quality", || 80);
         let panel = DetailPanel {
@@ -1896,7 +1926,7 @@ mod tests {
                 return;
             };
             checked += 1;
-            for preset in PRESETS {
+            for &preset in ALL_PRESETS {
                 let (imp_w, imp_h, imp_pixels) = render_snapshot(preset, spec.id, spec.imperative, false);
                 let (dec_w, dec_h, dec_pixels) = render_snapshot(preset, spec.id, declarative, false);
                 assert_eq!(imp_w, dec_w, "{} ({}): width mismatch", spec.id, preset.id);
@@ -1925,7 +1955,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 59);
+        assert_eq!(total, 60);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
@@ -1969,8 +1999,8 @@ mod web {
     }
 
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
-        let preset = PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
-        Ok(SegalTheme::from_colors(preset.colors).with_reduced_motion(reduced))
+        let preset = ALL_PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
+        Ok(showcase_theme(preset.colors).with_reduced_motion(reduced))
     }
 
     // One triplet per card in the same order as the generated catalog.
@@ -2016,7 +2046,7 @@ mod web {
             }
         });
         let (imperative, declarative_draw) = found.ok_or("Unknown component")?;
-        let preset = PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
+        let preset = ALL_PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
         let draw = if declarative { declarative_draw.unwrap_or(imperative) } else { imperative };
         let (_, _, pixels) = render_snapshot(*preset, id, draw, reduced);
         Ok(rgba(pixels))
