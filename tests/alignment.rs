@@ -368,9 +368,9 @@ fn node_card_text_is_centered_on_the_shape_beside_it() {
         let foot_top = card_height(1, 1) - CARD_FOOT_HEIGHT;
         let foot_center = foot_top + CARD_FOOT_HEIGHT * 0.5;
         let (y0, y1) = (foot_top + 2., card_height(1, 1) - 2.);
-        let symbol = center(shot.solid(area(8., y0, 30., y1), STATUS_ACTIVE_GREEN));
+        let symbol = center(shot.solid(area(8., y0, 30., y1), theme.palette.success));
         let status = center(shot.mark(area(STATUS_TEXT_X, y0, width - 46., y1)));
-        let meter = center(shot.solid(area(width - 42., y0, width - 10., y1), STATUS_ACTIVE_GREEN));
+        let meter = center(shot.solid(area(width - 42., y0, width - 10., y1), theme.palette.success));
         assert_close(&at("status symbol y"), symbol.1, top + foot_center);
         assert_close(&at("status text y"), status.1, top + foot_center);
         assert_close(&at("level meter y"), meter.1, top + foot_center);
