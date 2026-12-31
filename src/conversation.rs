@@ -145,7 +145,43 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool)
     })
 }
 
-/// A bounded, full-size transcript. Append messages in reading order.
+/// One compact row in a [message_scroller]. Incoming messages sit on the
+/// left. Local replies use the selection color and sit on the right.
+/// Pass the display time in the reader's locale.
+pub fn history_message(ui: &mut Ui<'_>, theme: &SegalTheme, speaker: &str, time: &str, text: &str, local: bool) {
+    let p = theme.palette;
+    let s = theme.spacing;
+    let meta = theme.typography.description;
+    let name = theme.typography.readout;
+    let body = theme.typography.subheading;
+    let available = ui.available_width();
+    let pad = (s.small + s.xsmall).min(available / 4.);
+    let speaker_width = ui.font_system().measure(Font::ui(name), speaker).ceil();
+    let time_width = ui.font_system().measure(Font::ui(meta), time).ceil();
+    let text_width = ui.font_system().measure(Font::ui(body), text).ceil();
+    let width = text_width.max(speaker_width + s.small + time_width).min((available - 2. * pad).max(1.));
+    let row = ui.row().w_fill();
+    let row = if local { row.justify_end() } else { row };
+    row.children(|ui| {
+        ui.column()
+            .w(width + 2. * pad)
+            .px(pad)
+            .py(5. * crate::widgets::scale(theme))
+            .gap(0)
+            .rounded(theme.radii.group)
+            .bg(if local { p.selected } else { p.surface_elevated })
+            .children(|ui| {
+                ui.container(Style::row().w_fill().gap(s.small).flex_wrap()).children(|ui| {
+                    ui.text(speaker).text_size(name).w(speaker_width.min(width)).text_color(p.text);
+                    ui.text(time).text_size(meta).w(time_width.min(width)).text_color(p.description_text);
+                });
+                ui.text(text).w_fill().text_size(body).text_color(p.text);
+            });
+    });
+}
+
+/// A bounded, full-size transcript. Append [history_message] bubbles or
+/// custom rows in reading order.
 ///
 /// Draw the scroller with the same conversation key every frame. CPUI keeps the scroll
 /// offset while you read earlier messages and follows new messages at the end.
@@ -153,7 +189,8 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool)
 /// If you omit the scroller for a frame, such as when you switch conversations,
 /// it opens at the latest message when you return.
 ///
-/// The three labels name the previous page, next page and jump to latest buttons.
+/// The labels name the previous page, next page and jump to latest buttons.
+/// Only available actions appear in the strip beside the messages.
 /// The returned response belongs to the scroll area.
 pub fn message_scroller(
     ui: &mut Ui<'_>,
@@ -163,19 +200,22 @@ pub fn message_scroller(
     messages: impl FnOnce(&mut Ui<'_>),
 ) -> Response {
     ui.key(key, |ui| {
-        ui.column().fill().gap(theme.spacing.small).children(|ui| {
+        let side = ui.theme().control_height_sm;
+        ui.row().fill().gap(theme.spacing.xsmall).children(|ui| {
             let (_, area) = ui.scroll().fill().stick_to_end().children_with_response(|ui| {
-                ui.column().w_fill().gap(theme.spacing.medium).children(messages);
+                ui.column().w_fill().gap(theme.spacing.small + theme.spacing.xsmall).children(messages);
             });
             let m = ui.scroll_metrics(&area).unwrap_or_default();
             let at_end = ui.is_scrolled_to_end(&area);
-            ui.flow().w_fill().gap(theme.spacing.small).children(|ui| {
-                let mut button = |name: &str, icon, disabled| {
-                    ui.button(name).outline().icon(icon).icon_only().tooltip(name).disabled(disabled).clicked()
+            // Reserve the strip even when empty so a change in available actions
+            // cannot rewrap messages and change the scroll offset.
+            ui.column().w(side).h_fill().gap(0).children(|ui| {
+                let mut button = |id, name: &str, icon| {
+                    ui.key(id, |ui| ui.button(name).small().ghost().icon(icon).icon_only().tooltip(name).clicked())
                 };
-                let back = button(older, IconName::ChevronUp, m.offset <= 0.0);
-                let forward = button(newer, IconName::ChevronDown, at_end);
-                let jump = button(latest, IconName::ArrowDown, at_end);
+                let back = m.offset > 0. && button(0, older, IconName::ChevronUp);
+                let forward = !at_end && button(1, newer, IconName::ChevronDown);
+                let jump = !at_end && button(2, latest, IconName::ArrowDown);
                 if jump {
                     ui.scroll_to_end(&area);
                 } else if back || forward {
@@ -304,13 +344,14 @@ mod tests {
     }
 
     #[test]
-    fn history_controls_fit_a_narrow_column_at_large_scale() {
+    fn short_history_aligns_replies_and_hides_unavailable_actions() {
         struct History(SegalTheme);
         impl App for History {
             fn ui(&mut self, ui: &mut Ui<'_>) {
                 ui.column().w(220).h(480).children(|ui| {
                     message_scroller(ui, &self.0, "chat", ["Older", "Newer", "Latest"], |ui| {
-                        ui.text("Hello");
+                        history_message(ui, &self.0, "Mika", "10:41", "Hello", false);
+                        history_message(ui, &self.0, "Ren", "10:42", "Hi", true);
                     });
                 });
             }
@@ -324,16 +365,36 @@ mod tests {
                 ctx.frame(&mut target, &mut app);
             }
             let tree = ctx.accessibility();
-            for label in ["Older", "Newer", "Latest"] {
-                let (_, node) =
-                    tree.nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(label)).unwrap();
-                assert!(node.is_disabled(), "{scale}% {label}");
-                let b = node.bounds().unwrap();
-                assert!(b.x0 >= 0. && b.x1 <= 220. && b.y0 >= 0. && b.y1 <= 480., "{scale}% {label} {b:?}");
-                assert_eq!(b.width(), theme.to_cpui_theme().control_height as f64);
-                assert_eq!(b.height(), b.width());
+            assert!(!tree.nodes.iter().any(|(_, node)| node.role() == Role::Button));
+            let bounds =
+                |label| tree.nodes.iter().find(|(_, node)| node.value() == Some(label)).unwrap().1.bounds().unwrap();
+            let incoming = bounds("Hello");
+            let local = bounds("Hi");
+            assert!(incoming.y1 < local.y0 && local.x1 <= 220.);
+            if scale == 100 {
+                assert!(incoming.x0 < local.x0);
             }
         }
+    }
+
+    #[test]
+    fn long_history_messages_wrap_inside_the_column() {
+        struct History;
+        impl App for History {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(180).children(|ui| {
+                    history_message(ui, &SegalTheme::default(), "A long display name", "10:41", ORIGINAL, true);
+                });
+            }
+        }
+        let mut ctx = Context::new(SegalTheme::default().to_cpui_theme());
+        let mut target = Offscreen::new(400., 600., 1.).unwrap();
+        for _ in 0..3 {
+            ctx.frame(&mut target, &mut History);
+        }
+        let tree = ctx.accessibility();
+        let body = tree.nodes.iter().find(|(_, node)| node.value() == Some(ORIGINAL)).unwrap().1.bounds().unwrap();
+        assert!(body.x0 >= 0. && body.x1 <= 180. && body.height() > 30., "{body:?}");
     }
 
     #[test]

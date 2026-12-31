@@ -802,25 +802,23 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Message history",
         "Page through messages and return to live updates.",
         imperative: |ui, theme| {
-            // The scroller fills its container, so the caller bounds the height: two whole lines
-            // above the buttons, with the earlier ones a page up.
-            ui.column().w_fill().h(106).children(|ui| {
+            ui.column().w_fill().h(120).children(|ui| {
                 message_scroller(ui, theme, "chat", ["Older", "Newer", "Latest"], |ui| {
-                    for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
-                        ui.text(line);
-                    }
+                    history_message(ui, theme, "Mika", "10:39", "Ready?", false);
+                    history_message(ui, theme, "Ren", "10:40", "Yes!", true);
+                    history_message(ui, theme, "Mika", "10:41", "Meet at the café?", false);
+                    history_message(ui, theme, "Ren", "10:42", "See you there!", true);
                 });
             });
         },
         declarative: |ui, theme| {
-            // The scroller fills its container, so the caller bounds the height: two whole lines
-            // above the buttons, with the earlier ones a page up.
             view!(ui, theme, {
-                <col class="w-full h-[106]">
+                <col class="w-full h-[120]">
                     <message_scroller id="chat" labels={["Older", "Newer", "Latest"]}>
-                        for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
-                            <text>{line}</text>
-                        }
+                        { history_message(ui, theme, "Mika", "10:39", "Ready?", false); }
+                        { history_message(ui, theme, "Ren", "10:40", "Yes!", true); }
+                        { history_message(ui, theme, "Mika", "10:41", "Meet at the café?", false); }
+                        { history_message(ui, theme, "Ren", "10:42", "See you there!", true); }
                     </message_scroller>
                 </col>
             });

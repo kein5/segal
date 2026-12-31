@@ -86,7 +86,8 @@ pub use components::{
     status_readout, text_link, text_link_if, trailing_row_label_width,
 };
 pub use conversation::{
-    action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,
+    action_row, empty_search, history_message, message_bubble, message_scroller, round_action, search_field,
+    shortcut_hint,
 };
 pub use declarative::{style, view};
 pub use fonts::{
