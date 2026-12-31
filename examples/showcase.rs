@@ -21,6 +21,14 @@ mod showcase_chrome;
 #[cfg(any(target_arch = "wasm32", test))]
 mod templates;
 
+/// Keep the previews flat. Both Segal panels and CPUI controls read this shadow color.
+#[cfg(any(target_arch = "wasm32", test))]
+fn showcase_theme(colors: ThemeColors) -> SegalTheme {
+    let mut theme = SegalTheme::from_colors(colors);
+    theme.palette.shadow = theme.palette.shadow.alpha(0.);
+    theme
+}
+
 #[cfg(any(target_arch = "wasm32", test))]
 fn fonts() -> cpui::FontSet {
     let mut fonts = cpui::FontSet::default();
@@ -128,7 +136,7 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> 
                 | "command-list"
                 | "dropdown-menu"
         );
-    let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(settle_motion);
+    let theme = showcase_theme(preset.colors).with_reduced_motion(settle_motion);
     let mut app = Sample {
         imperative: draw,
         declarative: None,
@@ -1991,7 +1999,7 @@ mod web {
 
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
         let preset = ALL_PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
-        Ok(SegalTheme::from_colors(preset.colors).with_reduced_motion(reduced))
+        Ok(showcase_theme(preset.colors).with_reduced_motion(reduced))
     }
 
     // One triplet per card in the same order as the generated catalog.
