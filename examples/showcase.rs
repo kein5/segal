@@ -38,7 +38,7 @@ struct Sample {
     use_declarative: bool,
     dropdown: bool,
     theme: SegalTheme,
-    width: f32,
+    width: Option<f32>,
 }
 
 struct SampleSpec<'a> {
@@ -64,11 +64,13 @@ struct SampleSpec<'a> {
 /// keeps its label beside the switch from 280 px, and the search field shows its shortcut from
 /// 298 px, which leaves it no margin in a 300 px image.
 #[cfg_attr(not(any(target_arch = "wasm32", test)), allow(dead_code))]
-fn column(id: &str) -> f32 {
+fn column(id: &str) -> Option<f32> {
     match id {
-        "toggle-row" => 284.,
-        "search" => 300.,
-        _ => 268.,
+        // The title bar positions its controls relative to the whole window.
+        "window-frame" => None,
+        "toggle-row" => Some(284.),
+        "search" => Some(300.),
+        _ => Some(268.),
     }
 }
 
@@ -103,8 +105,11 @@ impl App for Sample {
             });
             return;
         }
+        let Some(width) = self.width else {
+            return draw(ui, &self.theme);
+        };
         ui.column().fill().center().children(|ui| {
-            ui.column().w(self.width).items_center().children(|ui| draw(ui, &self.theme));
+            ui.column().w(width).items_center().children(|ui| draw(ui, &self.theme));
         });
     }
 }
@@ -191,7 +196,7 @@ fn main() {
                 "actions"
             }
             "tabs" | "history" | "tool-island" | "tool-strip" | "vertical-separator" | "bottom-bar"
-            | "sidebar-group" | "fold" => "navigation",
+            | "sidebar-group" | "fold" | "window-frame" => "navigation",
             "badge" | "alert" | "generic-badge" | "status-card" | "spinner" | "skeleton" | "notifications"
             | "step-meter" | "state-mark" | "progress" | "empty" | "status" | "empty-search" => "feedback",
             "items" | "kbd" | "avatar" | "table" | "message" | "identifier-label" | "waterfall" => "data",
@@ -1155,6 +1160,23 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         }
         ui.local_mut("running", || true, |value| *value = running);
     });
+    sample!("window-frame", "Window frame", "Draw the title bar and window controls.", |ui, theme| {
+        let mut state = ui.local("title-bar", TitleBarState::default);
+        let config = TitleBarConfig {
+            title: "Fieldnote Studio",
+            workspace_top_padding: 12.,
+            icon: None,
+            labels: TitleBarLabels { minimize: "Minimize", maximize: "Maximize", close: "Close" },
+            native_pointer: None,
+            corner_radius: 8.,
+        };
+        window_frame(ui, theme, config, &mut state, |ui| {
+            ui.column().fill().center().children(|ui| {
+                ui.text("Workspace").text_color(theme.palette.secondary_text);
+            });
+        });
+        ui.local_mut("title-bar", TitleBarState::default, |value| *value = state);
+    });
     sample!("detail-panel", "Detail panel", "Edit the selected item beside the canvas.", |ui, theme| {
         let mut quality = ui.local("quality", || 80);
         let panel = DetailPanel {
@@ -1924,7 +1946,7 @@ mod tests {
             let first = pixels[0];
             assert!(pixels.iter().any(|&p| p != first), "{}: preview rendered a uniform blank frame", spec.id);
         });
-        assert_eq!(total, 59);
+        assert_eq!(total, 60);
 
         // Verify the tooltip sample shows its tooltip bubble in the clock-free preview path.
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {

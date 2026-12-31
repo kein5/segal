@@ -77,8 +77,10 @@ main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .catalog-tools input { width:100%; height:100%; padding:0 42px }
 .body .grid.catalog { gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:start }
 .catalog .tile { padding:1px; min-width:0 }
-.catalog .stage { min-height:0; height:var(--sample-height); overflow:hidden }
-.catalog .badges { position:absolute; top:6px; right:6px; pointer-events:none }
+.catalog .stage { min-height:0; margin-top:32px; height:calc(var(--sample-height) - 32px); overflow:hidden }
+.catalog .badges { position:absolute; top:6px; right:6px; display:flex; gap:4px; pointer-events:none }
+/* Center the ink as well as the box. The final ! leaves space in its monospace cell. */
+.catalog .badges .macro { text-indent:2px }
 .catalog .caption { display:flex; gap:10px; align-items:center; height:40px; border:0; padding:0 10px }
 .catalog h2 { flex:none; font-size:14px }
 .catalog h2 a::after { display:none }
