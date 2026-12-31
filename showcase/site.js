@@ -263,7 +263,7 @@ function heading(title, summary, tools = "") {
 }
 
 function preview(id, name, height = 144, declarative = false) {
-  return `<div class="stage"><canvas data-id="${id}" data-name="${name}" data-declarative="${declarative}" width="600" height="${height * 2}" role="img" aria-label="${previewLabel(name)}"></canvas><p class="wasm-fallback" hidden>${t("wasm")}</p></div>`;
+  return `<div class="stage"><canvas data-id="${id}" data-name="${name}" data-declarative="${declarative}" width="600" height="${height * 2}" role="img" aria-label="${previewLabel(name)}"></canvas><p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p></div>`;
 }
 
 let catalogSearch = "";
@@ -644,7 +644,7 @@ function motionExamples() {
   const example = (id,name,stage,label) =>
     `<section class="motion" id="motion-${id}"><div class="bar"><h2>${name}</h2><small></small></div>
       ${stage}<div class="values">${label}</div></section>`;
-  const tabs = `<div class="stage"><div class="tab-sample" aria-hidden="true">
+  const tabs = `<div class="stage" aria-busy="true"><div class="tab-sample" aria-hidden="true">
     <span>view!</span><span>${t("imperative")}</span></div></div>`;
   const alert = t("name.alert");
   const spinner = t("name.spinner");
@@ -655,7 +655,7 @@ function motionExamples() {
 
 function curveCard(name) {
   return `<section class="motion curve" id="motion-${name}"><div class="bar"><h2>${name}</h2><small></small></div>
-    <div class="stage"><svg viewBox="0 0 240 128" aria-hidden="true">
+    <div class="stage" aria-busy="true"><svg viewBox="0 0 240 128" aria-hidden="true">
       <path d="M20 28H220M20 96H220M20 28V96M220 28V96"/>
       <polyline/><circle r="4"/><rect x="16" y="110" width="16" height="8" rx="4"/>
     </svg></div></section>`;
@@ -795,7 +795,12 @@ function presets() {
   slider.oninput = () => { run(false); elapsed = Number(slider.value); paint(); };
   reduce.onchange();
   loadWasm().then(mod => {
-    if (!mod || !play.isConnected) return;
+    if (!play.isConnected) return;
+    for (const stage of main.querySelectorAll(".motion .stage[aria-busy]")) {
+      stage.removeAttribute("aria-busy");
+      if (!mod) stage.textContent = t(canUseWasm() ? "previewFailed" : "wasm");
+    }
+    if (!mod) return;
     play.disabled = restart.disabled = slider.disabled = false;
     paint();
     if (!reduced) run(true);
@@ -804,6 +809,7 @@ function presets() {
 
 function route() {
   document.documentElement.classList.remove("booting");
+  delete document.documentElement.dataset.bootPage;
   clearFrames();
   templateResize?.disconnect();
   templateResize = null;

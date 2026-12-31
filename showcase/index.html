@@ -10,8 +10,8 @@
     ["dark_plum","indigo"], ["lilac","indigo"], ["rose","amber"], ["lagoon","burgundy"],
     ["midnight","nocturnal"], ["airmail","celeste"], ["petal","sakura"]
   ]).get(savedTheme) || savedTheme;
-  // Match the canvas before the deferred theme catalog and translations arrive.
-  if (!location.hash || location.hash === "#home") {
+  // Match the first view before the deferred theme catalog and translations arrive.
+  {
     const root = document.documentElement;
     const backgrounds = new Map([
       ["graphite","#1e1e1e"], ["amber","#1c1a19"], ["nocturnal","#19191b"],
@@ -20,6 +20,9 @@
       ["celeste","#f0f9fe"], ["sakura","#fdf5f8"], ["wisteria","#f8f6fd"]
     ]);
     root.style.setProperty("--canvas", backgrounds.get(requestedTheme) || backgrounds.get("graphite"));
+    const [page, item] = location.hash.slice(1).split("/");
+    root.dataset.bootPage = item && (page === "components" || page === "templates")
+      ? page + "-detail" : page || "home";
     root.classList.add("booting");
   }
 </script>
@@ -548,6 +551,14 @@
   <div class="home-shell" aria-hidden="true">
     <div class="intro"><div><h1></h1><p></p></div><div class="actions"></div></div>
     <div class="loading-frame"><div></div><div></div><div></div></div>
+  </div>
+  <div class="page-shell" aria-hidden="true">
+    <div class="loading-rail"></div>
+    <div class="loading-body">
+      <div class="loading-grid">
+        <div></div><div></div><div></div><div></div><div></div><div></div>
+      </div>
+    </div>
   </div>
 </main>
 <footer class="wrap">
