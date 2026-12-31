@@ -343,7 +343,7 @@ function catalog() {
   const previewHeight = 176; // 32 for the badges and 144 for a standard sample.
   const order = ["buttons","badge","generic-badge","slider","tabs","waterfall","graph-canvas","table","search","working-field","theme-preview"];
   const rows = [...order.map(id => components.find(row => row[0] === id)), ...components.filter(row => !order.includes(row[0]))];
-  const badge = label => `<span data-frame="surface" class="${label.endsWith("!") ? "macro" : ""}">${label}</span>`;
+  const badge = label => `<span data-frame="surface">${label}</span>`;
   const macros = Object.keys(filters);
   const label = key => apiLabel(key) + " " + components.filter(filters[key]).length;
   workbench(`<div class="category-rail" data-frame="categories" data-active="${groups.indexOf(category)}">

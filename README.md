@@ -340,7 +340,10 @@ Source references to `DESIGN.md` are relative to ASTAROT.
 
 Segal code uses the [MIT License](https://github.com/kein5/segal/blob/main/LICENSE).
 
-The web catalog embeds a subset of [Noto Sans CJK JP Regular 2.004] under the [SIL Open Font License 1.1].
+The web catalog uses [Inter](https://github.com/kein5/segal/blob/main/showcase/fonts/Inter-OFL.txt)
+and [Noto Sans JP, SC, TC and KR](https://github.com/kein5/segal/blob/main/showcase/fonts/NotoSans-OFL.txt)
+for HTML. Canvas previews embed [Noto Sans CJK JP Regular 2.004].
+All font subsets use the [SIL Open Font License 1.1].
 
 [Noto Sans CJK JP Regular 2.004]: https://github.com/notofonts/noto-cjk/releases/tag/Sans2.004
 [SIL Open Font License 1.1]: https://github.com/kein5/segal/blob/main/showcase/OFL.txt

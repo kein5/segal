@@ -27,7 +27,7 @@
 .bench:not(.painted):not(:has(.loading-frame)),.evidence:not(.painted) { height:auto; overflow:auto }
 .bench:not(.painted) .viewport { position:relative; aspect-ratio:8/5 }
 .bench:not(.painted) .bench-file { display:none }
-.bench-file { position:absolute; left:215px; top:8px; font:13px/20px monospace; color:var(--soft) }
+.bench-file { position:absolute; left:215px; top:8px; font:13px/20px var(--ui-font); color:var(--soft) }
 .bench h2,.category-rail h3 { font-size:13px; line-height:22px; color:var(--soft) }
 .bench [data-template],.category-rail :is(button,span) { padding:0 10px }
 .bench [data-theme] { padding-top:14px; font-size:11px }
@@ -41,7 +41,7 @@
 .source-head .segments { flex:1; max-width:180px }
 .bench pre,.evidence pre { white-space:pre; line-height:1.65 }
 .used { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px }
-.used a,.badges span { font:11px monospace; height:21px; padding:0 6px }
+.used a,.badges span { font:11px var(--ui-font); height:21px; padding:0 6px }
 .session { justify-content:end; font-size:13px }
 .session span:first-child { margin-right:auto }
 .session-name { margin-right:16px }
@@ -61,7 +61,7 @@
 .evidence [data-frame="code"] { padding:12px; font-size:13px; overflow:auto; height:238px }
 .evidence pre { margin:8px 0; font-size:12px; overflow:visible }
 .numbers > a { height:112px; flex-direction:column }
-.numbers strong { font:600 26px monospace }
+.numbers strong { font:600 26px var(--ui-font) }
 .catalog-rail { padding:0 }
 .category-rail { height:536px }
 .category-rail kbd { opacity:0 }
@@ -79,13 +79,11 @@
 .catalog .tile { padding:1px; min-width:0 }
 .catalog .stage { min-height:0; margin-top:32px; height:calc(var(--sample-height) - 32px); overflow:hidden }
 .catalog .badges { position:absolute; top:6px; right:6px; display:flex; gap:4px; pointer-events:none }
-/* Center the ink as well as the box. The final ! leaves space in its monospace cell. */
-.catalog .badges .macro { text-indent:2px }
 .catalog .caption { display:flex; gap:10px; align-items:center; height:40px; border:0; padding:0 10px }
 .catalog h2 { flex:none; font-size:14px }
 .catalog h2 a::after { display:none }
 .catalog .caption p,.one-line { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0 }
-.one-line { margin:0 8px 8px; padding:0 6px; font:12px/26px monospace }
+.one-line { margin:0 8px 8px; padding:0 6px; font:12px/26px var(--ui-font) }
 .catalog .double { grid-column:span 2 }
 @media(max-width:1199px) {
   .body .grid.catalog { grid-template-columns:repeat(2,minmax(0,1fr)) }
