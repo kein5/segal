@@ -146,14 +146,14 @@ impl ThemePreset {
     pub fn name(&self) -> &'static str {
         match canonical_preset_id(self.id) {
             DEFAULT_PRESET => "Graphite",
-            WISTERIA_PRESET => "Wisteria",
-            "midnight" => "Midnight",
             "beryl" => "Beryl",
+            "midnight" => "Midnight",
             "forest" => "Forest",
+            WISTERIA_PRESET => "Wisteria",
             "rose" => "Rose",
-            DIURNAL_PRESET => "Diurnal",
             "tabloid" => "Tabloid",
             "papyrus" => "Papyrus",
+            DIURNAL_PRESET => "Diurnal",
             "caerum" => "Caerum",
             "sakura" => "Sakura",
             "iris" => "Iris",
@@ -165,14 +165,14 @@ impl ThemePreset {
 /// The presets, in the order the settings show them. The default first.
 pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
-    ThemePreset { id: WISTERIA_PRESET, colors: ThemeColors::LILAC },
-    ThemePreset { id: "midnight", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "beryl", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
+    ThemePreset { id: "midnight", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
+    ThemePreset { id: WISTERIA_PRESET, colors: ThemeColors::LILAC },
     ThemePreset { id: "rose", colors: ThemeColors::from_rgb(0x2a1523, 0xec7fc0) },
-    ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
     ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
+    ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
     ThemePreset { id: "caerum", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
     ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xb13270).with_light(true) },
     ThemePreset { id: "iris", colors: ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true) },
@@ -858,12 +858,15 @@ mod tests {
     }
 
     #[test]
-    fn every_preset_has_a_name_of_one_word() {
+    fn presets_follow_the_picker_order() {
+        let (dark, light) = ALL_PRESETS.split_at(6);
+        assert!(dark.iter().all(|preset| !preset.colors.is_light()));
+        assert!(light.iter().all(|preset| preset.colors.is_light()));
         let names = ALL_PRESETS.iter().map(ThemePreset::name).collect::<Vec<_>>();
         assert_eq!(
             names,
             [
-                "Graphite", "Wisteria", "Midnight", "Beryl", "Forest", "Rose", "Diurnal", "Tabloid", "Papyrus",
+                "Graphite", "Beryl", "Midnight", "Forest", "Wisteria", "Rose", "Tabloid", "Papyrus", "Diurnal",
                 "Caerum", "Sakura", "Iris"
             ]
         );

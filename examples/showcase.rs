@@ -1860,9 +1860,10 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Show a theme in its own colors before the user chooses it.",
         imperative: |ui, theme| {
             let mut chosen = ui.local("chosen", || false);
+            let preset = ALL_PRESETS[1];
             let card = ThemePreviewCard {
-                name: "Beryl",
-                palette: SegalPalette::from_colors(PRESETS[3].colors),
+                name: preset.name(),
+                palette: SegalPalette::from_colors(preset.colors),
                 selected: chosen,
                 disabled: false,
                 description: Some("Color theme"),
@@ -1874,10 +1875,11 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
         declarative: |ui, theme| {
             let mut chosen = ui.local("chosen", || false);
+            let preset = ALL_PRESETS[1];
             view!(ui, theme, {
                 <theme_preview_card
-                    name="Beryl"
-                    palette={SegalPalette::from_colors(PRESETS[3].colors)}
+                    name={preset.name()}
+                    palette={SegalPalette::from_colors(preset.colors)}
                     selected={chosen}
                     description="Color theme"
                     on_activate={chosen = !chosen;}

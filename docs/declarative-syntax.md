@@ -9,8 +9,8 @@ All existing SEGAL components, tokens and CPUI interop remain permanently
 supported as the lower layer. The declarative layer is strictly additive,
 aligns component composition with [shadcn/ui](https://ui.shadcn.com/docs/components),
 and lowers directly to the same CPUI and SEGAL calls, producing identical
-layout trees and pixels across all presets (default Graphite, plus Wisteria,
-Midnight, Beryl, Forest, Rose, Diurnal, Tabloid, Papyrus, Caerum, Sakura and Iris).
+layout trees and pixels across all presets (default Graphite, plus Beryl,
+Midnight, Forest, Wisteria, Rose, Tabloid, Papyrus, Diurnal, Caerum, Sakura and Iris).
 
 ## Goals and constraints
 

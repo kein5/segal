@@ -662,9 +662,10 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
             identifier_label(ui, "en", "recordings/event-rehearsal-en.wav", cpui::Font::mono(13.), theme.palette.text);
             let btn = ui.button("Archive").outline().response();
             tooltip(ui, theme, &btn, "Move to archive");
+            let preset = ALL_PRESETS[1];
             let card = ThemePreviewCard {
-                name: "Beryl",
-                palette: SegalPalette::from_colors(PRESETS[3].colors),
+                name: preset.name(),
+                palette: SegalPalette::from_colors(preset.colors),
                 selected: chosen,
                 disabled: false,
                 description: Some("Color theme"),
@@ -691,6 +692,7 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
         let lanes = [WaterfallLane { name: "Load", spans: &load, detail: "Load: 0 to 180 ms", ..Default::default() }];
         let mut btn = None;
 
+        let preset = ALL_PRESETS[1];
         view!(ui, theme, {
             <settings_command prompt="Find a setting" pages={&pages} on_select={|&id| { page = id; }} />
             <col class="w-full gap-sm">
@@ -714,8 +716,8 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
                     <tooltip target={btn} text="Move to archive" />
                 }
                 <theme_preview_card
-                    name="Beryl"
-                    palette={SegalPalette::from_colors(PRESETS[3].colors)}
+                    name={preset.name()}
+                    palette={SegalPalette::from_colors(preset.colors)}
                     selected={chosen}
                     description="Color theme"
                     on_activate={chosen = !chosen;}

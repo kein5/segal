@@ -2,7 +2,7 @@ use super::*;
 
 pub(super) struct Settings {
     section: usize,
-    preset: Option<usize>,
+    preset: Option<ThemePreset>,
     scale_pct: i64,
     motion_mode: usize,
     compact_controls: bool,
@@ -16,9 +16,8 @@ impl Settings {
 
 impl Screen for Settings {
     fn draw(&mut self, ui: &mut Ui<'_>, theme: &SegalTheme) {
-        let preview = self.preset.map(|index| {
-            crate::showcase_theme(PRESETS[index].colors)
-                .with_reduced_motion(theme.motion.reduced || self.motion_mode == 1)
+        let preview = self.preset.map(|preset| {
+            crate::showcase_theme(preset.colors).with_reduced_motion(theme.motion.reduced || self.motion_mode == 1)
         });
         let theme = preview.as_ref().unwrap_or(theme);
         ui.with_theme(theme.to_cpui_theme(), |ui| self.panel(ui, theme));
@@ -27,7 +26,7 @@ impl Screen for Settings {
 impl Settings {
     fn panel(&mut self, ui: &mut Ui<'_>, theme: &SegalTheme) {
         let p = theme.palette;
-        let current = self.preset.unwrap_or(if p.is_light() { 6 } else { 0 });
+        let current = self.preset.map_or(if p.is_light() { "paper" } else { DEFAULT_PRESET }, |preset| preset.id);
 
         app_root(ui, theme, |ui| {
             ui.row().fill().children(|ui| {
@@ -66,9 +65,11 @@ impl Settings {
 
                             setting_group(ui, theme, "Theme", |ui| {
                                 ui.row().w_fill().py(6.0).gap(12.0).children(|ui| {
-                                    for index in [0, 2, 6] {
-                                        let preset = PRESETS[index];
-                                        let selected = current == index;
+                                    for &preset in ALL_PRESETS {
+                                        if !matches!(preset.id, DEFAULT_PRESET | "midnight" | "paper") {
+                                            continue;
+                                        }
+                                        let selected = current == preset.id;
                                         let pal = SegalTheme::from_colors(preset.colors).palette;
                                         if theme_preview_card(
                                             ui,
@@ -83,7 +84,7 @@ impl Settings {
                                         )
                                         .activated
                                         {
-                                            self.preset = Some(index);
+                                            self.preset = Some(preset);
                                         }
                                     }
                                 });

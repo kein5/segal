@@ -57,7 +57,7 @@ const components = [
 ["working-field","Working field","Show in-field loading progress without shifting layout.","let mut voice = ui.local(\"working-voice\", || \"Aoi\"); let work = FieldWork\n    {\n        words: \"Loading voices…\".into(), fraction: Some(0.45), with_amount:\n        Some(\"Loading voices… (45%)\".into()), own: true,\n    }; let options = [(\"Aoi\", \"Aoi\"), (\"Sora\", \"Sora\")];\n    working_field(ui, theme, Some(&work), |ui|\n    {\n        ui.select(&mut voice,\n        &options).w_fill().disabled(true).aria_label(\"Voice\");\n    }); ui.local_mut(\"working-voice\", || \"Aoi\", |value| *value = voice);","let mut voice = ui.local(\"working-voice\", || \"Aoi\"); let work = FieldWork\n    {\n        words: \"Loading voices…\".into(), fraction: Some(0.45), with_amount:\n        Some(\"Loading voices… (45%)\".into()), own: true,\n    }; let options = [(\"Aoi\", \"Aoi\"), (\"Sora\", \"Sora\")];\n    view!(ui, theme,\n    {\n        <working_field work={Some(&work)}>\n        {\n            ui.select(&mut voice,\n            &options).w_fill().disabled(true).aria_label(\"Voice\");\n        } </working_field>\n    }); ui.local_mut(\"working-voice\", || \"Aoi\", |value| *value = voice);",144,"settings"],
 ["command","Settings command","Find a settings page and jump to it.","let pages = [(0, \"Audio\"), (1, \"Display\")];\n    ui.column().w_fill().items_center().gap(theme.spacing.medium).children(|ui|\n    {\n        let request = settings_command(ui, theme, \"Find a setting\", &pages);\n        let page =\n        ui.local_mut(\"command-page\", || 0, |current|\n        { if let Some(&id) = request { *current = id; } *current },);\n        ui.text(format!(\"{} settings\", pages[page].1));\n    });","let pages = [(0, \"Audio\"), (1, \"Display\")]; let mut page =\n    ui.local(\"command-page\", || 0);\n    view!(ui, theme,\n    {\n        <col class=\"w-full items-center gap-md\"> <settings_command\n        prompt=\"Find a setting\" pages={&pages}\n        on_select={|&id| { page = id; }} />\n        <text>{format!(\"{} settings\", pages[page].1)}</text> </col>\n    }); ui.local_mut(\"command-page\", || 0, |current| *current = page);",144,"settings"],
 ["fold","Accordion","Reveal details without leaving the current view.","let mut open = ui.local(\"open\", || false);\n    fold(ui, theme, \"Audio settings\", &mut open, |ui|\n    { ui.text(\"Input device\"); });\n    ui.local_mut(\"open\", || false, |value| *value = open);","let mut open = ui.local(\"open\", || false);\n    view!(ui, theme,\n    {\n        <fold title=\"Audio settings\" open={&mut open}>\n        <text>\"Input device\"</text> </fold>\n    }); ui.local_mut(\"open\", || false, |value| *value = open);",144,"navigation"],
-["theme-preview","Theme preview","Show a theme in its own colors before the user chooses it.","let mut chosen = ui.local(\"chosen\", || false); let card = ThemePreviewCard\n    {\n        name: \"Beryl\", palette: SegalPalette::from_colors(PRESETS[3].colors),\n        selected: chosen, disabled: false, description: Some(\"Color theme\"),\n    }; if theme_preview_card(ui, theme, card).activated { chosen = !chosen; }\n    ui.local_mut(\"chosen\", || false, |value| *value = chosen);","let mut chosen = ui.local(\"chosen\", || false);\n    view!(ui, theme,\n    {\n        <theme_preview_card name=\"Beryl\"\n        palette={SegalPalette::from_colors(PRESETS[3].colors)}\n        selected={chosen} description=\"Color theme\"\n        on_activate={chosen = !chosen;} />\n    }); ui.local_mut(\"chosen\", || false, |value| *value = chosen);",144,"settings"],
+["theme-preview","Theme preview","Show a theme in its own colors before the user chooses it.","let mut chosen = ui.local(\"chosen\", || false); let preset =\n    ALL_PRESETS[1]; let card = ThemePreviewCard\n    {\n        name: preset.name(), palette:\n        SegalPalette::from_colors(preset.colors), selected: chosen, disabled:\n        false, description: Some(\"Color theme\"),\n    }; if theme_preview_card(ui, theme, card).activated { chosen = !chosen; }\n    ui.local_mut(\"chosen\", || false, |value| *value = chosen);","let mut chosen = ui.local(\"chosen\", || false); let preset =\n    ALL_PRESETS[1];\n    view!(ui, theme,\n    {\n        <theme_preview_card name={preset.name()}\n        palette={SegalPalette::from_colors(preset.colors)} selected={chosen}\n        description=\"Color theme\" on_activate={chosen = !chosen;} />\n    }); ui.local_mut(\"chosen\", || false, |value| *value = chosen);",144,"settings"],
 ["status","Status readout","Report a connection or task state in words.","status_readout(ui, theme, ReadoutTone::Warning,\n    \"Waiting for microphone access\");","view!(ui, theme,\n    {\n        <status_readout tone={ReadoutTone::Warning}\n        message=\"Waiting for microphone access\" />\n    });",144,"feedback"],
 ["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");","view!(ui, theme,\n    {\n        <empty_search title=\"No results\" hint=\"Try another keyword.\"\n        action=\"Clear search\" />\n    });",144,"feedback"],
 ];
@@ -75,18 +75,18 @@ canvas:"#1e1e20",rail:"#161618",surface:"#2b2b2d",surface_elevated:"#373739",dia
 [800,"#4f5994","#161618"],
 [900,"#363e73","#0d0d0f"],
 ]},
-{id:"wisteria",name:"Wisteria",light:false,roles:{
-canvas:"#1a191b",rail:"#131213",surface:"#272628",surface_elevated:"#333234",dialog:"#333234",dialog_border:"#7c7b7d",border:"#414042",primary:"#a47af5",primary_hover:"#b797f8",primary_active:"#9a70ea",on_primary:"#1a191b",selected:"#4e2888",focus:"#d9c8fc",text:"#f3f3f4",secondary_text:"#c3c2c3",field_border:"#7c7b7d",description_text:"#9f9ea0",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
-[50,"#eee8fe","#f3f3f4"],
-[100,"#e2d9fe","#c3c2c3"],
-[200,"#d9c8fc","#9f9ea0"],
-[300,"#c8b0fa","#7c7b7d"],
-[400,"#b797f8","#414042"],
-[500,"#a47af5","#333234"],
-[600,"#9a70ea","#272628"],
-[700,"#7551be","#1a191b"],
-[800,"#6644ad","#131213"],
-[900,"#4e2888","#09090a"],
+{id:"beryl",name:"Beryl",light:false,roles:{
+canvas:"#181a1a",rail:"#111213",surface:"#252627",surface_elevated:"#323333",dialog:"#323333",dialog_border:"#7d7e7e",border:"#3f4141",primary:"#08aea8",primary_hover:"#60bdb8",primary_active:"#01a19c",on_primary:"#181a1a",selected:"#004f4c",focus:"#b0dcd9",text:"#f3f3f3",secondary_text:"#c1c2c2",field_border:"#7d7e7e",description_text:"#9fa0a0",state_active:"#60bdb8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+[50,"#def1ef","#f3f3f3"],
+[100,"#c9e6e4","#c1c2c2"],
+[200,"#b0dcd9","#9fa0a0"],
+[300,"#8bcdc9","#7d7e7e"],
+[400,"#60bdb8","#3f4141"],
+[500,"#08aea8","#323333"],
+[600,"#01a19c","#252627"],
+[700,"#017b77","#181a1a"],
+[800,"#006d69","#111213"],
+[900,"#004f4c","#080909"],
 ]},
 {id:"midnight",name:"Midnight",light:false,roles:{
 canvas:"#19191b",rail:"#111213",surface:"#262728",surface_elevated:"#313234",dialog:"#313234",dialog_border:"#7b7c7d",border:"#3f4042",primary:"#5f97ea",primary_hover:"#80aef2",primary_active:"#558de0",on_primary:"#19191b",selected:"#144181",focus:"#bbd4f9",text:"#f3f3f3",secondary_text:"#c2c2c3",field_border:"#7b7c7d",description_text:"#9e9ea0",state_active:"#80aef2",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
@@ -101,19 +101,6 @@ canvas:"#19191b",rail:"#111213",surface:"#262728",surface_elevated:"#313234",dia
 [800,"#2c5ca2","#111213"],
 [900,"#144181","#09090b"],
 ]},
-{id:"beryl",name:"Beryl",light:false,roles:{
-canvas:"#181a1a",rail:"#111213",surface:"#252627",surface_elevated:"#323333",dialog:"#323333",dialog_border:"#7d7e7e",border:"#3f4141",primary:"#08aea8",primary_hover:"#60bdb8",primary_active:"#01a19c",on_primary:"#181a1a",selected:"#004f4c",focus:"#b0dcd9",text:"#f3f3f3",secondary_text:"#c1c2c2",field_border:"#7d7e7e",description_text:"#9fa0a0",state_active:"#60bdb8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
-[50,"#def1ef","#f3f3f3"],
-[100,"#c9e6e4","#c1c2c2"],
-[200,"#b0dcd9","#9fa0a0"],
-[300,"#8bcdc9","#7d7e7e"],
-[400,"#60bdb8","#3f4141"],
-[500,"#08aea8","#323333"],
-[600,"#01a19c","#252627"],
-[700,"#017b77","#181a1a"],
-[800,"#006d69","#111213"],
-[900,"#004f4c","#080909"],
-]},
 {id:"forest",name:"Forest",light:false,roles:{
 canvas:"#191a1a",rail:"#111212",surface:"#252626",surface_elevated:"#313232",dialog:"#313232",dialog_border:"#7b7c7b",border:"#3e3f3f",primary:"#46ae73",primary_hover:"#73be8f",primary_active:"#3aa369",on_primary:"#191a1a",selected:"#00512c",focus:"#b7dcc3",text:"#f4f4f4",secondary_text:"#c2c3c3",field_border:"#7b7c7b",description_text:"#9e9f9e",state_active:"#73be8f",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e1f1e6","#f4f4f4"],
@@ -127,6 +114,19 @@ canvas:"#191a1a",rail:"#111212",surface:"#252626",surface_elevated:"#313232",dia
 [800,"#00703f","#111212"],
 [900,"#00512c","#080908"],
 ]},
+{id:"wisteria",name:"Wisteria",light:false,roles:{
+canvas:"#1a191b",rail:"#131213",surface:"#272628",surface_elevated:"#333234",dialog:"#333234",dialog_border:"#7c7b7d",border:"#414042",primary:"#a47af5",primary_hover:"#b797f8",primary_active:"#9a70ea",on_primary:"#1a191b",selected:"#4e2888",focus:"#d9c8fc",text:"#f3f3f4",secondary_text:"#c3c2c3",field_border:"#7c7b7d",description_text:"#9f9ea0",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
+[50,"#eee8fe","#f3f3f4"],
+[100,"#e2d9fe","#c3c2c3"],
+[200,"#d9c8fc","#9f9ea0"],
+[300,"#c8b0fa","#7c7b7d"],
+[400,"#b797f8","#414042"],
+[500,"#a47af5","#333234"],
+[600,"#9a70ea","#272628"],
+[700,"#7551be","#1a191b"],
+[800,"#6644ad","#131213"],
+[900,"#4e2888","#09090a"],
+]},
 {id:"rose",name:"Rose",light:false,roles:{
 canvas:"#1a191a",rail:"#131213",surface:"#272627",surface_elevated:"#343233",dialog:"#343233",dialog_border:"#7d7b7c",border:"#414041",primary:"#d66cac",primary_hover:"#e28dbe",primary_active:"#cb62a2",on_primary:"#1a191a",selected:"#6f1e53",focus:"#f2c2dc",text:"#f4f4f4",secondary_text:"#c3c2c3",field_border:"#7d7b7c",description_text:"#a09fa0",state_active:"#e28dbe",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#f9e6f0","#f4f4f4"],
@@ -139,19 +139,6 @@ canvas:"#1a191a",rail:"#131213",surface:"#272627",surface_elevated:"#343233",dia
 [700,"#a1457e","#1a191a"],
 [800,"#90376f","#131213"],
 [900,"#6f1e53","#090809"],
-]},
-{id:"paper",name:"Diurnal",light:true,roles:{
-canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dialog:"#fdfeff",dialog_border:"#737477",border:"#d1d2d5",primary:"#4853bd",primary_hover:"#5765c9",primary_active:"#3c44ad",on_primary:"#fdfeff",selected:"#dde4ff",focus:"#1f226e",text:"#19191b",secondary_text:"#28292c",field_border:"#737477",description_text:"#515254",state_active:"#3c44ad",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
-[50,"#ecf0ff","#fdfeff"],
-[100,"#dde4ff","#f8f8fb"],
-[200,"#bcc8fb","#f0f1f4"],
-[300,"#8e9fef","#e7e8eb"],
-[400,"#5765c9","#d1d2d5"],
-[500,"#4853bd","#737477"],
-[600,"#3c44ad","#515254"],
-[700,"#2d328f","#28292c"],
-[800,"#1f226e","#19191b"],
-[900,"#131450","#0b0c0e"],
 ]},
 {id:"tabloid",name:"Tabloid",light:true,roles:{
 canvas:"#eef2f1",rail:"#e5e9e8",surface:"#f6f9f7",surface_elevated:"#fdfefd",dialog:"#fdfefd",dialog_border:"#717473",border:"#cfd3d2",primary:"#436c58",primary_hover:"#537966",primary_active:"#355d4a",on_primary:"#fdfefd",selected:"#dde8e2",focus:"#173628",text:"#171a19",secondary_text:"#272a29",field_border:"#717473",description_text:"#4f5251",state_active:"#355d4a",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
@@ -178,6 +165,19 @@ canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",surface_elevated:"#fffefb",dia
 [700,"#543d00","#2e2917"],
 [800,"#3e2c00","#1e1909"],
 [900,"#2a1d00","#110c01"],
+]},
+{id:"paper",name:"Diurnal",light:true,roles:{
+canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dialog:"#fdfeff",dialog_border:"#737477",border:"#d1d2d5",primary:"#4853bd",primary_hover:"#5765c9",primary_active:"#3c44ad",on_primary:"#fdfeff",selected:"#dde4ff",focus:"#1f226e",text:"#19191b",secondary_text:"#28292c",field_border:"#737477",description_text:"#515254",state_active:"#3c44ad",state_warning:"#8d5900",state_failed:"#ab3d3d",},colors:[
+[50,"#ecf0ff","#fdfeff"],
+[100,"#dde4ff","#f8f8fb"],
+[200,"#bcc8fb","#f0f1f4"],
+[300,"#8e9fef","#e7e8eb"],
+[400,"#5765c9","#d1d2d5"],
+[500,"#4853bd","#737477"],
+[600,"#3c44ad","#515254"],
+[700,"#2d328f","#28292c"],
+[800,"#1f226e","#19191b"],
+[900,"#131450","#0b0c0e"],
 ]},
 {id:"caerum",name:"Caerum",light:true,roles:{
 canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dialog:"#feffff",dialog_border:"#737a7e",border:"#d0d9de",primary:"#01699c",primary_hover:"#1077ae",primary_active:"#015985",on_primary:"#feffff",selected:"#d1e9fb",focus:"#00334f",text:"#171e22",secondary_text:"#232a2e",field_border:"#737a7e",description_text:"#51585c",state_active:"#015985",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[

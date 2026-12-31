@@ -129,14 +129,14 @@ Choose from twelve presets or supply your own base and accent colors. Graphite i
 
 | Mode | Presets |
 | --- | --- |
-| Dark | Graphite, Wisteria, Midnight, Beryl, Forest, Rose |
-| Light | Diurnal, Tabloid, Papyrus, Caerum, Sakura, Iris |
+| Dark | Graphite, Beryl, Midnight, Forest, Wisteria, Rose |
+| Light | Tabloid, Papyrus, Diurnal, Caerum, Sakura, Iris |
 
 | Light preset | Background and accents |
 | --- | --- |
-| Diurnal | Cool white with indigo accents |
 | Tabloid | White with muted green surfaces and accents |
 | Papyrus | Yellowed paper with brown accents |
+| Diurnal | Cool white with indigo accents |
 | Caerum | Pale sky blue with blue accents |
 | Sakura | Pale pink with rose accents |
 | Iris | Pale lavender with violet accents |
