@@ -1,0 +1,85 @@
+name: Bug report / 不具合の報告
+description: Something in Segal does not work as expected. / Segal が期待どおりに動かない。
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English or Japanese. 英語でも日本語でも構いません。
+
+        [Report vulnerabilities privately](https://github.com/kein5/segal/security/advisories/new). Do not post details in a public issue.
+        脆弱性は[非公開の報告窓口](https://github.com/kein5/segal/security/advisories/new)からお知らせください。公開の Issue に詳細を書かないでください。
+  - type: input
+    id: version
+    attributes:
+      label: Segal version / 版
+      description: Enter the version of `segal-cpui` you use from crates.io. / crates.io から導入した `segal-cpui` の版を記入してください。
+      placeholder: "0.5.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system / OS
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Web (Wasm showcase)
+        - Other / その他
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected feature / 対象の機能
+      multiple: true
+      options:
+        - Components / コンポーネント
+        - Themes / テーマ
+        - Showcase site / ショーケースサイト
+        - Macros (view! / style!) / マクロ
+        - Documentation / 文書
+        - Other / その他
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened and what did you expect? / 起きたことと期待した動作
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 再現手順
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment details / 環境の詳細
+      description: Include your OS version and any relevant device, browser or Rust toolchain details. / OS の版と再現に関係する機器やブラウザーの情報をご記入ください。Rust の版も分かればお書きください。
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output / ログ
+      description: |
+        Paste any relevant browser console output or build errors. Remove personal information first.
+        ブラウザーのコンソール出力やビルドエラーなどの関連ログがあれば貼り付けてください。個人情報はあらかじめ削除してください。
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks / 確認
+      options:
+        - label: I searched existing issues. / 既存の Issue を検索しました。
+          required: true
