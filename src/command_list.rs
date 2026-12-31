@@ -8,7 +8,7 @@
 use cpui::accesskit::Role;
 use cpui::{IconName, Key, Rect, Response, Style, Ui};
 
-use crate::widgets::{region_with_response, scale};
+use crate::widgets::{RowSelection, region_with_response, scale};
 use crate::{SegalTheme, empty_search, focus_when_shown};
 
 /// One entry of a [`CommandList`].
@@ -144,13 +144,14 @@ impl Row<'_> {
 pub struct CommandList<Id> {
     query: String,
     active: Option<Id>,
+    selection: RowSelection,
     /// Start over with the first entry: the list is new, or the query changed.
     restart: bool,
 }
 
 impl<Id> Default for CommandList<Id> {
     fn default() -> Self {
-        Self { query: String::new(), active: None, restart: true }
+        Self { query: String::new(), active: None, selection: RowSelection::default(), restart: true }
     }
 }
 
@@ -238,6 +239,7 @@ impl<Id: Clone + PartialEq> CommandList<Id> {
         let mut reveal = self.restart;
         let mut at = self.active_item(items).and_then(|i| rows.iter().position(|&row| row == Row::Item(i)));
         if std::mem::take(&mut self.restart) {
+            self.selection = RowSelection::default();
             at = rows.iter().position(|row| row.item().is_some());
         }
         if step != 0 {
@@ -259,7 +261,10 @@ impl<Id: Clone + PartialEq> CommandList<Id> {
         let list = ui.list(rows.len()).estimated_row_height(row_height(theme)).fill().show(|ui, row| match rows[row] {
             Row::Heading(group) => heading(ui, theme, group),
             Row::Item(i) => {
-                let response = entry(ui, theme, &items[i], at == Some(row), searching);
+                let active = at == Some(row);
+                let response = self
+                    .selection
+                    .row(ui, theme, active, |ui, moving| entry(ui, theme, &items[i], active && !moving, searching));
                 if response.hovered() {
                     hovered = Some(row);
                 }

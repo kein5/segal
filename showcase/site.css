@@ -90,6 +90,10 @@ nav a { padding:0 var(--space-small); line-height:var(--size-compact); border-ra
 nav a:not([aria-current]):hover { background:var(--surface); color:var(--ink) }
 .caption:has(a:hover),.token-list button:hover { background:var(--surface-elevated); color:var(--ink) }
 nav a[aria-current] { background:var(--surface-elevated); color:var(--ink) }
+header nav { position:relative; isolation:isolate }
+.selection-motion { position:absolute; z-index:-1; pointer-events:none; transform-origin:left center }
+nav.moving a[aria-current] { background:transparent }
+nav .selection-motion { background:var(--surface-elevated); border-radius:var(--radius-control) }
 nav,.repo,footer,label,button,input { font-size:14px; font-weight:500; color:var(--soft) }
 .theme { margin-left:auto; flex-wrap:wrap; gap:10px }
 .theme-control { position:relative; display:inline-flex; align-items:center; color:var(--soft) }

@@ -154,6 +154,7 @@ pub struct ItemList<Id> {
     drag: Option<cpui::Id>,
     pending: Vec<Id>,
     selected: Option<Id>,
+    selection_slide: crate::motion::SelectionSlide,
     focus: Option<(Id, Part)>,
     request: Option<(Id, Part)>,
     /// Whether the last input was a key and not a press.
@@ -179,6 +180,7 @@ impl<Id> Default for ItemList<Id> {
             drag: None,
             pending: vec![],
             selected: None,
+            selection_slide: Default::default(),
             focus: None,
             request: None,
             typed: false,
@@ -373,6 +375,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                 .map(|id| (id, Part::Name));
         }
         let mut reveal = (self.selected != selected || changed).then_some(selected).flatten().and_then(index);
+        let moved = !changed && self.selected.is_some() && selected != self.selected;
         self.selected = selected;
         // The row the keyboard or a drop is placing: the one with the focus, or about to get it.
         let placed = self.request.or(self.focus).map(|(id, _)| id);
@@ -387,6 +390,12 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
         let mut event = None;
         let scale = scale(theme);
         let height = row_height(scale);
+        let selection = selected.and_then(index).map(|i| {
+            let target = i as f32 * height;
+            let mut motion = theme.motion;
+            motion.reduced |= !reordered || self.moving.is_some() || self.drag.is_some() || changed;
+            target + self.selection_slide.offset(ui, motion, target, moved)
+        });
         let last = rows.len().saturating_sub(1);
         let moving = self.moving.and_then(|(id, to)| Some((index(id)?, to.min(last))));
         if moving.is_none() {
@@ -476,6 +485,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         line: face.line,
                         mark: mark.map(|mark| (mark, mark_left(scale, self.mark_center))),
                         unsaved: face.unsaved,
+                        selection: selection.map(|y| y - i as f32 * height),
                         slide: slides[i].0,
                         slide_range: slides[i].1,
                     },
@@ -654,6 +664,7 @@ struct RowFace<'a> {
     /// How far below its place the row is drawn while it slides there.
     slide: f32,
     slide_range: f32,
+    selection: Option<f32>,
 }
 
 impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
@@ -685,7 +696,6 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         }
         let scale = scale(theme);
         let height = row_height(scale);
-        let selection = ui.animate("row-selection", f32::from(active));
         let turn = face.mark.map_or(0., |(mark, _)| mark_turn(ui, theme, mark));
         // A row is plain, and the selected one stands on the theme's color, from its mark to its
         // switch. The keyboard adds a ring and leaves the color, and a press adds none, so the row
@@ -693,7 +703,6 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         // takes the gap to the next one.
         let palette = theme.control_palette();
         let selected = selected_ground(&palette);
-        let plain = selected.alpha(0.);
         // The ring around the row is the one of the name too, which would have its own higher one.
         let base = ui.theme();
         let ringless = cpui::Theme { ring: base.ring.alpha(0.), ..base };
@@ -703,6 +712,20 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
         // comes clear of that row.
         let place = ui.row().w_fill().h(height).items_center();
         place.when(slide != 0., |r| r.offset(0., slide).opacity(1. - (slide.abs() / range).min(1.))).children(|ui| {
+            // Each visible row clips its share of the same moving background. The
+            // label, switch and keyboard ring keep their own stationary hit areas.
+            ui.column().absolute().inset(0.).overflow_hidden().children(|ui| {
+                if let Some(dy) = face.selection.filter(|dy| dy.abs() < height) {
+                    ui.row()
+                        .absolute()
+                        .left(0.)
+                        .right(0.)
+                        .top(ROW_GAP * 0.5 + dy)
+                        .h(height - ROW_GAP)
+                        .rounded(theme.radii.control)
+                        .bg(selected);
+                }
+            });
             ui.row()
                 .w_fill()
                 .h(height - ROW_GAP)
@@ -710,7 +733,6 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                 .gap(ROW_CONTROL_GAP * scale)
                 .pr(end_padding)
                 .rounded(theme.radii.control)
-                .bg(plain.mix(selected, selection))
                 .when(picked && !active, |r| r.bg(palette.surface_elevated))
                 .when(!locked && !picked && !active, |r| r.hover(|r| r.bg(palette.surface)))
                 .when(!locked, |r| r.active(|r| r.bg(theme.palette.primary_active)))
