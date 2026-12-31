@@ -370,7 +370,24 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
             };
             found.expect(holds, || format!("{}: {name} is not a {origin:?} color", case.name));
         }
-        // In dark themes the warning, failed and destructive colors are identical; in light themes
+        // Graphite uses lightness alone, including for status, speaker and CPUI colors.
+        if case.colors == ThemeColors::DEFAULT {
+            let mut check = |name: &str, color: Color| {
+                found.expect(color.r == color.g && color.g == color.b, || format!("Graphite: {name} has a hue"));
+            };
+            for (name, color, _) in roles(&p) {
+                check(name, color);
+            }
+            for (name, color) in projected(&case.theme.to_cpui_theme()) {
+                check(name, color);
+            }
+            check("running mark", ItemMark::Running.color(&case.theme));
+            for color in p.brand.steps().into_iter().chain(p.neutral.steps()) {
+                check("scale", color);
+            }
+            continue;
+        }
+        // In other dark themes the warning, failed and destructive colors are identical. In light themes
         // danger stays fixed while warning and failed darken within their hues for light grounds.
         let same = KeptColors::LILAC;
         if light {
@@ -479,7 +496,7 @@ fn the_grounds_are_quiet_beside_the_accent() {
             [("canvas", p.canvas), ("rail", p.rail), ("surface", p.surface), ("surface_elevated", p.surface_elevated)]
         {
             let chroma = oklch(ground).chroma;
-            found.expect(chroma <= accent / 2.0, || {
+            found.expect(chroma <= accent / 2.0 || (ground.r == ground.g && ground.g == ground.b), || {
                 format!("{}: {name} chroma {chroma:.3} beside {accent:.3}", case.name)
             });
         }

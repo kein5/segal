@@ -1315,9 +1315,16 @@ pub fn primary_action(ui: &mut Ui<'_>, label: &str, disabled: bool) -> Response 
 pub fn named_primary(ui: &mut Ui<'_>, label: &str, name: &str, disabled: bool, small: bool) -> Response {
     let mut colors = ui.theme();
     if disabled {
-        colors.surface = crate::tokens::DISABLED_PRIMARY;
-        colors.border_strong = crate::tokens::DISABLED_EDGE;
-        colors.foreground = crate::tokens::DISABLED_LABEL;
+        if crate::tokens::is_monochrome(colors.accent, colors.warning) {
+            // Keep Graphite's disabled actions free of the blue tint in the shared defaults.
+            colors.surface = colors.secondary;
+            colors.border_strong = colors.accent;
+            colors.foreground = colors.danger;
+        } else {
+            colors.surface = crate::tokens::DISABLED_PRIMARY;
+            colors.border_strong = crate::tokens::DISABLED_EDGE;
+            colors.foreground = crate::tokens::DISABLED_LABEL;
+        }
         colors.disabled_opacity = 1.;
     }
     ui.with_theme(colors, |ui| {

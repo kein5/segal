@@ -8,7 +8,7 @@
 //! base color, which gives the grounds, the greys, the text and the shadows their hue. The roles
 //! of [`SegalPalette`] (the canvas, the text, the primary action and so on) each take one step
 //! of a scale, so a screen names what a color is for and never mixes a color of its own. The
-//! colors that carry a meaning in every theme (warning, failed, the destructive fill, the
+//! colors that carry a meaning (warning, failed, the destructive fill, the
 //! speakers) are the only roles outside the two scales. [`SegalTheme::to_cpui_theme`] then gives
 //! each color of CPUI's theme one of these roles.
 
@@ -196,7 +196,7 @@ pub struct SegalPalette {
     pub selection: Color,
 }
 
-/// The colors that keep their meaning, and so their hue, in every theme (`DESIGN.md` "Colors").
+/// Status and speaker colors. Graphite distinguishes them by lightness.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct KeptColors {
     pub state_warning: Color,
@@ -210,8 +210,19 @@ pub(crate) struct KeptColors {
 }
 
 impl KeptColors {
-    /// Their values in the Lilac theme, which the warning, failed and destructive colors keep
-    /// in every theme.
+    /// Graphite uses distinct greys for status labels and darker fills for destructive buttons.
+    pub(crate) const GRAPHITE: Self = Self {
+        state_warning: Color::hex(0xd9d9d9),
+        state_failed: Color::hex(0xb5b5b5),
+        danger: Color::hex(0x666666),
+        danger_active: Color::hex(0x515151),
+        speaker_a: Color::hex(0xbebebe),
+        speaker_b: Color::hex(0xd9d9d9),
+        speaker_c: Color::hex(0xf4f4f4),
+        speaker_d: Color::hex(0xa6a6a6),
+    };
+
+    /// Reference colors for the other presets.
     pub(crate) const LILAC: Self = Self {
         state_warning: Color::hex(0xd4a162),
         state_failed: Color::hex(0xe4938e),
@@ -786,6 +797,12 @@ impl SegalTheme {
 
 /// Keep dark ink legible when dimming text against a light surface.
 pub(crate) const LIGHT_INACTIVE_OPACITY: f32 = 0.82;
+
+/// Check the accent and a status color so a custom grey accent alone keeps
+/// the usual colored status marks.
+pub(crate) fn is_monochrome(accent: Color, warning: Color) -> bool {
+    [accent, warning].into_iter().all(|c| c.r == c.g && c.g == c.b)
+}
 
 /// Opaque fill for a disabled primary action.
 pub const DISABLED_PRIMARY: Color = Color::hex(0x3b3c46);

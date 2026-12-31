@@ -37,7 +37,7 @@ impl ItemMark {
             Self::Stopped | Self::Attention => c.state_warning,
             Self::Starting => c.state_active,
             Self::Running => {
-                if theme.to_cpui_theme().is_dark() {
+                if theme.to_cpui_theme().is_dark() && !crate::tokens::is_monochrome(c.primary, c.state_warning) {
                     STATUS_ACTIVE_GREEN
                 } else {
                     c.success

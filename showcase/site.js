@@ -189,6 +189,7 @@ let theme;
 function changeTheme() {
   theme = themes.find(item => item.id === picker.value);
   const root = document.documentElement;
+  root.dataset.theme = theme.id;
   root.dataset.themeMode = theme.light ? "light" : "dark";
   logo.src = theme.light ? lightLogo : darkLogo;
   const style = root.style;

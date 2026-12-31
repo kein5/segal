@@ -58,6 +58,14 @@
   --syntax-call:#9ecbff;
   --syntax-field:#f4abae;
 }
+:root[data-theme="graphite"] {
+  --syntax-string:var(--soft);
+  --syntax-keyword:var(--ink);
+  --syntax-number:var(--brand-300);
+  --syntax-type:var(--brand-50);
+  --syntax-call:var(--brand-100);
+  --syntax-field:var(--brand-400);
+}
 :root[data-theme-mode="light"] {
   color-scheme: light;
   --syntax-accent:var(--brand-700);

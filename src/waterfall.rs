@@ -614,10 +614,13 @@ mod tests {
     /// A lane as a test writes it: its name, its spans and its mark.
     type Lane = (&'static str, Vec<(SpanKind, u64, u64, &'static str)>, Option<(u64, &'static str)>);
 
+    // A grey bar can match antialiased text elsewhere on the same scanline.
+    const BAR_COLOR: Color = crate::SegalPalette::lilac().primary;
+
     struct Demo(SegalTheme, Vec<Lane>);
     impl App for Demo {
         fn ui(&mut self, ui: &mut Ui<'_>) {
-            let color = self.0.palette.primary;
+            let color = BAR_COLOR;
             let spans: Vec<Vec<_>> = self
                 .1
                 .iter()
@@ -700,7 +703,7 @@ mod tests {
             let first = ("Translate", vec![(SpanKind::Work, 0, 400, "400 ms")], None);
             let last = ("Speak", vec![(SpanKind::Work, 400, 1000, "600 ms")], Some((1000, "heard at 1000 ms")));
             let mut stage = Stage::new(scale, width, vec![first, last]);
-            let color = stage.2.0.palette.primary;
+            let color = BAR_COLOR;
             let bounds = stage.chart().bounds().unwrap();
             assert!(bounds.x1 <= width as f64, "{scale}% in {width}");
             let bars: Vec<_> = (0..bounds.y1 as usize).filter_map(|y| stage.run(y as f32, color)).collect();
