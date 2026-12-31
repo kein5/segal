@@ -15,7 +15,7 @@
 .segments { display:grid; grid-auto-columns:minmax(0,1fr); grid-auto-flow:column; height:32px; font-size:13px }
 .segments button { padding:0 5px; line-height:1.1 }
 [data-frame] [aria-pressed=true] { color:var(--highlight); font-weight:600 }
-main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
+.booting main,main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .intro,.actions,.source-head,.session,.catalog-heading,.catalog-tools,.category-rail :is(span,button),.bench [data-template] {
   display:flex; gap:var(--space-small); align-items:center; justify-content:space-between
 }
@@ -24,7 +24,7 @@ main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .intro p span { white-space:nowrap }
 .intro p { margin-top:6px; font-size:15px }
 .bench { height:616px }
-.bench:not(.painted),.evidence:not(.painted) { height:auto; overflow:auto }
+.bench:not(.painted):not(:has(.loading-frame)),.evidence:not(.painted) { height:auto; overflow:auto }
 .bench:not(.painted) .viewport { position:relative; aspect-ratio:8/5 }
 .bench:not(.painted) .bench-file { display:none }
 .bench-file { position:absolute; left:215px; top:8px; font:13px/20px monospace; color:var(--soft) }
@@ -126,3 +126,53 @@ main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .category-rail button { text-align:left }
 .category-rail button:hover { color:var(--highlight) }
 .catalog .stage iframe { max-width:none }
+
+/* The shell shares the hero typography and the workbench's first pane dimensions. */
+.home-shell { display:none }
+/* Reserve the comparisons below the fold so the scrollbar is present from first paint. */
+.booting .home-shell::after { content:""; display:block; height:670px }
+.booting .home-shell { display:block; container-type:inline-size }
+.booting, .loading-frame {
+  --ghost:color-mix(in srgb,var(--canvas),#888 19%);
+  --ghost-panel:color-mix(in srgb,var(--canvas),#888 8%)
+}
+.booting header { background:var(--ghost-panel); border-color:var(--ghost) }
+.booting header .wrap > *, .booting footer { visibility:hidden }
+.booting header .wrap::before {
+  content:""; position:absolute; width:min(520px,60%); height:16px;
+  border-radius:5px; background:var(--ghost)
+}
+.home-shell .intro { gap:8px }
+.home-shell .intro > div:first-child { width:min(100%,26rem) }
+.home-shell :is(h1,p,.actions) { background:var(--ghost); border-radius:6px }
+.home-shell h1 { height:1.3em; background-clip:content-box; padding-block:.18em }
+.home-shell p { height:1lh; width:78%; background-clip:content-box; padding-block:.35em }
+.home-shell .actions { width:min(100%,290px); height:32px }
+.loading-frame {
+  display:grid; grid-template-columns:224px 1fr clamp(280px,24%,345px);
+  height:616px; padding-block:36px 48px; border:1px solid var(--ghost);
+  background:var(--rail,var(--ghost-panel)); border-radius:12px; overflow:hidden
+}
+.loading-frame > div { padding:24px 18px; border-block:1px solid var(--ghost) }
+.loading-frame > div::before, .loading-frame > div::after {
+  content:""; display:block; border-radius:5px; background:var(--ghost);
+  height:14px; width:54%; margin-bottom:24px
+}
+.loading-frame > div::after {
+  width:85%; height:10px;
+  box-shadow:0 36px var(--ghost),0 72px var(--ghost),0 108px var(--ghost),0 144px var(--ghost)
+}
+.loading-frame > div:nth-child(2) { background:var(--canvas); border:1px solid var(--ghost); padding:7% }
+.loading-frame > div:nth-child(2)::before { width:36%; height:22px }
+.loading-frame > div:nth-child(2)::after { height:12px; width:96% }
+.bench:has(.loading-frame) { overflow:hidden; container-type:inline-size }
+.bench:has(.loading-frame) > :not(.loading-frame) { visibility:hidden }
+.bench .loading-frame { position:absolute; inset:0; height:100% }
+/* The links are usable before CPUI paints their backgrounds. */
+.actions a:not(.painted,:focus-visible) { border-radius:var(--radius-control); outline:1px solid var(--button-border); outline-offset:-1px }
+.actions [data-frame="primary"]:not(.painted) { background:var(--primary) }
+@container (width < 960px) {
+  .home-shell .loading-frame { height:calc(57.5vw + 152px) }
+  .loading-frame { grid-template-columns:1fr; padding-top:82px }
+  .loading-frame > div:not(:nth-child(2)) { display:none }
+}

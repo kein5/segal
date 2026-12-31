@@ -115,6 +115,7 @@ function refreshBench() {
 }
 
 function home() {
+  const loading = main.querySelector(".home-shell .loading-frame");
   const title = t("homeTitle").replace("\n","");
   const intro = t("homeIntro")
     .replace("{n}", components.length)
@@ -172,6 +173,10 @@ function home() {
       <article data-slot><h2><a href="#templates">${t("templates")} ↗</a></h2><div>${comparison("profiles")}${comparison("settings")}</div></article>
     </section>`;
   const host=main.querySelector(".bench");
+  if (loading && canUseWasm()) {
+    host.append(loading);
+    loadWasm().then(mod => { if (!mod) loading.remove(); });
+  }
   const view=host.querySelector(".viewport");
   const tabs=host.querySelector('[data-pane="tabs"] .segments');
   function pane(i) {

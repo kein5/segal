@@ -26,6 +26,7 @@ async function start() {
   try { stored = localStorage.getItem("segal-language"); } catch {}
   const lang = locale(new URL(location).searchParams.get("lang")) || locale(stored)
     || navigator.languages.map(locale).find(Boolean) || "en";
+  document.documentElement.lang = lang;
   if (lang !== "en") {
     try {
       const response = await fetch("i18n/" + lang + ".json");

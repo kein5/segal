@@ -3,6 +3,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEGAL · Design system for CPUI</title>
+<script>
+  // Match the canvas before the deferred theme catalog and translations arrive.
+  if (!location.hash || location.hash === "#home") {
+    const root = document.documentElement;
+    const backgrounds = new Map([
+      ["graphite","#1e1e20"], ["dark_plum","#1e1a21"], ["midnight","#191c22"],
+      ["lagoon","#181d1e"], ["forest","#1a1d1b"], ["rose","#1f1a1d"],
+      ["paper","#f0f1f4"], ["tabloid","#eef2f1"], ["papyrus","#f8f1db"],
+      ["airmail","#e3f5ff"], ["petal","#ffeaf2"]
+    ]);
+    const preset = new URL(location).searchParams.get("theme");
+    root.style.setProperty("--canvas", backgrounds.get(preset) || backgrounds.get("graphite"));
+    root.classList.add("booting");
+  }
+</script>
 <link rel="icon" type="image/svg+xml" href="../docs/brand/icon.svg">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="workbench.css">
@@ -514,7 +529,13 @@
   </div>
 </header>
 <dialog id="finder"><form method="dialog"><input type="search" autofocus><button>×</button></form><div></div></dialog>
-<main id="content" class="wrap" tabindex="-1"><noscript>Enable JavaScript to view examples.</noscript></main>
+<main id="content" class="wrap" tabindex="-1">
+  <noscript>Enable JavaScript to view examples.</noscript>
+  <div class="home-shell" aria-hidden="true">
+    <div class="intro"><div><h1></h1><p></p></div><div class="actions"></div></div>
+    <div class="loading-frame"><div></div><div></div><div></div></div>
+  </div>
+</main>
 <footer class="wrap">
   <div class="credits">
     <strong>SEGAL</strong>

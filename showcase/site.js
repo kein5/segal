@@ -703,6 +703,7 @@ function presets() {
 }
 
 function route() {
+  document.documentElement.classList.remove("booting");
   clearFrames();
   templateResize?.disconnect();
   templateResize = null;
