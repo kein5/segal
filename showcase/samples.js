@@ -57,7 +57,7 @@ const components = [
 ["working-field","Working field","Show in-field loading progress without shifting layout.","let mut voice = ui.local(\"working-voice\", || \"Aoi\"); let work = FieldWork\n    {\n        words: \"Loading voices…\".into(), fraction: Some(0.45), with_amount:\n        Some(\"Loading voices… (45%)\".into()), own: true,\n    }; let options = [(\"Aoi\", \"Aoi\"), (\"Sora\", \"Sora\")];\n    working_field(ui, theme, Some(&work), |ui|\n    {\n        ui.select(&mut voice,\n        &options).w_fill().disabled(true).aria_label(\"Voice\");\n    }); ui.local_mut(\"working-voice\", || \"Aoi\", |value| *value = voice);","let mut voice = ui.local(\"working-voice\", || \"Aoi\"); let work = FieldWork\n    {\n        words: \"Loading voices…\".into(), fraction: Some(0.45), with_amount:\n        Some(\"Loading voices… (45%)\".into()), own: true,\n    }; let options = [(\"Aoi\", \"Aoi\"), (\"Sora\", \"Sora\")];\n    view!(ui, theme,\n    {\n        <working_field work={Some(&work)}>\n        {\n            ui.select(&mut voice,\n            &options).w_fill().disabled(true).aria_label(\"Voice\");\n        } </working_field>\n    }); ui.local_mut(\"working-voice\", || \"Aoi\", |value| *value = voice);",144,"settings"],
 ["command","Settings command","Find a settings page and jump to it.","let pages = [(0, \"Audio\"), (1, \"Display\")];\n    ui.column().w_fill().items_center().gap(theme.spacing.medium).children(|ui|\n    {\n        let request = settings_command(ui, theme, \"Find a setting\", &pages);\n        let page =\n        ui.local_mut(\"command-page\", || 0, |current|\n        { if let Some(&id) = request { *current = id; } *current },);\n        ui.text(format!(\"{} settings\", pages[page].1));\n    });","let pages = [(0, \"Audio\"), (1, \"Display\")]; let mut page =\n    ui.local(\"command-page\", || 0);\n    view!(ui, theme,\n    {\n        <col class=\"w-full items-center gap-md\"> <settings_command\n        prompt=\"Find a setting\" pages={&pages}\n        on_select={|&id| { page = id; }} />\n        <text>{format!(\"{} settings\", pages[page].1)}</text> </col>\n    }); ui.local_mut(\"command-page\", || 0, |current| *current = page);",144,"settings"],
 ["fold","Accordion","Reveal details without leaving the current view.","let mut open = ui.local(\"open\", || false);\n    fold(ui, theme, \"Audio settings\", &mut open, |ui|\n    { ui.text(\"Input device\"); });\n    ui.local_mut(\"open\", || false, |value| *value = open);","let mut open = ui.local(\"open\", || false);\n    view!(ui, theme,\n    {\n        <fold title=\"Audio settings\" open={&mut open}>\n        <text>\"Input device\"</text> </fold>\n    }); ui.local_mut(\"open\", || false, |value| *value = open);",144,"navigation"],
-["theme-preview","Theme preview","Show a theme in its own colors before the user chooses it.","let mut chosen = ui.local(\"chosen\", || false); let card = ThemePreviewCard\n    {\n        name: \"Lagoon\", palette: SegalPalette::from_colors(PRESETS[3].colors),\n        selected: chosen, disabled: false, description: Some(\"Color theme\"),\n    }; if theme_preview_card(ui, theme, card).activated { chosen = !chosen; }\n    ui.local_mut(\"chosen\", || false, |value| *value = chosen);","let mut chosen = ui.local(\"chosen\", || false);\n    view!(ui, theme,\n    {\n        <theme_preview_card name=\"Lagoon\"\n        palette={SegalPalette::from_colors(PRESETS[3].colors)}\n        selected={chosen} description=\"Color theme\"\n        on_activate={chosen = !chosen;} />\n    }); ui.local_mut(\"chosen\", || false, |value| *value = chosen);",144,"settings"],
+["theme-preview","Theme preview","Show a theme in its own colors before the user chooses it.","let mut chosen = ui.local(\"chosen\", || false); let card = ThemePreviewCard\n    {\n        name: \"Beryl\", palette: SegalPalette::from_colors(PRESETS[3].colors),\n        selected: chosen, disabled: false, description: Some(\"Color theme\"),\n    }; if theme_preview_card(ui, theme, card).activated { chosen = !chosen; }\n    ui.local_mut(\"chosen\", || false, |value| *value = chosen);","let mut chosen = ui.local(\"chosen\", || false);\n    view!(ui, theme,\n    {\n        <theme_preview_card name=\"Beryl\"\n        palette={SegalPalette::from_colors(PRESETS[3].colors)}\n        selected={chosen} description=\"Color theme\"\n        on_activate={chosen = !chosen;} />\n    }); ui.local_mut(\"chosen\", || false, |value| *value = chosen);",144,"settings"],
 ["status","Status readout","Report a connection or task state in words.","status_readout(ui, theme, ReadoutTone::Warning,\n    \"Waiting for microphone access\");","view!(ui, theme,\n    {\n        <status_readout tone={ReadoutTone::Warning}\n        message=\"Waiting for microphone access\" />\n    });",144,"feedback"],
 ["empty-search","Empty search","Offer a way to clear a search with no matches.","empty_search(ui, theme, \"No results\", \"Try another keyword.\",\n    \"Clear search\");","view!(ui, theme,\n    {\n        <empty_search title=\"No results\" hint=\"Try another keyword.\"\n        action=\"Clear search\" />\n    });",144,"feedback"],
 ];
@@ -75,7 +75,7 @@ canvas:"#1e1e20",rail:"#161618",surface:"#2b2b2d",surface_elevated:"#373739",dia
 [800,"#4f5994","#161618"],
 [900,"#363e73","#0d0d0f"],
 ]},
-{id:"dark_plum",name:"Lilac",light:false,roles:{
+{id:"wisteria",name:"Wisteria",light:false,roles:{
 canvas:"#1e1a21",rail:"#151218",surface:"#2b272e",surface_elevated:"#36333a",dialog:"#36333a",dialog_border:"#7f7c82",border:"#454149",primary:"#a47af5",primary_hover:"#b797f8",primary_active:"#9a70ea",on_primary:"#1e1a21",selected:"#4e2888",focus:"#d9c8fc",text:"#f7f7f7",secondary_text:"#c7c4c9",field_border:"#7f7c82",description_text:"#a3a1a6",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#eee8fe","#f7f7f7"],
 [100,"#e2d9fe","#c7c4c9"],
@@ -101,7 +101,7 @@ canvas:"#191c22",rail:"#111418",surface:"#26292f",surface_elevated:"#32353b",dia
 [800,"#2c5ca2","#111418"],
 [900,"#144181","#0a0c0f"],
 ]},
-{id:"lagoon",name:"Lagoon",light:false,roles:{
+{id:"beryl",name:"Beryl",light:false,roles:{
 canvas:"#181d1e",rail:"#111415",surface:"#252a2a",surface_elevated:"#313637",dialog:"#313637",dialog_border:"#7d8081",border:"#3f4445",primary:"#08aea8",primary_hover:"#60bdb8",primary_active:"#01a19c",on_primary:"#181d1e",selected:"#004f4c",focus:"#b0dcd9",text:"#f6f7f7",secondary_text:"#c3c6c6",field_border:"#7d8081",description_text:"#a0a3a4",state_active:"#60bdb8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#def1ef","#f6f7f7"],
 [100,"#c9e6e4","#c3c6c6"],
@@ -179,7 +179,7 @@ canvas:"#f8f1db",rail:"#efe8d2",surface:"#fdf9ec",surface_elevated:"#fffefb",dia
 [800,"#3e2c00","#1e1909"],
 [900,"#2a1d00","#110c01"],
 ]},
-{id:"airmail",name:"Airmail",light:true,roles:{
+{id:"caerum",name:"Caerum",light:true,roles:{
 canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dialog:"#feffff",dialog_border:"#737a7e",border:"#d0d9de",primary:"#01699c",primary_hover:"#1077ae",primary_active:"#015985",on_primary:"#feffff",selected:"#d1e9fb",focus:"#00334f",text:"#171e22",secondary_text:"#232a2e",field_border:"#737a7e",description_text:"#51585c",state_active:"#015985",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
 [50,"#e6f3fd","#feffff"],
 [100,"#d1e9fb","#f9fdfe"],
@@ -192,7 +192,7 @@ canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dia
 [800,"#00334f","#171e22"],
 [900,"#012236","#0b1114"],
 ]},
-{id:"petal",name:"Petal",light:true,roles:{
+{id:"sakura",name:"Sakura",light:true,roles:{
 canvas:"#fdf5f8",rail:"#f3ebee",surface:"#fffbfc",surface_elevated:"#fffefe",dialog:"#fffefe",dialog_border:"#7f777a",border:"#ddd5d8",primary:"#a62767",primary_hover:"#b43d75",primary_active:"#941058",on_primary:"#fffefe",selected:"#ffdae7",focus:"#590132",text:"#211c1e",secondary_text:"#2e272a",field_border:"#7f777a",description_text:"#5c5457",state_active:"#941058",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
 [50,"#ffeaf1","#fffefe"],
 [100,"#ffdae7","#fffbfc"],

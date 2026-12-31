@@ -663,7 +663,7 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
             let btn = ui.button("Archive").outline().response();
             tooltip(ui, theme, &btn, "Move to archive");
             let card = ThemePreviewCard {
-                name: "Lagoon",
+                name: "Beryl",
                 palette: SegalPalette::from_colors(PRESETS[3].colors),
                 selected: chosen,
                 disabled: false,
@@ -714,7 +714,7 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
                     <tooltip target={btn} text="Move to archive" />
                 }
                 <theme_preview_card
-                    name="Lagoon"
+                    name="Beryl"
                     palette={SegalPalette::from_colors(PRESETS[3].colors)}
                     selected={chosen}
                     description="Color theme"

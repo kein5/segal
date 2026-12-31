@@ -4,17 +4,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEGAL · Design system for CPUI</title>
 <script>
+  // Resolve old bookmarks before both the first paint and the theme picker.
+  const savedTheme = new URL(location).searchParams.get("theme");
+  const requestedTheme = new Map([
+    ["dark_plum","wisteria"], ["lilac","wisteria"], ["lagoon","beryl"],
+    ["airmail","caerum"], ["petal","sakura"]
+  ]).get(savedTheme) || savedTheme;
   // Match the canvas before the deferred theme catalog and translations arrive.
   if (!location.hash || location.hash === "#home") {
     const root = document.documentElement;
     const backgrounds = new Map([
-      ["graphite","#1e1e20"], ["dark_plum","#1e1a21"], ["midnight","#191c22"],
-      ["lagoon","#181d1e"], ["forest","#1a1d1b"], ["rose","#1f1a1d"],
+      ["graphite","#1e1e20"], ["wisteria","#1e1a21"], ["midnight","#191c22"],
+      ["beryl","#181d1e"], ["forest","#1a1d1b"], ["rose","#1f1a1d"],
       ["paper","#f0f1f4"], ["tabloid","#eef2f1"], ["papyrus","#f8f1db"],
-      ["airmail","#f0f9fe"], ["petal","#fdf5f8"], ["iris","#f8f6fd"]
+      ["caerum","#f0f9fe"], ["sakura","#fdf5f8"], ["iris","#f8f6fd"]
     ]);
-    const preset = new URL(location).searchParams.get("theme");
-    root.style.setProperty("--canvas", backgrounds.get(preset) || backgrounds.get("graphite"));
+    root.style.setProperty("--canvas", backgrounds.get(requestedTheme) || backgrounds.get("graphite"));
     root.classList.add("booting");
   }
 </script>

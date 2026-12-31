@@ -1,6 +1,6 @@
 //! Segal's tokens for CPUI.
 //!
-//! Lilac retains its original accent and uses a muted plum neutral scale.
+//! Wisteria retains its original accent and uses a muted plum neutral scale.
 //! [`crate::themes`] derives the preset palettes from their base and accent colors.
 //!
 //! A theme's colors come in three layers. Two scales of ten steps hold every color the theme
@@ -95,7 +95,7 @@ impl SegalScale {
 }
 
 /// The colors of a theme: its two scales, and the role each color plays.
-/// [`SegalPalette::from_colors`] derives it from two colors, and [`SegalPalette::lilac`] has the
+/// [`SegalPalette::from_colors`] derives it from two colors, and [`SegalPalette::wisteria`] has the
 /// brand's own.
 ///
 /// Every role names what the color is for, not how it looks, and takes a step of
@@ -106,7 +106,7 @@ impl SegalScale {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalPalette {
     /// The ten steps of the accent color: the primary action, the selection, the active state
-    /// and the keyboard focus. Step 500 is the accent color of the Lilac theme.
+    /// and the keyboard focus. Step 500 is the accent color of the Wisteria theme.
     pub brand: SegalScale,
     /// The ten steps of the base color: the grounds, the edges, the text and the shadows.
     /// Step 700 supplies the canvas in dark themes.
@@ -132,7 +132,7 @@ pub struct SegalPalette {
     /// and the track of a switch while it is off (neutral 300, `--vox_field_border`, >= 3.5:1 on
     /// the surface).
     pub field_border: Color,
-    /// Primary accent fill (brand 500, `--primary_600_color`, Lilac).
+    /// Primary accent fill (brand 500, `--primary_600_color`, Wisteria).
     pub primary: Color,
     /// Hovered primary fill (brand 400, `--vox_state_active`).
     pub primary_hover: Color,
@@ -141,7 +141,7 @@ pub struct SegalPalette {
     /// Fill of the selected item of a navigation list (brand 900, `--primary_900_color`); the
     /// text on it reaches 4.5:1.
     pub selected: Color,
-    /// Text and icons drawn on a primary Lilac fill (`--vox_on_primary`):
+    /// Text and icons drawn on a primary Wisteria fill (`--vox_on_primary`):
     /// neutral 700, made darker in a theme whose fills need it.
     pub on_primary: Color,
     /// Keyboard focus ring (brand 200, `--vox_focus`).
@@ -210,7 +210,7 @@ pub(crate) struct KeptColors {
 }
 
 impl KeptColors {
-    /// Their values in the Lilac theme, which the warning, failed and destructive colors keep
+    /// Their values in the Wisteria theme, which the warning, failed and destructive colors keep
     /// in every theme.
     pub(crate) const LILAC: Self = Self {
         state_warning: Color::hex(0xd4a162),
@@ -252,8 +252,8 @@ impl SegalPalette {
         if self.is_light() { self.surface_elevated } else { self.neutral.get(Step::S900) }
     }
 
-    /// The Lilac theme's brand scale, built around the color it is named for.
-    pub const LILAC_BRAND: SegalScale = SegalScale::new([
+    /// The Wisteria theme's brand scale, built around the original lilac accent.
+    pub const WISTERIA_BRAND: SegalScale = SegalScale::new([
         Color::hex(0xeee8fe), // --primary_100_color
         Color::hex(0xe2d9fe), // --primary_150_color
         Color::hex(0xd9c8fc), // --vox_focus
@@ -266,8 +266,8 @@ impl SegalPalette {
         Color::hex(0x4e2888), // --primary_900_color
     ]);
 
-    /// The Lilac theme's neutral scale, derived from Dark Plum.
-    pub const LILAC_NEUTRAL: SegalScale = SegalScale::new([
+    /// The Wisteria theme's neutral scale, derived from Dark Plum.
+    pub const WISTERIA_NEUTRAL: SegalScale = SegalScale::new([
         Color::hex(0xf7f7f7), // --dark_basic_text_color: Off-White
         Color::hex(0xc7c4c9), // --vox_secondary_text
         Color::hex(0xa3a1a6), // --vox_description_text
@@ -280,27 +280,37 @@ impl SegalPalette {
         Color::hex(0x0c0a0e), // --dark_1000_color
     ]);
 
-    /// The Lilac preset at compile time.
-    pub const fn lilac() -> Self {
-        let neutral = Self::LILAC_NEUTRAL;
-        Self::from_scales(Self::LILAC_BRAND, neutral, neutral.get(Step::S700), KeptColors::LILAC)
+    /// The Wisteria preset at compile time.
+    pub const fn wisteria() -> Self {
+        let neutral = Self::WISTERIA_NEUTRAL;
+        Self::from_scales(Self::WISTERIA_BRAND, neutral, neutral.get(Step::S700), KeptColors::LILAC)
     }
 
-    /// The former name of [`SegalPalette::LILAC_BRAND`].
-    #[deprecated(since = "0.3.0", note = "Dark Studio is now called Lilac: use `LILAC_BRAND`")]
-    pub const DARK_STUDIO_BRAND: SegalScale = Self::LILAC_BRAND;
+    /// Compatibility aliases for the former Lilac preset.
+    pub const LILAC_BRAND: SegalScale = Self::WISTERIA_BRAND;
+    /// Compatibility alias for [`Self::WISTERIA_NEUTRAL`].
+    pub const LILAC_NEUTRAL: SegalScale = Self::WISTERIA_NEUTRAL;
 
-    /// The former name of [`SegalPalette::LILAC_NEUTRAL`].
-    #[deprecated(since = "0.3.0", note = "Dark Studio is now called Lilac: use `LILAC_NEUTRAL`")]
-    pub const DARK_STUDIO_NEUTRAL: SegalScale = Self::LILAC_NEUTRAL;
+    /// Compatibility alias for [`Self::wisteria`].
+    pub const fn lilac() -> Self {
+        Self::wisteria()
+    }
 
-    /// The former name of [`SegalPalette::lilac`].
+    /// The former name of [`SegalPalette::WISTERIA_BRAND`].
+    #[deprecated(since = "0.3.0", note = "Dark Studio is now called Wisteria: use `WISTERIA_BRAND`")]
+    pub const DARK_STUDIO_BRAND: SegalScale = Self::WISTERIA_BRAND;
+
+    /// The former name of [`SegalPalette::WISTERIA_NEUTRAL`].
+    #[deprecated(since = "0.3.0", note = "Dark Studio is now called Wisteria: use `WISTERIA_NEUTRAL`")]
+    pub const DARK_STUDIO_NEUTRAL: SegalScale = Self::WISTERIA_NEUTRAL;
+
+    /// The former name of [`SegalPalette::wisteria`].
     #[deprecated(
         since = "0.3.0",
-        note = "Dark Studio is now called Lilac: use `lilac()`, or `SegalTheme::default().palette` for Graphite"
+        note = "Dark Studio is now called Wisteria: use `wisteria()`, or `SegalTheme::default().palette` for Graphite"
     )]
     pub const fn dark_studio() -> Self {
-        Self::lilac()
+        Self::wisteria()
     }
 
     /// Gives every role its step in a dark theme. `on_primary` is the text on the brand fills,
@@ -584,10 +594,10 @@ impl Default for SegalTheme {
 }
 
 impl SegalTheme {
-    /// The Lilac theme at 100% UI scaling.
-    pub const fn lilac() -> Self {
+    /// The Wisteria theme at 100% UI scaling.
+    pub const fn wisteria() -> Self {
         Self {
-            palette: SegalPalette::lilac(),
+            palette: SegalPalette::wisteria(),
             spacing: SegalSpacing::default_scale(),
             radii: SegalRadii::default_scale(),
             typography: SegalTypography::default_scale(),
@@ -596,10 +606,18 @@ impl SegalTheme {
         }
     }
 
-    /// The former name of [`SegalTheme::lilac`].
-    #[deprecated(since = "0.3.0", note = "Dark Studio is now called Lilac: use `lilac()`, or `default()` for Graphite")]
+    /// Compatibility alias for [`Self::wisteria`].
+    pub const fn lilac() -> Self {
+        Self::wisteria()
+    }
+
+    /// The former name of [`SegalTheme::wisteria`].
+    #[deprecated(
+        since = "0.3.0",
+        note = "Dark Studio is now called Wisteria: use `wisteria()`, or `default()` for Graphite"
+    )]
     pub const fn dark_studio() -> Self {
-        Self::lilac()
+        Self::wisteria()
     }
 
     /// Returns a copy with the UI scale set to `percent`, clamped to `40..=200`.
@@ -783,8 +801,8 @@ mod tests {
     }
 
     #[test]
-    fn lilac_palette_meets_design_md_contrast_targets() {
-        let p = SegalPalette::lilac();
+    fn wisteria_palette_meets_design_md_contrast_targets() {
+        let p = SegalPalette::wisteria();
         // Text tiers >= 4.5:1 against canvas, surface, and rail.
         for ground in [p.canvas, p.surface, p.rail] {
             assert!(contrast_ratio(p.text, ground) >= 4.5);
@@ -817,13 +835,13 @@ mod tests {
 
     #[test]
     fn cpui_theme_projection_preserves_brand_colors_and_scaling() {
-        let segal = SegalTheme::lilac().with_ui_scaling(125).with_reduced_motion(true);
+        let segal = SegalTheme::wisteria().with_ui_scaling(125).with_reduced_motion(true);
         let cpui = segal.to_cpui_theme();
         assert!(cpui.is_dark());
-        assert_eq!(cpui.background, SegalPalette::lilac().canvas);
+        assert_eq!(cpui.background, SegalPalette::wisteria().canvas);
         assert_eq!(cpui.selection, segal.palette.selection);
-        assert_eq!(cpui.accent, SegalPalette::lilac().primary);
-        assert_eq!(cpui.accent_foreground, SegalPalette::lilac().on_primary);
+        assert_eq!(cpui.accent, SegalPalette::wisteria().primary);
+        assert_eq!(cpui.accent_foreground, SegalPalette::wisteria().on_primary);
         assert_eq!(cpui.motion, 0.0);
         assert_eq!(cpui.font_size_sm, 15.0);
         assert_eq!(cpui.font_size, 18.0);
@@ -834,7 +852,7 @@ mod tests {
 
     #[test]
     fn controls_and_panels_take_the_sizes_of_design_md() {
-        let at = |percent: i64| SegalTheme::lilac().with_ui_scaling(percent).to_cpui_theme();
+        let at = |percent: i64| SegalTheme::wisteria().with_ui_scaling(percent).to_cpui_theme();
         let normal = at(100);
         // A button and a field are 40 px high, and the compact ones beside a field 32 px.
         assert_eq!((normal.control_height_sm, normal.control_height, normal.control_height_lg), (32.0, 40.0, 40.0));
@@ -867,7 +885,7 @@ mod tests {
 
     #[test]
     fn ui_scaling_clamps_to_safe_bounds() {
-        let theme = SegalTheme::lilac();
+        let theme = SegalTheme::wisteria();
         for (percent, bound) in [(5, UI_SCALING_MIN), (999, UI_SCALING_MAX)] {
             let scaled = theme.with_ui_scaling(percent);
             assert_eq!(scaled.ui_scaling_percent, bound);
@@ -907,7 +925,7 @@ mod tests {
             app.enabled
         };
 
-        let base = SegalTheme::lilac();
+        let base = SegalTheme::wisteria();
         assert!(check(base, base.to_cpui_theme(), true));
         assert!(!check(base, base.to_cpui_theme(), false));
         assert!(!check(base.with_reduced_motion(true), base.with_reduced_motion(true).to_cpui_theme(), true));
@@ -937,7 +955,7 @@ mod tests {
     fn disabled_action_contrast() {
         assert!(contrast_ratio(DISABLED_LABEL, DISABLED_PRIMARY) >= 5.2);
         assert!(contrast_ratio(DISABLED_EDGE, DISABLED_PRIMARY) >= 3.5);
-        let palette = SegalPalette::lilac();
+        let palette = SegalPalette::wisteria();
         for ground in [palette.surface_elevated, palette.surface, palette.canvas, palette.rail] {
             assert!(contrast_ratio(DISABLED_EDGE, ground) >= 3.0);
         }

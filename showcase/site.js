@@ -21,7 +21,6 @@ for (const light of [false, true]) {
   picker.append(group);
 }
 
-const requestedTheme = new URL(location).searchParams.get("theme");
 if (themes.some(theme => theme.id === requestedTheme)) picker.value = requestedTheme;
 
 let wasmModule = null;

@@ -1,9 +1,9 @@
 //! The app's themes: a few presets and the user's own, each made of two colors.
 //!
-//! Presets keep their saved IDs and original seed colors.
+//! Renamed presets accept their former saved IDs and keep their original seed colors.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
 //! of primary actions, selections, active states and keyboard focus. Dark themes start each step
-//! with the lightness of its counterpart in the Lilac theme (`DESIGN.md` "Colors"). Light themes
+//! with the lightness of its counterpart in the Wisteria theme (`DESIGN.md` "Colors"). Light themes
 //! keep the same lightest-to-darkest scale order (50 to 900) and map grounds to the light end and
 //! text, borders and focus to the darker end. A step that misses a contrast `DESIGN.md` asks for
 //! is then made lighter or darker within its hue until it reaches it. Warning, failed, the
@@ -25,9 +25,7 @@ use crate::tokens::{FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, Sega
 pub const CUSTOM_PRESET: &str = "custom";
 /// The preset a new installation starts with.
 pub const DEFAULT_PRESET: &str = "graphite";
-/// The id of Lilac. In 0.1.0 it was the default theme and was called Dark Studio. Saved settings
-/// name it by this id, so the id stays.
-const LILAC_PRESET: &str = "dark_plum";
+const WISTERIA_PRESET: &str = "wisteria";
 /// Diurnal keeps the saved id of its former name, Paper.
 const DIURNAL_PRESET: &str = "paper";
 
@@ -71,7 +69,8 @@ impl ThemeColors {
     }
 
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
-    /// colors. Diurnal accepts its saved id `paper` and the aliases `Paper`, `diurnal` and `Diurnal`.
+    /// colors. Renamed presets also accept their previous IDs, including `dark_plum`
+    /// for Wisteria and `lagoon` for Beryl.
     /// A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
     ///
@@ -91,10 +90,7 @@ impl ThemeColors {
         if preset == CUSTOM_PRESET {
             return custom;
         }
-        let preset = match preset {
-            "Paper" | "Diurnal" | "diurnal" => DIURNAL_PRESET,
-            id => id,
-        };
+        let preset = canonical_preset_id(preset);
         ALL_PRESETS.iter().find(|known| known.id == preset).map_or(Self::DEFAULT, |known| known.colors)
     }
 
@@ -125,30 +121,41 @@ impl Default for ThemeColors {
     }
 }
 
+// Accept older saved settings without adding duplicate entries to theme pickers.
+fn canonical_preset_id(id: &str) -> &str {
+    match id {
+        "Paper" | "diurnal" | "Diurnal" => DIURNAL_PRESET,
+        "dark_plum" | "lilac" => WISTERIA_PRESET,
+        "lagoon" => "beryl",
+        "airmail" => "caerum",
+        "petal" => "sakura",
+        _ => id,
+    }
+}
+
 /// A theme the app offers by name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ThemePreset {
-    /// The id the `THEME` setting saves. It does not change when the theme's name does.
+    /// The current ID to save in the `THEME` setting.
     pub id: &'static str,
     pub colors: ThemeColors,
 }
 
 impl ThemePreset {
-    /// The English name to show for the preset: Graphite, Lilac and so on. A preset that is not
-    /// one of [`ALL_PRESETS`] shows its id.
+    /// The current English name for a preset or its former ID. Unknown IDs display as written.
     pub fn name(&self) -> &'static str {
-        match self.id {
+        match canonical_preset_id(self.id) {
             DEFAULT_PRESET => "Graphite",
-            LILAC_PRESET => "Lilac",
+            WISTERIA_PRESET => "Wisteria",
             "midnight" => "Midnight",
-            "lagoon" => "Lagoon",
+            "beryl" => "Beryl",
             "forest" => "Forest",
             "rose" => "Rose",
             DIURNAL_PRESET => "Diurnal",
             "tabloid" => "Tabloid",
             "papyrus" => "Papyrus",
-            "airmail" => "Airmail",
-            "petal" => "Petal",
+            "caerum" => "Caerum",
+            "sakura" => "Sakura",
             "iris" => "Iris",
             id => id,
         }
@@ -158,16 +165,16 @@ impl ThemePreset {
 /// The presets, in the order the settings show them. The default first.
 pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
-    ThemePreset { id: LILAC_PRESET, colors: ThemeColors::LILAC },
+    ThemePreset { id: WISTERIA_PRESET, colors: ThemeColors::LILAC },
     ThemePreset { id: "midnight", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
-    ThemePreset { id: "lagoon", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
+    ThemePreset { id: "beryl", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: "rose", colors: ThemeColors::from_rgb(0x2a1523, 0xec7fc0) },
     ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
     ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
-    ThemePreset { id: "airmail", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
-    ThemePreset { id: "petal", colors: ThemeColors::from_rgb(0xffe5ef, 0xb13270).with_light(true) },
+    ThemePreset { id: "caerum", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
+    ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xb13270).with_light(true) },
     ThemePreset { id: "iris", colors: ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true) },
 ];
 
@@ -187,7 +194,7 @@ enum Source {
     Kept,
 }
 
-/// The Lilac theme's token values in the original TypeScript order: fixed hues first, then derived
+/// The Wisteria theme's token values in the original TypeScript order: fixed hues first, then derived
 /// colors. The last two digits of an eight-digit value give the alpha, which stays fixed.
 #[rustfmt::skip]
 const TOKENS: &[(&str, u32, Option<u8>, Source)] = &[
@@ -309,7 +316,7 @@ const CONTRAST_RULES: &[ContrastRule] = &[
 struct ThemeTokens(Vec<Rgb>);
 
 impl ThemeTokens {
-    /// The Lilac theme: the stylesheet's values as they are.
+    /// The Wisteria theme: the stylesheet's values as they are.
     fn stylesheet() -> Self {
         Self(TOKENS.iter().map(|&(_, value, _, _)| from_u32(value)).collect())
     }
@@ -342,7 +349,7 @@ impl ThemeTokens {
     fn moved_to(colors: ThemeColors) -> Self {
         let mut tokens =
             Self(TOKENS.iter().map(|&(_, value, _, source)| derive(from_u32(value), source, colors)).collect());
-        // Text on a fill is the canvas, as Dark Plum is on Lilac.
+        // Text on a fill is the canvas, as Dark Plum is on Wisteria.
         let canvas = tokens.rgb("--vox_canvas");
         tokens.0[index("--vox_on_primary")] = canvas;
         tokens
@@ -385,7 +392,7 @@ fn index(token: &str) -> usize {
     TOKENS.iter().position(|&(name, ..)| name == token).unwrap_or_else(|| panic!("{token} is not a theme token"))
 }
 
-/// A step of the Lilac palette moved to another color: the same lightness, the new hue, and
+/// A step of the Wisteria palette moved to another color: the same lightness, the new hue, and
 /// the chroma in the same proportion to the new color's as the step's is to its brand color's.
 fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     let (from, to) = match source {
@@ -400,7 +407,7 @@ fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
 }
 
 impl SegalPalette {
-    /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::lilac`].
+    /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::wisteria`].
     pub fn from_colors(colors: ThemeColors) -> Self {
         if colors.is_light() { Self::from_light_colors(colors) } else { Self::from_tokens(&ThemeTokens::of(colors)) }
     }
@@ -429,7 +436,7 @@ impl SegalPalette {
         let accent = to_oklch(colors.accent);
         // These presets keep a faint tint on near-white surfaces. Lift darker neutrals
         // before the contrast checks so field borders and text can still darken as needed.
-        let pastel = ALL_PRESETS.iter().any(|p| p.colors == colors && matches!(p.id, "airmail" | "petal" | "iris"));
+        let pastel = ALL_PRESETS.iter().any(|p| p.colors == colors && matches!(p.id, "caerum" | "sakura" | "iris"));
         let base_chroma = base.chroma.min(if pastel { 0.012 } else { 0.03 });
         let neutral_lightness = |l: f64| if pastel { l + 0.016_f64.min((1.0 - l) * 0.5) } else { l };
 
@@ -592,7 +599,7 @@ const NEUTRAL_STEPS: [&str; 10] = [
 impl SegalTheme {
     /// The theme of two colors at 100% UI scaling.
     pub fn from_colors(colors: ThemeColors) -> Self {
-        Self { palette: SegalPalette::from_colors(colors), ..Self::lilac() }
+        Self { palette: SegalPalette::from_colors(colors), ..Self::wisteria() }
     }
 
     /// The theme a saved `THEME` setting names, at 100% UI scaling; see
@@ -660,7 +667,7 @@ mod tests {
     }
 
     /// The contrasts of the palette that `DESIGN.md` "Colors" asks for: those of
-    /// `lilac_palette_meets_design_md_contrast_targets`, and the rest of the ones a theme
+    /// `wisteria_palette_meets_design_md_contrast_targets`, and the rest of the ones a theme
     /// reaches.
     fn assert_design_md_contrasts(p: &SegalPalette, theme: &str) {
         let reaches = |a: Color, b: Color, min: f32, what: &str| {
@@ -696,9 +703,10 @@ mod tests {
         assert_eq!(dark_presets, expected.len());
         assert_eq!(ALL_PRESETS.len(), expected.len() + 6);
         assert_eq!(PRESETS.len(), expected.len() + 3);
-        // The file keeps the order from when Lilac was the default.
+        // The file keeps the order from when Wisteria was the default.
         for expected in &expected {
-            let preset = ALL_PRESETS.iter().find(|preset| preset.id == expected[1]).expect(expected[1]);
+            let id = canonical_preset_id(expected[1]);
+            let preset = ALL_PRESETS.iter().find(|preset| preset.id == id).expect(id);
             assert_eq!(preset.colors, colors(expected[2], expected[3]), "{}", preset.id);
         }
         assert_eq!(PRESETS[0].id, DEFAULT_PRESET);
@@ -774,19 +782,35 @@ mod tests {
 
     #[test]
     #[allow(deprecated)]
-    fn lilac_keeps_the_dark_studio_aliases() {
-        let lilac = ALL_PRESETS.iter().find(|preset| preset.name() == "Lilac").unwrap();
-        assert_eq!(SegalPalette::from_colors(lilac.colors), SegalPalette::lilac());
-        assert_eq!(SegalTheme::from_colors(lilac.colors), SegalTheme::lilac());
-        // A setting saved while it was the default names it `dark_plum` and gets the same palette.
-        assert_eq!(SegalTheme::for_setting("dark_plum", "#261633", "#a47af5"), SegalTheme::lilac());
-        // The user's own colors set to the brand's are Lilac too.
+    fn wisteria_keeps_the_lilac_and_dark_studio_aliases() {
+        let wisteria = ALL_PRESETS.iter().find(|preset| preset.name() == "Wisteria").unwrap();
+        assert_eq!(SegalPalette::from_colors(wisteria.colors), SegalPalette::wisteria());
+        assert_eq!(SegalTheme::from_colors(wisteria.colors), SegalTheme::wisteria());
+        assert_eq!(SegalTheme::wisteria(), SegalTheme::lilac());
+        assert_eq!(SegalPalette::wisteria(), SegalPalette::lilac());
+        // The user's own colors set to the brand's are Wisteria too.
         assert_eq!(SegalTheme::for_setting(CUSTOM_PRESET, "#261633", "#A47AF5"), SegalTheme::lilac());
         // The former names still work.
         assert_eq!(SegalTheme::dark_studio(), SegalTheme::lilac());
         assert_eq!(SegalPalette::dark_studio(), SegalPalette::lilac());
         assert_eq!(SegalPalette::DARK_STUDIO_BRAND, SegalPalette::LILAC_BRAND);
         assert_eq!(SegalPalette::DARK_STUDIO_NEUTRAL, SegalPalette::LILAC_NEUTRAL);
+    }
+
+    #[test]
+    fn former_ids_restore_the_renamed_presets_without_duplicate_picker_entries() {
+        for (old, current) in [
+            ("dark_plum", "wisteria"),
+            ("lilac", "wisteria"),
+            ("lagoon", "beryl"),
+            ("airmail", "caerum"),
+            ("petal", "sakura"),
+        ] {
+            let preset = ALL_PRESETS.iter().find(|p| p.id == current).unwrap();
+            assert!(!ALL_PRESETS.iter().any(|p| p.id == old));
+            assert_eq!(ThemeColors::for_setting(old, "#123456", "#abcdef"), preset.colors, "{old}");
+            assert_eq!(ThemePreset { id: old, ..*preset }.name(), preset.name());
+        }
     }
 
     #[test]
@@ -816,7 +840,7 @@ mod tests {
 
     #[test]
     fn pastel_presets_keep_their_primary_colors_on_near_white_canvases() {
-        for (id, primary) in [("airmail", 0x01699c), ("petal", 0xa62767), ("iris", 0x7143b6)] {
+        for (id, primary) in [("caerum", 0x01699c), ("sakura", 0xa62767), ("iris", 0x7143b6)] {
             let palette = SegalTheme::for_setting(id, "#123456", "#abcdef").palette;
             assert_eq!(palette.primary, Color::hex(primary), "{id}");
             let c = palette.canvas;
@@ -831,8 +855,8 @@ mod tests {
         assert_eq!(
             names,
             [
-                "Graphite", "Lilac", "Midnight", "Lagoon", "Forest", "Rose", "Diurnal", "Tabloid", "Papyrus",
-                "Airmail", "Petal", "Iris"
+                "Graphite", "Wisteria", "Midnight", "Beryl", "Forest", "Rose", "Diurnal", "Tabloid", "Papyrus",
+                "Caerum", "Sakura", "Iris"
             ]
         );
         assert_eq!(ThemePreset { id: "my_own", colors: ThemeColors::DEFAULT }.name(), "my_own");
@@ -848,7 +872,7 @@ mod tests {
             if preset.colors.is_light() {
                 assert_eq!(p.on_primary, p.neutral.get(crate::tokens::Step::S50), "{}", preset.id);
             } else {
-                // Text on a fill is the theme's canvas, as Dark Plum is on Lilac.
+                // Text on a fill is the theme's canvas, as Dark Plum is on Wisteria.
                 assert_eq!(p.on_primary, p.canvas, "{}", preset.id);
             }
             // The fills that keep their colors carry the theme's text and canvas.
@@ -880,7 +904,7 @@ mod tests {
                 }
                 continue;
             }
-            // Derived, Lilac too: the stylesheet keeps the brand's own greys as they are.
+            // Derived, Wisteria too: the stylesheet keeps the brand's own greys as they are.
             let tokens = ThemeTokens::derived(preset.colors);
             let mut greys: Vec<(u32, f64)> = Vec::new();
             for (at, &(name, default, _, source)) in TOKENS.iter().enumerate() {
@@ -904,7 +928,7 @@ mod tests {
                     greys.push((number, step.lightness));
                 }
             }
-            // The greys get darker as their number grows, as in Lilac.
+            // The greys get darker as their number grows, as in Wisteria.
             greys.sort_by_key(|&(number, _)| number);
             assert_eq!(greys.len(), 25);
             for pair in greys.windows(2) {
@@ -935,7 +959,7 @@ mod tests {
 
     #[test]
     fn two_colors_short_of_contrast_are_moved_within_their_hues() {
-        // A red accent on the grounds of a green base: at the lightness Lilac has, red is too dark
+        // A red accent on the grounds of a green base: at the lightness Wisteria has, red is too dark
         // to read on the surface, and the canvas is too light to read on the red fills.
         let theme = colors("#00ff00", "#ff0000");
         let before = ThemeTokens::moved_to(theme);

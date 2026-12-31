@@ -1861,7 +1861,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         imperative: |ui, theme| {
             let mut chosen = ui.local("chosen", || false);
             let card = ThemePreviewCard {
-                name: "Lagoon",
+                name: "Beryl",
                 palette: SegalPalette::from_colors(PRESETS[3].colors),
                 selected: chosen,
                 disabled: false,
@@ -1876,7 +1876,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
             let mut chosen = ui.local("chosen", || false);
             view!(ui, theme, {
                 <theme_preview_card
-                    name="Lagoon"
+                    name="Beryl"
                     palette={SegalPalette::from_colors(PRESETS[3].colors)}
                     selected={chosen}
                     description="Color theme"
