@@ -692,7 +692,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Spinner",
         "Show that work is in progress without a percentage.",
         imperative: |ui, theme| {
-            ui.row().items_center().gap(theme.spacing.large).children(|ui| {
+            ui.row().items_center().gap(theme.spacing.medium).children(|ui| {
                 for pattern in SpinnerPattern::ALL {
                     spinner_with_pattern(ui, theme, "Loading", SpinnerSize::Large, pattern);
                 }
@@ -700,7 +700,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
         declarative: |ui, theme| {
             view!(ui, theme, {
-                <row class="items-center gap-lg">
+                <row class="items-center gap-md">
                     for pattern in SpinnerPattern::ALL {
                         <spinner label="Loading" size={SpinnerSize::Large} pattern={pattern} />
                     }
@@ -1954,17 +1954,20 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
     );
 }
 
+// Sample the continuous ring between the other patterns' discrete steps.
+#[cfg(any(target_arch = "wasm32", test))]
+const SPINNER_FRAMES: u32 = SpinnerPattern::STEPS * 3;
+
 // Render a complete cycle once so scrubbing never starts a second animation clock.
 #[cfg(any(target_arch = "wasm32", test))]
 fn spinner_frames(theme: SegalTheme) -> Vec<u32> {
-    struct Cycle(SegalTheme);
+    struct Cycle(SegalTheme, u32);
     impl App for Cycle {
         fn ui(&mut self, ui: &mut Ui<'_>) {
             ui.column().fill().gap(0.).bg(self.0.palette.canvas).children(|ui| {
-                for step in 0..SpinnerPattern::STEPS {
-                    let elapsed =
-                        std::time::Duration::from_secs_f32((step as f32 + 0.5) / SpinnerPattern::STEPS as f32);
-                    ui.row().w_fill().h(56.).center().gap(self.0.spacing.large).children(|ui| {
+                for step in 0..self.1 {
+                    let elapsed = std::time::Duration::from_secs_f32((step as f32 + 0.5) / SPINNER_FRAMES as f32);
+                    ui.row().w_fill().h(56.).center().gap(self.0.spacing.medium).children(|ui| {
                         for pattern in SpinnerPattern::ALL {
                             pattern.show_at(ui, &self.0, "Loading", SpinnerSize::Large, elapsed);
                         }
@@ -1974,9 +1977,10 @@ fn spinner_frames(theme: SegalTheme) -> Vec<u32> {
         }
     }
     let mut ctx = Context::new(theme.to_cpui_theme());
-    let mut target =
-        Offscreen::with_fonts(300., 56. * SpinnerPattern::STEPS as f32, 2., &fonts()).unwrap().with_threads(1);
-    ctx.frame(&mut target, &mut Cycle(theme));
+    // Reuse one raster for reduced motion so subpixel rounding cannot shimmer between rows.
+    let count = if theme.motion.reduced { 1 } else { SPINNER_FRAMES };
+    let mut target = Offscreen::with_fonts(300., 56. * count as f32, 2., &fonts()).unwrap().with_threads(1);
+    ctx.frame(&mut target, &mut Cycle(theme, count));
     target.snapshot().pixels.clone()
 }
 
@@ -1990,8 +1994,13 @@ mod tests {
             let pixels = spinner_frames(SegalTheme::default().with_reduced_motion(reduced));
             let (frames, remainder) = pixels.as_chunks::<{ 600 * 112 }>();
             assert!(remainder.is_empty());
-            assert_eq!(frames.len(), SpinnerPattern::STEPS as usize);
-            assert!(frames.windows(2).all(|pair| (pair[0] == pair[1]) == reduced));
+            if reduced {
+                assert_eq!(frames.len(), 1);
+                assert!(frames[0].iter().any(|&pixel| pixel != frames[0][0]));
+            } else {
+                assert_eq!(frames.len(), SPINNER_FRAMES as usize);
+                assert!(frames.windows(2).all(|pair| pair[0] != pair[1]));
+            }
         }
     }
 

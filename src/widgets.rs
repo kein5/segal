@@ -1617,7 +1617,7 @@ pub enum SpinnerSize {
     Large,
 }
 
-/// Indeterminate indicators with the same size, color and one-second cycle.
+/// Indeterminate indicators with the same sizes and one-second cycle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SpinnerPattern {
     #[default]
@@ -1625,6 +1625,8 @@ pub enum SpinnerPattern {
     Orbit,
     Dots,
     Bars,
+    /// A rounded accent arc that stretches and contracts around a faint track.
+    Ring,
 }
 
 /// A named indeterminate indicator. Reduced motion holds the first frame.
@@ -1647,8 +1649,8 @@ pub fn spinner_with_pattern(
 }
 
 impl SpinnerPattern {
-    pub const ALL: [Self; 4] = [Self::Spokes, Self::Orbit, Self::Dots, Self::Bars];
-    /// Evenly spaced frames in one second.
+    pub const ALL: [Self; 5] = [Self::Spokes, Self::Orbit, Self::Dots, Self::Bars, Self::Ring];
+    /// Steps per second for the discrete patterns. The ring moves continuously.
     pub const STEPS: u32 = 12;
 
     /// Draw a frame on a caller-controlled timeline without scheduling a repaint.
@@ -1667,16 +1669,28 @@ impl SpinnerPattern {
                 SpinnerSize::Large => 36.,
             };
         let steps = Self::STEPS as f32;
-        let phase = if theme.motion.reduced || ui.theme().motion <= 0. {
-            0.
-        } else {
-            (elapsed.subsec_nanos() as f32 * 1e-9 * steps).floor()
-        };
+        let turn =
+            if theme.motion.reduced || ui.theme().motion <= 0. { 0. } else { elapsed.subsec_nanos() as f32 * 1e-9 };
+        let phase = (turn * steps).floor();
         ui.canvas(side, side).aria_role(Role::ProgressIndicator).aria_label(label).paint(|p| {
             let center = side / 2.;
             let ink = theme.palette.text;
             let angle = std::f32::consts::TAU / steps;
             match self {
+                Self::Ring => {
+                    use std::f32::consts::{FRAC_PI_2, TAU};
+                    let accent = theme.palette.primary;
+                    let width = (side * 0.05).max(1.5);
+                    let radius = (side - width) * 0.46;
+                    let t = turn * TAU;
+                    // The arc slows and shortens at the top. Both ends keep moving clockwise.
+                    let middle = t - FRAC_PI_2 - 0.6 * t.sin();
+                    let half = 0.18 + 0.36 * (1. - t.cos());
+                    p.circle((center, center), radius, width, accent.alpha(0.17));
+                    let mut arc = cpui::Path::new();
+                    arc.arc((center, center), radius, middle - half, middle + half);
+                    p.stroke_path(&arc, cpui::StrokeStyle::new(width).cap(cpui::LineCap::Round), accent);
+                }
                 Self::Spokes | Self::Orbit => {
                     for i in 0..9 {
                         let (sin, cos) = ((phase + i as f32) * angle).sin_cos();
