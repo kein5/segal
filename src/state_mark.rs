@@ -9,7 +9,7 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use cpui::{Color, LineCap, Painter, Path, Rect, StrokeStyle, Ui};
 
 use crate::SegalTheme;
-use crate::node_card::{INACTIVE_OPACITY, STATUS_ACTIVE_GREEN};
+use crate::node_card::INACTIVE_OPACITY;
 
 /// What a mark says about its item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,14 +35,8 @@ impl ItemMark {
         match self {
             Self::Off => c.secondary_text.alpha(INACTIVE_OPACITY),
             Self::Stopped | Self::Attention => c.state_warning,
-            Self::Starting => c.state_active,
-            Self::Running => {
-                if theme.to_cpui_theme().is_dark() {
-                    STATUS_ACTIVE_GREEN
-                } else {
-                    c.success
-                }
-            }
+            Self::Starting => c.readout_rule,
+            Self::Running => c.success,
             Self::Failed => c.state_failed,
         }
     }

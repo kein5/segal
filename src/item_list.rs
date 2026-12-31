@@ -1011,7 +1011,6 @@ mod tests {
     use cpui::{App, Context, Offscreen};
 
     use super::*;
-    use crate::node_card::STATUS_ACTIVE_GREEN;
 
     const NAMES: [&str; 2] = ["字幕だけ", "配信用"];
 
@@ -1218,17 +1217,17 @@ mod tests {
 
     #[test]
     fn every_mark_is_one_ring_in_one_box_and_a_second_line_moves_neither_it_nor_the_row() {
-        let green = rgb(STATUS_ACTIVE_GREEN);
         for (step, scale) in [1u32, 2].into_iter().enumerate() {
             let theme = SegalTheme::lilac().with_ui_scaling(100 * i64::from(scale)).with_reduced_motion(true);
-            let (amber, red, violet) =
-                (rgb(theme.palette.state_warning), rgb(theme.palette.state_failed), rgb(theme.palette.state_active));
+            let green = rgb(theme.palette.success);
+            let (amber, red, info) =
+                (rgb(theme.palette.state_warning), rgb(theme.palette.state_failed), rgb(theme.palette.readout_rule));
             // Each mark with whether something stands inside its ring, and its color. The pale
             // ring is a blend.
             let marks = [
                 (ItemMark::Off, false, None),
                 (ItemMark::Stopped, false, Some(amber)),
-                (ItemMark::Starting, false, Some(violet)),
+                (ItemMark::Starting, false, Some(info)),
                 (ItemMark::Running, true, Some(green)),
                 (ItemMark::Attention, true, Some(amber)),
                 (ItemMark::Failed, true, Some(red)),
@@ -1254,7 +1253,7 @@ mod tests {
                     let whole = (Some(0), Some(0), Some(side - 1), Some(side - 1));
                     assert_eq!(found, whole, "{mark:?} at {scale}x: {ink:?}");
                     // Each mark has its color where its line covers a whole pixel, and no other's.
-                    for known in [amber, green, red, violet] {
+                    for known in [amber, green, red, info] {
                         let has = ink.iter().any(|&(.., drawn)| near(drawn, known));
                         assert_eq!(has, color == Some(known), "{mark:?} at {scale}x: {ink:?}");
                     }

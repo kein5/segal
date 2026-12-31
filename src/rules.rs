@@ -164,7 +164,7 @@ fn roles(p: &SegalPalette) -> Vec<(&'static str, Color, Origin)> {
         ("text", text, Neutral),
         ("secondary_text", secondary_text, Neutral),
         ("description_text", description_text, Neutral),
-        ("state_active", state_active, Brand),
+        ("state_active", state_active, Kept),
         ("state_warning", state_warning, Kept),
         ("state_failed", state_failed, Kept),
         ("danger", danger, Kept),
@@ -176,9 +176,9 @@ fn roles(p: &SegalPalette) -> Vec<(&'static str, Color, Origin)> {
         ("speaker_b", speaker_b, Kept),
         ("speaker_c", speaker_c, Kept),
         ("speaker_d", speaker_d, Kept),
-        ("readout_rule", readout_rule, Brand),
+        ("readout_rule", readout_rule, Kept),
         ("secondary_hover", secondary_hover, Neutral),
-        ("highlight_tint", highlight_tint, Brand),
+        ("highlight_tint", highlight_tint, Kept),
         ("warning_tint", warning_tint, Kept),
         ("failed_tint", failed_tint, Kept),
         ("shadow", shadow, Neutral),
@@ -336,6 +336,63 @@ fn the_documented_roles_keep_their_steps_in_every_theme() {
     found.assert_none();
 }
 
+#[test]
+fn graphite_reserves_color_for_actions_and_status() {
+    use crate::tokens::{GRAPHITE_DISABLED_EDGE, GRAPHITE_DISABLED_LABEL};
+
+    let p = SegalTheme::default().palette;
+    assert!(contrast_ratio(GRAPHITE_DISABLED_LABEL, p.surface_elevated) >= 5.2);
+    assert!(contrast_ratio(GRAPHITE_DISABLED_EDGE, p.surface_elevated) >= 3.5);
+    for color in p.neutral.steps().into_iter().chain([GRAPHITE_DISABLED_EDGE, GRAPHITE_DISABLED_LABEL]) {
+        assert!(color.r == color.g && color.g == color.b);
+    }
+    for (tone, expected) in [
+        (ReadoutTone::Info, p.readout_rule),
+        (ReadoutTone::Active, p.success),
+        (ReadoutTone::Warning, p.state_warning),
+        (ReadoutTone::Failed, p.state_failed),
+    ] {
+        let ink = tone.colors(&p).text;
+        assert_eq!(ink, expected);
+        assert!(ink.r != ink.g || ink.g != ink.b);
+    }
+    assert_eq!(p.success, Color::hex(0x5fcf8c));
+    assert_eq!(p.state_warning, Color::hex(0xd4a162));
+    assert_eq!(p.state_failed, Color::hex(0xe4938e));
+    for color in [p.primary, p.focus, p.selected, p.readout_rule] {
+        assert!(color.b > color.r && color.b > color.g);
+    }
+}
+
+/// Design guardrails for the preset catalog, separate from the contrast
+/// requirements for reading each label against its own background.
+#[test]
+fn preset_status_colors_are_distinct_from_actions_and_each_other() {
+    let distance = |a: Color, b: Color| {
+        let lab = |c| {
+            let v = oklch(c);
+            let (sin, cos) = v.hue.to_radians().sin_cos();
+            [v.lightness, v.chroma * cos, v.chroma * sin]
+        };
+        lab(a).into_iter().zip(lab(b)).map(|(x, y)| (x - y).powi(2)).sum::<f64>().sqrt()
+    };
+    for preset in ALL_PRESETS {
+        let theme = SegalTheme::from_colors(preset.colors);
+        let p = theme.palette;
+        let states = [ReadoutTone::Active, ReadoutTone::Warning, ReadoutTone::Failed, ReadoutTone::Info];
+        for (index, tone) in states.iter().enumerate() {
+            let ink = tone.colors(&p).text;
+            assert!(distance(ink, p.primary) >= 0.10, "{} {tone:?} near primary", preset.id);
+            assert_eq!(progress_fill(&theme, *tone), ink);
+            for other in &states[..index] {
+                assert!(distance(ink, other.colors(&p).text) >= 0.075, "{} {tone:?} near {other:?}", preset.id);
+            }
+        }
+        assert_eq!(ItemMark::Running.color(&theme), p.state_active);
+        assert_eq!(ItemMark::Starting.color(&theme), p.readout_rule);
+    }
+}
+
 /// Rule 3: no color is made on the spot. Every role is a step of a scale, drawn whole or at a
 /// fixed alpha, or a color that keeps its meaning in every theme.
 #[test]
@@ -345,6 +402,8 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
         let p = case.theme.palette;
         let light = case.colors.is_light();
         let kept = [
+            p.success,
+            p.readout_rule,
             p.state_warning,
             p.state_failed,
             p.danger,
@@ -370,23 +429,18 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
             };
             found.expect(holds, || format!("{}: {name} is not a {origin:?} color", case.name));
         }
-        // In dark themes the warning, failed and destructive colors are identical; in light themes
-        // danger stays fixed while warning and failed darken within their hues for light grounds.
         let same = KeptColors::LILAC;
-        if light {
-            found.expect([p.danger, p.danger_active] == [same.danger, same.danger_active], || {
-                format!("{}: a danger fill moved", case.name)
-            });
+        found.expect([p.danger, p.danger_active] == [same.danger, same.danger_active], || {
+            format!("{}: a danger fill moved", case.name)
+        });
+        // Custom pairs retain the reference warning and error hues. Presets
+        // can shift them to distinguish a state from a similar primary fill.
+        if !case.preset {
             for (color, default) in [(p.state_warning, same.state_warning), (p.state_failed, same.state_failed)] {
                 found.expect(hue_apart(oklch(color).hue, oklch(default).hue) <= 3.0, || {
                     format!("{}: a status hue moved", case.name)
                 });
             }
-        } else {
-            let fixed = [p.state_warning, p.state_failed, p.danger, p.danger_active];
-            found.expect(fixed == [same.state_warning, same.state_failed, same.danger, same.danger_active], || {
-                format!("{}: a kept color moved", case.name)
-            });
         }
         for (speaker, default) in [p.speaker_a, p.speaker_b, p.speaker_c, p.speaker_d].into_iter().zip([
             same.speaker_a,
@@ -424,22 +478,11 @@ fn every_color_cpui_draws_is_a_role() {
 
 /// Rules 1 and 5: one brand color, and it is the one that is clicked. In CPUI's theme only the
 /// primary action's fills, the focus ring and the text selection take a step of the brand scale.
-/// In the palette the brand also marks the selected page, the active state and its readout
-/// (`DESIGN.md` "Colors"), which are not clicked; the list below is the whole of its uses.
+/// The palette also uses the brand scale to mark the selected page.
 #[test]
 fn the_brand_color_is_one_and_it_is_the_one_clicked() {
     const CPUI_BRAND: [&str; 5] = ["accent", "accent_hover", "accent_active", "ring", "selection"];
-    const PALETTE_BRAND: [&str; 9] = [
-        "primary",
-        "primary_hover",
-        "primary_active",
-        "selected",
-        "focus",
-        "state_active",
-        "readout_rule",
-        "highlight_tint",
-        "selection",
-    ];
+    const PALETTE_BRAND: [&str; 6] = ["primary", "primary_hover", "primary_active", "selected", "focus", "selection"];
     let mut found = Findings::default();
     for case in cases() {
         let p = case.theme.palette;

@@ -1061,7 +1061,8 @@ pub fn status_banner<R>(
     let tint = match tone {
         ReadoutTone::Warning => p.warning_tint,
         ReadoutTone::Failed => p.failed_tint,
-        _ => p.primary.alpha(0.12),
+        ReadoutTone::Info => p.highlight_tint,
+        ReadoutTone::Active => p.state_active.alpha(0.12),
     };
     ui.column()
         .w_fill()
@@ -1157,12 +1158,8 @@ impl Widget for Readout<'_> {
     fn show(self, ui: &mut Ui<'_>) -> Response {
         let Self { theme, tone, text } = self;
         let p = theme.palette;
-        let (color, alert) = match tone {
-            ReadoutTone::Info => (p.secondary_text, false),
-            ReadoutTone::Active => (p.state_active, false),
-            ReadoutTone::Warning => (p.state_warning, true),
-            ReadoutTone::Failed => (p.state_failed, true),
-        };
+        let color = tone.colors(&p).text;
+        let alert = matches!(tone, ReadoutTone::Warning | ReadoutTone::Failed);
         let size = theme.typography.readout;
         let gap = theme.spacing.xsmall + 2.0;
         // A fixed width can push a sibling action out of a flex row. Only force

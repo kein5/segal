@@ -1250,15 +1250,9 @@ fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme 
     Theme { muted: theme.palette.track, accent: progress_fill(theme, tone), ..*base }
 }
 
-/// Work in progress uses the active state color. This lighter brand step reaches 3:1
-/// against the groove in every theme.
+/// A progress bar uses the same ink as its status readout.
 pub(crate) fn progress_fill(theme: &SegalTheme, tone: ReadoutTone) -> Color {
-    let p = theme.palette;
-    match tone {
-        ReadoutTone::Info | ReadoutTone::Active => p.state_active,
-        ReadoutTone::Warning => p.state_warning,
-        ReadoutTone::Failed => p.state_failed,
-    }
+    tone.colors(&theme.palette).text
 }
 
 /// A progress bar as wide as its container, named `label` for assistive technology.
@@ -1315,9 +1309,15 @@ pub fn primary_action(ui: &mut Ui<'_>, label: &str, disabled: bool) -> Response 
 pub fn named_primary(ui: &mut Ui<'_>, label: &str, name: &str, disabled: bool, small: bool) -> Response {
     let mut colors = ui.theme();
     if disabled {
-        colors.surface = crate::tokens::DISABLED_PRIMARY;
-        colors.border_strong = crate::tokens::DISABLED_EDGE;
-        colors.foreground = crate::tokens::DISABLED_LABEL;
+        if crate::tokens::is_graphite(colors.background, colors.accent) {
+            colors.surface = colors.secondary;
+            colors.border_strong = crate::tokens::GRAPHITE_DISABLED_EDGE;
+            colors.foreground = crate::tokens::GRAPHITE_DISABLED_LABEL;
+        } else {
+            colors.surface = crate::tokens::DISABLED_PRIMARY;
+            colors.border_strong = crate::tokens::DISABLED_EDGE;
+            colors.foreground = crate::tokens::DISABLED_LABEL;
+        }
         colors.disabled_opacity = 1.;
     }
     ui.with_theme(colors, |ui| {
