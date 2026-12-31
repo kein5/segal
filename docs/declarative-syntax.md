@@ -1,6 +1,6 @@
 # Declarative syntax for SEGAL
 
-Design specification, updated 28 December 2026 after Decision Set 592. SEGAL
+Design specification for Segal 0.6.1, based on Decision Set 592. SEGAL
 provides a compile-time declarative layer on top of its existing immediate-mode
 API so screens can describe nested structure with tags and visual appearance
 with Tailwind-style utility classes backed by `SegalTheme` tokens.
@@ -105,13 +105,13 @@ Key lowering properties:
 
 | Tag | Lowers to | Notes |
 | --- | --- | --- |
-| `<col>` / `<box>` | `ui.column()` | Supports `class`, `when`, `w`, `h`, `left`, `top`, `right`, `bottom`, `disabled`, `opacity`, `key`, `on_response` |
+| `<col>` / `<box>` | `ui.column()` | Supports `class`, `when`, `w`, `h`, `min_w`, `max_w`, `min_h`, `max_h`, `left`, `top`, `right`, `bottom`, `disabled`, `opacity`, `key`, `on_response` |
 | `<row>` | `ui.row()` | Same attributes as `<col>` |
 | `<stack>` | `ui.stack()` | Same attributes as `<col>` |
 | `<flow>` | `ui.flow()` | Wrapping horizontal flow; same attributes as `<col>` |
 | `<scroll>` | `ui.scroll()` | Adds `both_axes`, `stick_to_end`, `scrollbar_gutter` |
 | `<grid>` | `ui.grid_cols(cols)` / `ui.grid(min)` | Takes `cols={n}` or `min={px}` |
-| `<text>` / `<heading>` / `<title>` | `ui.text(...)` / `ui.heading(...)` / `ui.title(...)` | Accepts `"literal"` or `{expr}` body and typography/color/layout utilities |
+| `<text>` / `<heading>` / `<title>` | `ui.text(...)` / `ui.heading(...)` / `ui.title(...)` | Takes a literal or `{expr}` body and supports `class`, `aria_role` and `aria_label` |
 | `<button>` | `ui.button(...)` | `variant`, `size`, `icon`, `icon_only`, `disabled`, `aria_label`, `class`, `on_click`, `on_response` |
 | `<icon>` | `ui.icon(name)` | `name={IconName::...}`, `class` (`text-<color>`, `size-*`) |
 | `<spacer />` | `ui.spacer()` | Self-closing |
@@ -128,7 +128,7 @@ bound `theme` automatically, following shadcn/ui composition patterns:
   `<sidebar_item />`, `<sidebar_entry />`, `<tab_panel>`, `<dialog>`, `<fold>`,
   `<message_scroller>`, `<graph_canvas>`, `<detail_panel>`
 - Feedback and display: `<badge />`, `<status_badge />`, `<status_readout />`, `<status_alert />`,
-  `<loading_readout />`, `<message_bubble />`, `<separator />`, `<vertical_separator />`, `<context_menu target={&response}>`, `<menu_item />`, `<kbd />`,
+  `<loading_readout />`, `<message_bubble />`, `<separator />`, `<vertical_separator />`, `<kbd />`,
   `<skeleton />`, `<spinner />`, `<avatar />`, `<progress />`, `<step_meter />`,
   `<empty_search />`, `<text_link />`, `<tooltip />`, `<identifier_label />`,
   `<theme_preview_card />`, `<waterfall />`
@@ -137,7 +137,22 @@ bound `theme` automatically, following shadcn/ui composition patterns:
   `<switch />` (`disabled`, `name`, `description`, `at_row_end`, `on_change`, or `options`),
   `<radio_group />`, `<combobox />`, `<settings_command />`, `<named_choice />`,
   `<working_field>`, `<search_field />`, `<tabs />`, `<danger_button />`,
-  `<round_action />`, `<notification_button />`
+  `<round_action />`, `<notification_button />`, `<toggle />`, `<select />`, `<segmented />`
+- Fields and empty states: `<field>`, `<empty>`
+- Overlays and menus: `<popover>`, `<dropdown_menu>`, `<context_menu>`,
+  `<menu_item />`, `<menu_heading />`,
+  `<menu_separator />`, `<sheet>`, `<sheet_footer>`
+
+A spinner requires `label` and `size`. Omit `pattern` for Spokes or choose a
+pattern explicitly, as in the [spinner example](https://kein5.github.io/segal/#components/spinner).
+
+```rust
+use segal_cpui::{SpinnerPattern, SpinnerSize, view};
+
+view!(ui, theme, {
+    <spinner label="Loading" size={SpinnerSize::Small} pattern={SpinnerPattern::Ring} />
+});
+```
 
 ### Control flow and exceptions
 

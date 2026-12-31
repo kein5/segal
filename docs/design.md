@@ -67,8 +67,9 @@ Use one animation owner per interaction so a CPUI transition never runs twice.
 | [Dialog](https://ui.shadcn.com/docs/components/radix/dialog) and popover | `OpenDialog` fades and scales, `Exit` fades | Check CPUI's existing transition before adding a paired closing zoom. |
 | [Accordion](https://ui.shadcn.com/docs/components/radix/accordion) and disclosure | CPUI owns `fold` | No shared height interpolation for custom disclosures. |
 | Switch, toggle and tabs | CPUI controls handle state changes. `ConfirmPress` gives momentary feedback. | A press does not indicate persistent selection. Custom tab panels need a handoff between old and new content. |
+| Selection highlights | Item lists, sidebar entries and segmented controls use `EaseOutQuint` (200 ms by default). | Only the highlight moves. Reduced motion skips the slide. |
 | Notification and arrival | `ShowNotification` slides in, `AnnounceArrival` springs into place | Keep repeat cues such as `DrawAttention` separate from message arrival. |
-| Loading | CPUI pulses skeletons and spins indicators. SEGAL moves an indeterminate progress segment. | Use static placeholders with reduced motion and stop redrawing when idle. |
+| Loading | CPUI pulses themed skeletons. Segal draws five spinner patterns and moves an indeterminate progress segment. | Use static placeholders with reduced motion and stop redrawing when idle. |
 
 ### Implementation order
 

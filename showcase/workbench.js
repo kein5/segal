@@ -142,8 +142,8 @@ function home() {
     .replace("{m}", themes.length)
     .replace("{templates}", `<span>${templateCount}</span>`);
   const metrics = ["0.1 ms","0.2 ms","28 MB","3 MB"];
-  const source = "https://docs.rs/crate/cpui/0.4.2/source/README.md";
-  const metric = i => `<a href="${source}" data-frame="metrics" title="CPUI 0.4.2 · README"><strong>${metrics[i]}</strong> ${t("metric"+i)}</a>`;
+  const source = "https://docs.rs/crate/cpui/0.5.0/source/README.md";
+  const metric = i => `<a href="${source}" data-frame="metrics" title="CPUI 0.5.0 · README"><strong>${metrics[i]}</strong> ${t("metric"+i)}</a>`;
   const comparison = (id,preset) => {
     const label = preset ? preset.name+" · "+preset.roles.canvas : t("template."+id);
     return `<a href="#templates/${id}"><div class="stage">

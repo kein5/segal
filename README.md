@@ -7,9 +7,10 @@
 
 Segal is a Rust library of themes, widgets and layouts for CPUI. Its settings rows stack when the window narrows.
 
-Try the [48 component examples] or compare animations in the [motion playground].
+Browse [60 component examples] or compare animations in the [motion playground].
+In 47 examples you can switch between `view!` and function calls.
 
-[48 component examples]: https://kein5.github.io/segal/#components
+[60 component examples]: https://kein5.github.io/segal/#components
 [motion playground]: https://kein5.github.io/segal/#motion
 
 ## Getting started
@@ -28,7 +29,7 @@ To use this checkout, clone the repository next to `segal-demo` and replace the 
 segal-cpui = { path = "../segal" }
 ```
 
-The published Segal 0.5.1 crate requires CPUI 0.4.2. Segal 0.6.1 also supports CPUI 0.4.1 and 0.4.3. To use any of these versions, disable default features and enable `cpui-04`. Replace `=0.4.2` below with the exact version your app uses.
+Segal 0.6.1 also supports CPUI 0.4.1 through 0.4.3. To use any of these versions, disable default features and enable `cpui-04`. Replace `=0.4.2` below with the exact version your app uses.
 
 ```toml
 [dependencies]
@@ -275,6 +276,17 @@ Status colors stay separate from the primary action. Graphite uses cyan (`#76d4f
 
 ## Motion presets
 
+The [motion playground] has 17 cards. Compare the eight presets below with five curves
+(`EaseIn`, `EaseOut`, `EaseOutQuint`, `EaseInOut` and `ArrivalSpring`) and four examples
+(tabs, alert entry, alert exit and a spinner).
+
+Selection highlights use `EaseOutQuint` over the normal duration (200 ms by default).
+The highlight stops at the destination without overshooting. Reduced motion moves it there immediately.
+
+The [spinner example](https://kein5.github.io/segal/#components/spinner) shows all five patterns.
+`spinner` uses `SpinnerPattern::Spokes`. Pass `Orbit`, `Dots`, `Bars` or `Ring` from the same enum
+as the last argument to `spinner_with_pattern`. Reduced motion holds the first frame.
+
 To animate a dialog, ask the theme for its motion specification and sample it at a fraction of one cycle.
 
 ```rust
@@ -326,7 +338,7 @@ Ease-in and ease-out are cubic. Ease-in-out uses smoothstep on each half of the 
 
 The spring starts at zero velocity with unit mass, stiffness 225 and damping 12 in normalized time.
 
-One spring cycle takes twice the normal duration. One ring cycle takes five times the normal duration.
+One spring cycle takes twice the normal duration. One `DrawAttention` ring cycle takes five times the normal duration.
 
 </details>
 
