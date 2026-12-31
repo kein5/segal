@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1 - 2027-01-01
+
+- Row action menus now stay open until you release the pointer. During drag previews, the selection highlight stays on its row.
+- Selection highlights move directly to their destination with quintic easing. If you match every variant of `MotionCurve`, add a case for `MotionCurve::EaseOutQuint` before upgrading. Existing exhaustive matches otherwise fail to compile.
+- Choose a spinner style with `spinner_with_pattern` or the spinner's `pattern` attribute in `view!`. `SpinnerPattern::Ring` draws a rotating arc that grows and shrinks.
+- The glass theme now covers panels, cards, dialogs and pills. The showcase adds themed loading skeletons and restores syntax colors in Graphite.
+
 ## 0.6.0 - 2026-12-31
 
 - Segal 0.6.0 reads four legacy theme IDs in settings and showcase links. Before upgrading to 0.7.0, replace `lilac` with `indigo`, `lagoon` with `burgundy`, `midnight` with `nocturnal` and `rose` with `amber`. Lilac changes from purple to indigo, Lagoon from teal to burgundy red and Rose from pink to amber orange. [Segal 0.7.0 will remove these four aliases](https://github.com/kein5/segal/issues/328).
