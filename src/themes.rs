@@ -3,7 +3,7 @@
 //! Renamed presets accept their former saved IDs. The old Rose ID selects Amber's orange palette.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
 //! of primary actions, selections, active states and keyboard focus. Dark themes start each step
-//! with the lightness of its counterpart in the Velvet theme (`DESIGN.md` "Colors"). Light themes
+//! from the Lilac scale (`DESIGN.md` "Colors"). Amber lifts its orange fills and tints. Light themes
 //! keep the same lightest-to-darkest scale order (50 to 900) and map grounds to the light end and
 //! text, borders and focus to the darker end. A step that misses a contrast `DESIGN.md` asks for
 //! is then made lighter or darker within its hue until it reaches it. Warning, failed, the
@@ -25,7 +25,6 @@ use crate::tokens::{FOCUS_RING_ALPHA, KeptColors, SegalPalette, SegalScale, Sega
 pub const CUSTOM_PRESET: &str = "custom";
 /// The preset a new installation starts with.
 pub const DEFAULT_PRESET: &str = "graphite";
-const VELVET_PRESET: &str = "velvet";
 /// Diurnal keeps the saved id of its former name, Paper.
 const DIURNAL_PRESET: &str = "paper";
 
@@ -40,6 +39,7 @@ pub struct ThemeColors {
 impl ThemeColors {
     /// The colors of the default theme, Graphite.
     pub const DEFAULT: Self = Self::from_rgb(0x1f1f22, 0x9aa8f0);
+    const AMBER: Self = Self::from_rgb(0x321d08, 0xff9414);
     /// Dark Plum and Lilac, the brand colors [`TOKENS`] was made for (`DESIGN.md` "Colors"). The
     /// other dark themes, the default too, are derived from the tokens of these two.
     pub(crate) const LILAC: Self = Self::from_rgb(0x261633, 0xa47af5);
@@ -70,7 +70,7 @@ impl ThemeColors {
 
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
     /// colors. Renamed presets also accept their previous IDs, including `dark_plum`
-    /// for Velvet, `rose` for Amber, `lagoon` for Moleskin and `midnight` for Nocturnal.
+    /// for Indigo, `rose` for Amber, `lagoon` for Burgundy and `midnight` for Nocturnal.
     /// A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
     ///
@@ -125,9 +125,9 @@ impl Default for ThemeColors {
 fn canonical_preset_id(id: &str) -> &str {
     match id {
         "Paper" | "diurnal" | "Diurnal" => DIURNAL_PRESET,
-        "dark_plum" | "lilac" => VELVET_PRESET,
+        "dark_plum" | "lilac" => "indigo",
         "rose" => "amber",
-        "lagoon" => "moleskin",
+        "lagoon" => "burgundy",
         "midnight" => "nocturnal",
         "airmail" => "celeste",
         "petal" => "sakura",
@@ -151,8 +151,8 @@ impl ThemePreset {
             "amber" => "Amber",
             "nocturnal" => "Nocturnal",
             "forest" => "Forest",
-            VELVET_PRESET => "Velvet",
-            "moleskin" => "Moleskin",
+            "indigo" => "Indigo",
+            "burgundy" => "Burgundy",
             "tabloid" => "Tabloid",
             "papyrus" => "Papyrus",
             DIURNAL_PRESET => "Diurnal",
@@ -167,11 +167,11 @@ impl ThemePreset {
 /// The presets, in the order the settings show them. The default first.
 pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
-    ThemePreset { id: "amber", colors: ThemeColors::from_rgb(0x321d08, 0xefa131) },
+    ThemePreset { id: "amber", colors: ThemeColors::AMBER },
     ThemePreset { id: "nocturnal", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
-    ThemePreset { id: VELVET_PRESET, colors: ThemeColors::LILAC },
-    ThemePreset { id: "moleskin", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
+    ThemePreset { id: "indigo", colors: ThemeColors::from_rgb(0x171d46, 0x5866cf) },
+    ThemePreset { id: "burgundy", colors: ThemeColors::from_rgb(0x410c1b, 0xa33150) },
     ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
     ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
@@ -196,7 +196,7 @@ enum Source {
     Kept,
 }
 
-/// The Velvet theme's token values in the original TypeScript order: fixed hues first, then derived
+/// The Lilac theme's token values in the original TypeScript order: fixed hues first, then derived
 /// colors. The last two digits of an eight-digit value give the alpha, which stays fixed.
 #[rustfmt::skip]
 const TOKENS: &[(&str, u32, Option<u8>, Source)] = &[
@@ -318,7 +318,7 @@ const CONTRAST_RULES: &[ContrastRule] = &[
 struct ThemeTokens(Vec<Rgb>);
 
 impl ThemeTokens {
-    /// The Velvet theme: the stylesheet's values as they are.
+    /// The Lilac theme: the stylesheet's values as they are.
     fn stylesheet() -> Self {
         Self(TOKENS.iter().map(|&(_, value, _, _)| from_u32(value)).collect())
     }
@@ -327,9 +327,11 @@ impl ThemeTokens {
     /// dark presets retain their accent and a faint tint of their original base.
     fn of(colors: ThemeColors) -> Self {
         let mut tokens = if colors == ThemeColors::LILAC { Self::stylesheet() } else { Self::derived(colors) };
-        if colors != ThemeColors::DEFAULT && ALL_PRESETS.iter().any(|p| p.colors == colors) {
-            // Apply both reductions before rounding to sRGB. Keeping 30% of the
-            // previous tint leaves Moleskin and Forest with distinct canvases.
+        if colors == ThemeColors::LILAC
+            || (colors != ThemeColors::DEFAULT && ALL_PRESETS.iter().any(|p| p.colors == colors))
+        {
+            // Apply both reductions before rounding to sRGB. Keep the original Lilac
+            // colors in sync with the public compile-time palette.
             for name in NEUTRAL_STEPS {
                 let step = to_oklch(tokens.rgb(name));
                 // A smaller drop preserves field contrast on raised surfaces and
@@ -359,7 +361,7 @@ impl ThemeTokens {
     fn moved_to(colors: ThemeColors) -> Self {
         let mut tokens =
             Self(TOKENS.iter().map(|&(_, value, _, source)| derive(from_u32(value), source, colors)).collect());
-        // Text on a fill is the canvas, as Dark Plum is on Velvet.
+        // Text on a fill is the canvas, as Dark Plum is on Lilac.
         let canvas = tokens.rgb("--vox_canvas");
         tokens.0[index("--vox_on_primary")] = canvas;
         tokens
@@ -402,8 +404,8 @@ fn index(token: &str) -> usize {
     TOKENS.iter().position(|&(name, ..)| name == token).unwrap_or_else(|| panic!("{token} is not a theme token"))
 }
 
-/// A step of the Velvet palette moved to another color: the same lightness, the new hue, and
-/// the chroma in the same proportion to the new color's as the step's is to its brand color's.
+/// Move a Lilac step to the target hue, scaling its chroma relative to the seed.
+/// Only Amber changes the starting lightness of the brighter accent steps.
 fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     let (from, to) = match source {
         Source::Base => (ThemeColors::LILAC.base, colors.base),
@@ -413,11 +415,18 @@ fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     let (step, from, to) = (to_oklch(value), to_oklch(from), to_oklch(to));
     // Both brand colors have a chroma above 0.
     let share = (step.chroma / from.chroma).min(1.0);
-    from_oklch_keeping_hue(Oklch { lightness: step.lightness, chroma: share * to.chroma, hue: to.hue })
+    // Anchor Amber's button fills at the orange seed and preserve their relative
+    // distance from white. Leave the deep fills below 0.60 dark for pale text.
+    let lightness = if colors == ThemeColors::AMBER && source == Source::Accent && step.lightness >= 0.60 {
+        1.0 - (1.0 - step.lightness) * (1.0 - to.lightness) / (1.0 - from.lightness)
+    } else {
+        step.lightness
+    };
+    from_oklch_keeping_hue(Oklch { lightness, chroma: share * to.chroma, hue: to.hue })
 }
 
 impl SegalPalette {
-    /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::velvet`].
+    /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::lilac`].
     pub fn from_colors(colors: ThemeColors) -> Self {
         if colors.is_light() { Self::from_light_colors(colors) } else { Self::from_tokens(&ThemeTokens::of(colors)) }
     }
@@ -610,7 +619,7 @@ const NEUTRAL_STEPS: [&str; 10] = [
 impl SegalTheme {
     /// The theme of two colors at 100% UI scaling.
     pub fn from_colors(colors: ThemeColors) -> Self {
-        Self { palette: SegalPalette::from_colors(colors), ..Self::velvet() }
+        Self { palette: SegalPalette::from_colors(colors), ..Self::lilac() }
     }
 
     /// The theme a saved `THEME` setting names, at 100% UI scaling; see
@@ -678,7 +687,7 @@ mod tests {
     }
 
     /// The contrasts of the palette that `DESIGN.md` "Colors" asks for: those of
-    /// `velvet_palette_meets_design_md_contrast_targets`, and the rest of the ones a theme
+    /// `lilac_palette_meets_design_md_contrast_targets`, and the rest of the ones a theme
     /// reaches.
     fn assert_design_md_contrasts(p: &SegalPalette, theme: &str) {
         let reaches = |a: Color, b: Color, min: f32, what: &str| {
@@ -719,14 +728,14 @@ mod tests {
             let id = canonical_preset_id(expected[1]);
             let preset = ALL_PRESETS.iter().find(|preset| preset.id == id).expect(id);
             let original = colors(expected[2], expected[3]);
-            if expected[1] == "rose" {
-                // Amber replaced the pink palette. Keep the original export intact.
-                assert_eq!(original, ThemeColors::from_rgb(0x2a1523, 0xec7fc0));
-                assert_eq!(preset.id, "amber");
-                assert_eq!(preset.colors, ThemeColors::from_rgb(0x321d08, 0xefa131));
-            } else {
-                assert_eq!(preset.colors, original, "{}", preset.id);
-            }
+            // Three published IDs now select new colors. Keep the reference export intact.
+            let current = match expected[1] {
+                "dark_plum" => ThemeColors::from_rgb(0x171d46, 0x5866cf),
+                "lagoon" => ThemeColors::from_rgb(0x410c1b, 0xa33150),
+                "rose" => ThemeColors::from_rgb(0x321d08, 0xff9414),
+                _ => original,
+            };
+            assert_eq!(preset.colors, current, "{}", preset.id);
         }
         assert_eq!(PRESETS[0].id, DEFAULT_PRESET);
         assert_eq!(PRESETS[0].colors, ThemeColors::DEFAULT);
@@ -801,19 +810,23 @@ mod tests {
 
     #[test]
     #[allow(deprecated)]
-    fn velvet_keeps_the_lilac_and_dark_studio_aliases() {
-        let velvet = ALL_PRESETS.iter().find(|preset| preset.name() == "Velvet").unwrap();
-        assert_eq!(SegalPalette::from_colors(velvet.colors), SegalPalette::velvet());
-        assert_eq!(SegalTheme::from_colors(velvet.colors), SegalTheme::velvet());
-        assert_eq!(SegalTheme::velvet(), SegalTheme::lilac());
-        assert_eq!(SegalPalette::velvet(), SegalPalette::lilac());
-        // The user's own colors set to the brand's are Velvet too.
+    fn explicit_lilac_colors_keep_their_palette_while_old_ids_select_indigo() {
+        let indigo = ALL_PRESETS.iter().find(|p| p.id == "indigo").unwrap();
+        assert_eq!(SegalTheme::for_setting("lilac", "#123456", "#abcdef"), SegalTheme::from_colors(indigo.colors));
+        assert_ne!(SegalTheme::from_colors(indigo.colors), SegalTheme::lilac());
+        assert_eq!(SegalPalette::from_colors(ThemeColors::LILAC), SegalPalette::lilac());
         assert_eq!(SegalTheme::for_setting(CUSTOM_PRESET, "#261633", "#A47AF5"), SegalTheme::lilac());
         // The former names still work.
         assert_eq!(SegalTheme::dark_studio(), SegalTheme::lilac());
         assert_eq!(SegalPalette::dark_studio(), SegalPalette::lilac());
         assert_eq!(SegalPalette::DARK_STUDIO_BRAND, SegalPalette::LILAC_BRAND);
         assert_eq!(SegalPalette::DARK_STUDIO_NEUTRAL, SegalPalette::LILAC_NEUTRAL);
+    }
+
+    #[test]
+    fn amber_uses_the_bright_orange_seed_for_its_primary_fill() {
+        let palette = SegalTheme::for_setting("amber", "#123456", "#abcdef").palette;
+        assert_eq!(palette.primary, ThemeColors::AMBER.accent());
     }
 
     #[test]
@@ -828,10 +841,10 @@ mod tests {
     #[test]
     fn former_ids_restore_the_renamed_presets_without_duplicate_picker_entries() {
         for (old, current) in [
-            ("dark_plum", "velvet"),
-            ("lilac", "velvet"),
+            ("dark_plum", "indigo"),
+            ("lilac", "indigo"),
             ("rose", "amber"),
-            ("lagoon", "moleskin"),
+            ("lagoon", "burgundy"),
             ("midnight", "nocturnal"),
             ("airmail", "celeste"),
             ("petal", "sakura"),
@@ -846,11 +859,7 @@ mod tests {
     #[test]
     fn dark_presets_keep_their_accents_and_mute_only_the_colored_neutrals() {
         for preset in ALL_PRESETS.iter().filter(|p| !p.colors.is_light()) {
-            let original = if preset.colors == ThemeColors::LILAC {
-                ThemeTokens::stylesheet()
-            } else {
-                ThemeTokens::derived(preset.colors)
-            };
+            let original = ThemeTokens::derived(preset.colors);
             let current = ThemeTokens::of(preset.colors);
             if preset.colors == ThemeColors::DEFAULT {
                 assert_eq!(current, original);
@@ -892,8 +901,8 @@ mod tests {
                 "Amber",
                 "Nocturnal",
                 "Forest",
-                "Velvet",
-                "Moleskin",
+                "Indigo",
+                "Burgundy",
                 "Tabloid",
                 "Papyrus",
                 "Diurnal",
@@ -915,7 +924,7 @@ mod tests {
             if preset.colors.is_light() {
                 assert_eq!(p.on_primary, p.neutral.get(crate::tokens::Step::S50), "{}", preset.id);
             } else {
-                // Text on a fill is the theme's canvas, as Dark Plum is on Velvet.
+                // Text on a fill is the theme's canvas, as Dark Plum is on Lilac.
                 assert_eq!(p.on_primary, p.canvas, "{}", preset.id);
             }
             // The fills that keep their colors carry the theme's text and canvas.
@@ -947,7 +956,7 @@ mod tests {
                 }
                 continue;
             }
-            // Derived, Velvet too: the stylesheet keeps the brand's own greys as they are.
+            // Check the derived tokens before the preset neutral adjustment.
             let tokens = ThemeTokens::derived(preset.colors);
             let mut greys: Vec<(u32, f64)> = Vec::new();
             for (at, &(name, default, _, source)) in TOKENS.iter().enumerate() {
@@ -971,7 +980,7 @@ mod tests {
                     greys.push((number, step.lightness));
                 }
             }
-            // The greys get darker as their number grows, as in Velvet.
+            // The greys get darker as their number grows, as in Lilac.
             greys.sort_by_key(|&(number, _)| number);
             assert_eq!(greys.len(), 25);
             for pair in greys.windows(2) {
@@ -1002,7 +1011,7 @@ mod tests {
 
     #[test]
     fn two_colors_short_of_contrast_are_moved_within_their_hues() {
-        // A red accent on the grounds of a green base: at the lightness Velvet has, red is too dark
+        // A red accent on the grounds of a green base: at the lightness Lilac has, red is too dark
         // to read on the surface, and the canvas is too light to read on the red fills.
         let theme = colors("#00ff00", "#ff0000");
         let before = ThemeTokens::moved_to(theme);

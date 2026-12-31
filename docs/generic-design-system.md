@@ -53,8 +53,8 @@ for an icon with an accessible name.
 | Application policy | Keep font selection, fallback, status display and desktop frame drawing. Move settings keys, restart decisions, packaged directory conventions and product copy to the host. | Keep current entry points until callers migrate. Let the host supply font sources, translated strings and window actions. |
 
 Graphite is the default since the decision of 23 December 2026. The former
-default, Dark Studio, is now called Velvet. It keeps its accent. The current ID is
-`velvet` and saved settings still accept `dark_plum`. A host can choose another preset on first
+default, Dark Studio, used the Lilac palette. Saved settings with `dark_plum`
+now select Indigo. The `lilac()` constructors keep the original purple palette. A host can choose another preset on first
 launch. To compare screens before and after the dependency migration, name the
 same preset in both builds.
 

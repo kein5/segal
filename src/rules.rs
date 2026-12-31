@@ -289,10 +289,10 @@ fn every_scale_has_ten_steps_from_light_to_dark() {
         }
     }
     found.assert_none();
-    // Velvet keeps its brand accent and uses the muted plum canvas.
+    // Lilac keeps its brand accent and uses the muted plum canvas.
     let p = SegalPalette::lilac();
-    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1a191b), "Velvet canvas");
-    assert_eq!(p.brand.get(Step::S500), ThemeColors::LILAC.accent(), "Velvet");
+    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1a191b), "Lilac canvas");
+    assert_eq!(p.brand.get(Step::S500), ThemeColors::LILAC.accent(), "Lilac");
     assert_eq!(p.neutral.get(Step::S50), Color::hex(0xf3f3f4), "Off-White");
     assert_eq!(Step::ALL.map(Step::number), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 }
@@ -621,7 +621,7 @@ fn every_theme_is_dark_and_its_layers_rise_toward_the_light() {
 
 /// Rule 8: text reaches 4.5:1 on every ground CPUI and the kit draw it on.
 ///
-/// One pair is left out on purpose: `muted_foreground` on `muted` (3.9:1 in Velvet).
+/// One pair is left out on purpose: `muted_foreground` on `muted` (3.9:1 in Lilac).
 /// CPUI draws it only for a menu item's description and shortcut and for a chosen value of a
 /// combobox that takes several, which ASTAROT does not use; a fold and the sidebar scope `muted`
 /// and `muted_foreground` to a pair that reaches it.
@@ -769,7 +769,6 @@ fn the_greys_and_the_shadows_carry_the_base_hue() {
         if case.preset {
             let base = oklch(case.colors.base());
             for (at, step) in p.neutral.steps().map(oklch).into_iter().enumerate() {
-                // Velvet's steps are the stylesheet's own, within 5 degrees.
                 found.expect(step.chroma <= 0.02 || hue_apart(step.hue, base.hue) <= 6.0, || {
                     format!(
                         "{}: neutral {} hue {:.0} beside {:.0}",

@@ -1862,7 +1862,7 @@ mod tests {
     }
 
     impl Stage {
-        /// The gallery in Velvet, without motion, in a window wide enough for all of it.
+        /// The gallery in Lilac, without motion, in a window wide enough for all of it.
         fn new() -> Self {
             Self::with(SegalTheme::lilac().with_reduced_motion(true), 900.0, 600.0, false)
         }
