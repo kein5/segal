@@ -59,6 +59,8 @@ impl PointMenu {
         let x = self.at.0.clamp(0., (w - width - 6.).max(0.));
         let y = self.at.1.clamp(0., (h - height - 6.).max(0.));
         let rect = Rect::new(x, y, width, height);
+        // Pressing an entry can clear keyboard focus before CPUI reports the click on release.
+        // Dismiss on an outside press even if no entry currently has focus.
         if (ui.input().pressed || ui.input().secondary)
             && self.focus.is_none()
             && ui.input().pointer.is_some_and(|(px, py)| !rect.contains(px, py))
@@ -95,8 +97,6 @@ impl PointMenu {
                                 } else if ui.take_key(Key::End) {
                                     self.focus = Some(count - 1);
                                 }
-                            } else if self.focus.is_none() && rows.iter().any(|r| r.lost_focus()) {
-                                result = PointMenuResult::Dismiss;
                             }
                             if let Some(i) = self.focus.take()
                                 && let Some(row) = rows.get(i.min(count.saturating_sub(1)))
