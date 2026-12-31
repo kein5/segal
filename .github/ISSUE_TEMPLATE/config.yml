@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability / 脆弱性の報告
+    url: https://github.com/kein5/segal/security/advisories/new
+    about: Report vulnerabilities privately. / 脆弱性はこちらから非公開で報告してください。
