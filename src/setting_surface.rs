@@ -2,7 +2,7 @@
 use crate::tokens::SegalTheme;
 use cpui::{FontWeight, Ui, accesskit::Role};
 
-/// Group rows by heading and spacing without drawing a box or dividing lines.
+/// Group rows under a heading on a shared panel.
 pub fn setting_group(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, body: impl FnOnce(&mut Ui<'_>)) {
     ui.column().w_fill().gap(theme.spacing.small).children(|ui| {
         // The heading starts where its card does, under the page's own name.
@@ -14,14 +14,14 @@ pub fn setting_group(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, body: imp
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.palette.secondary_text);
         });
-        ui.column()
+        let panel = cpui::Style::column()
             .w_fill()
             .px(theme.spacing.medium)
             .py(theme.spacing.small)
             .gap(theme.spacing.xsmall)
             .bg(theme.palette.surface)
-            .rounded(theme.radii.group)
-            .children(body);
+            .rounded(theme.radii.group);
+        theme.control_group(ui, panel, body);
     });
 }
 

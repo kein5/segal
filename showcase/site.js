@@ -7,6 +7,7 @@ document.querySelector(".skip").onclick = event => {
 
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
 let reduced = preference.matches;
+const glass = new URL(location).searchParams.get("glass") === "on";
 
 const picker = document.querySelector("#theme");
 const logo = document.querySelector("header img");
@@ -21,7 +22,6 @@ for (const light of [false, true]) {
   picker.append(group);
 }
 
-const requestedTheme = new URL(location).searchParams.get("theme");
 if (themes.some(theme => theme.id === requestedTheme)) picker.value = requestedTheme;
 
 let wasmModule = null;
@@ -99,6 +99,7 @@ function drawCanvas(canvas) {
       canvas.dataset.preset || theme.id,
       reduced,
       canvas.dataset.declarative === "true",
+      glass,
     );
     const pixels = new Uint8ClampedArray(rgba);
     const ctx = canvas.getContext("2d");
@@ -440,6 +441,7 @@ function configureFrame(frame) {
   frame.dataset.theme = theme.id;
   frame.dataset.light = String(Boolean(theme.light));
   frame.dataset.reduced = reduced;
+  frame.dataset.glass = glass;
   frame.dispatchEvent(new Event("configure"));
 }
 

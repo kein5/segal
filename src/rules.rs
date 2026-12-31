@@ -291,9 +291,9 @@ fn every_scale_has_ten_steps_from_light_to_dark() {
     found.assert_none();
     // Lilac keeps its brand accent and uses the muted plum canvas.
     let p = SegalPalette::lilac();
-    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1e1a21), "Lilac canvas");
+    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1a191b), "Lilac canvas");
     assert_eq!(p.brand.get(Step::S500), ThemeColors::LILAC.accent(), "Lilac");
-    assert_eq!(p.neutral.get(Step::S50), Color::hex(0xf7f7f7), "Off-White");
+    assert_eq!(p.neutral.get(Step::S50), Color::hex(0xf3f3f4), "Off-White");
     assert_eq!(Step::ALL.map(Step::number), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 }
 
@@ -769,7 +769,6 @@ fn the_greys_and_the_shadows_carry_the_base_hue() {
         if case.preset {
             let base = oklch(case.colors.base());
             for (at, step) in p.neutral.steps().map(oklch).into_iter().enumerate() {
-                // Lilac's steps are the stylesheet's own, within 5 degrees.
                 found.expect(step.chroma <= 0.02 || hue_apart(step.hue, base.hue) <= 6.0, || {
                     format!(
                         "{}: neutral {} hue {:.0} beside {:.0}",

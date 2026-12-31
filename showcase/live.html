@@ -50,10 +50,10 @@
           }
         }, true);
       }
-      start(data.component, data.theme, data.reduced === "true", data.declarative === "true");
+      start(data.component, data.theme, data.reduced === "true", data.declarative === "true", data.glass === "true");
       frame.addEventListener("configure", () => {
         document.body.dataset.light = data.light || "false";
-        configure(data.theme, data.reduced === "true", data.declarative === "true");
+        configure(data.theme, data.reduced === "true", data.declarative === "true", data.glass === "true");
       });
       window.addEventListener("keydown", event => {
         if (event.key === "Escape" && !event.isComposing) frame.dispatchEvent(new Event("leave"));

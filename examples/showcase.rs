@@ -124,7 +124,7 @@ impl App for Sample {
 }
 
 #[cfg(any(target_arch = "wasm32", test))]
-fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> (u32, u32, Vec<u32>) {
+fn render_snapshot(theme: SegalTheme, id: &str, draw: Draw, reduced: bool) -> (u32, u32, Vec<u32>) {
     let settle_motion = reduced
         || matches!(
             id,
@@ -137,7 +137,7 @@ fn render_snapshot(preset: ThemePreset, id: &str, draw: Draw, reduced: bool) -> 
                 | "command-list"
                 | "dropdown-menu"
         );
-    let theme = showcase_theme(preset.colors).with_reduced_motion(settle_motion);
+    let theme = theme.with_reduced_motion(settle_motion);
     let mut app = Sample {
         imperative: draw,
         declarative: None,
@@ -802,25 +802,23 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Message history",
         "Page through messages and return to live updates.",
         imperative: |ui, theme| {
-            // The scroller fills its container, so the caller bounds the height: two whole lines
-            // above the buttons, with the earlier ones a page up.
-            ui.column().w_fill().h(106).children(|ui| {
+            ui.column().w_fill().h(120).children(|ui| {
                 message_scroller(ui, theme, "chat", ["Older", "Newer", "Latest"], |ui| {
-                    for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
-                        ui.text(line);
-                    }
+                    history_message(ui, theme, "Mika", "10:39", "Ready?", false);
+                    history_message(ui, theme, "Ren", "10:40", "Yes!", true);
+                    history_message(ui, theme, "Mika", "10:41", "Meet at the café?", false);
+                    history_message(ui, theme, "Ren", "10:42", "See you there!", true);
                 });
             });
         },
         declarative: |ui, theme| {
-            // The scroller fills its container, so the caller bounds the height: two whole lines
-            // above the buttons, with the earlier ones a page up.
             view!(ui, theme, {
-                <col class="w-full h-[106]">
+                <col class="w-full h-[120]">
                     <message_scroller id="chat" labels={["Older", "Newer", "Latest"]}>
-                        for line in ["Mika · Ready?", "Ren · Yes!", "Mika · Meet at the café?", "Ren · See you there!"] {
-                            <text>{line}</text>
-                        }
+                        { history_message(ui, theme, "Mika", "10:39", "Ready?", false); }
+                        { history_message(ui, theme, "Ren", "10:40", "Yes!", true); }
+                        { history_message(ui, theme, "Mika", "10:41", "Meet at the café?", false); }
+                        { history_message(ui, theme, "Ren", "10:42", "See you there!", true); }
                     </message_scroller>
                 </col>
             });
@@ -1860,9 +1858,10 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Show a theme in its own colors before the user chooses it.",
         imperative: |ui, theme| {
             let mut chosen = ui.local("chosen", || false);
+            let preset = ALL_PRESETS[1];
             let card = ThemePreviewCard {
-                name: "Lagoon",
-                palette: SegalPalette::from_colors(PRESETS[3].colors),
+                name: preset.name(),
+                palette: SegalPalette::from_colors(preset.colors),
                 selected: chosen,
                 disabled: false,
                 description: Some("Color theme"),
@@ -1874,10 +1873,11 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         },
         declarative: |ui, theme| {
             let mut chosen = ui.local("chosen", || false);
+            let preset = ALL_PRESETS[1];
             view!(ui, theme, {
                 <theme_preview_card
-                    name="Lagoon"
-                    palette={SegalPalette::from_colors(PRESETS[3].colors)}
+                    name={preset.name()}
+                    palette={SegalPalette::from_colors(preset.colors)}
                     selected={chosen}
                     description="Color theme"
                     on_activate={chosen = !chosen;}
@@ -1919,6 +1919,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn glass_is_opt_in_for_light_and_dark_panels() {
+        for id in ["graphite", "paper"] {
+            let preset = ALL_PRESETS.iter().find(|p| p.id == id).unwrap();
+            let base = showcase_theme(preset.colors);
+            assert!(!base.glass);
+            let glass = base.with_glass(true);
+            assert_eq!(glass.palette, base.palette);
+            assert_eq!(glass.with_glass(false), base);
+            for panel in ["dashboard", "settings"] {
+                let plain = templates::snapshot(panel, base).unwrap();
+                assert_ne!(plain, templates::snapshot(panel, glass).unwrap(), "{id} {panel}");
+            }
+        }
+    }
+
+    #[test]
     fn all_declarative_showcase_samples_match_imperative_pixels_across_all_presets() {
         let mut checked = 0usize;
         samples(|spec| {
@@ -1927,8 +1943,10 @@ mod tests {
             };
             checked += 1;
             for &preset in ALL_PRESETS {
-                let (imp_w, imp_h, imp_pixels) = render_snapshot(preset, spec.id, spec.imperative, false);
-                let (dec_w, dec_h, dec_pixels) = render_snapshot(preset, spec.id, declarative, false);
+                let (imp_w, imp_h, imp_pixels) =
+                    render_snapshot(showcase_theme(preset.colors), spec.id, spec.imperative, false);
+                let (dec_w, dec_h, dec_pixels) =
+                    render_snapshot(showcase_theme(preset.colors), spec.id, declarative, false);
                 assert_eq!(imp_w, dec_w, "{} ({}): width mismatch", spec.id, preset.id);
                 assert_eq!(imp_h, dec_h, "{} ({}): height mismatch", spec.id, preset.id);
                 let diff = imp_pixels.iter().zip(dec_pixels.iter()).filter(|(a, b)| a != b).count();
@@ -1949,7 +1967,7 @@ mod tests {
         samples(|spec| {
             total += 1;
             let draw = spec.declarative.map(|(draw, _)| draw).unwrap_or(spec.imperative);
-            let (w, h, pixels) = render_snapshot(preset, spec.id, draw, false);
+            let (w, h, pixels) = render_snapshot(showcase_theme(preset.colors), spec.id, draw, false);
             assert_eq!(w, 600, "{}: expected 600 px width", spec.id);
             assert_eq!(h, (height(spec.id) * 2.) as u32, "{}: unexpected height", spec.id);
             let first = pixels[0];
@@ -1961,11 +1979,11 @@ mod tests {
         fn button_only(ui: &mut Ui<'_>, _theme: &SegalTheme) {
             ui.button("Archive").outline();
         }
-        let (_, _, plain) = render_snapshot(preset, "tooltip", button_only, false);
+        let (_, _, plain) = render_snapshot(showcase_theme(preset.colors), "tooltip", button_only, false);
         let mut with_tip = None;
         samples(|spec| {
             if spec.id == "tooltip" {
-                with_tip = Some(render_snapshot(preset, spec.id, spec.imperative, false).2);
+                with_tip = Some(render_snapshot(showcase_theme(preset.colors), spec.id, spec.imperative, false).2);
             }
         });
         let with_tip = with_tip.expect("tooltip sample exists");
@@ -2034,9 +2052,16 @@ mod web {
     }
 
     #[wasm_bindgen]
-    pub fn render_preview(id: &str, preset: &str, reduced: bool, declarative: bool) -> Result<Vec<u8>, JsValue> {
+    pub fn render_preview(
+        id: &str,
+        preset: &str,
+        reduced: bool,
+        declarative: bool,
+        glass: bool,
+    ) -> Result<Vec<u8>, JsValue> {
+        let theme = theme(preset, reduced)?.with_glass(glass);
         if let Some(id) = id.strip_prefix("template-") {
-            let pixels = templates::snapshot(id, theme(preset, true)?).ok_or("Unknown template")?;
+            let pixels = templates::snapshot(id, theme.with_reduced_motion(true)).ok_or("Unknown template")?;
             return Ok(rgba(pixels));
         }
         let mut found = None;
@@ -2046,9 +2071,8 @@ mod web {
             }
         });
         let (imperative, declarative_draw) = found.ok_or("Unknown component")?;
-        let preset = ALL_PRESETS.iter().find(|p| p.id == preset).ok_or("Unknown theme")?;
         let draw = if declarative { declarative_draw.unwrap_or(imperative) } else { imperative };
-        let (_, _, pixels) = render_snapshot(*preset, id, draw, reduced);
+        let (_, _, pixels) = render_snapshot(theme, id, draw, reduced);
         Ok(rgba(pixels))
     }
 
@@ -2062,8 +2086,8 @@ mod web {
     }
 
     #[wasm_bindgen]
-    pub fn configure(preset: &str, reduced: bool, declarative: bool) -> Result<(), JsValue> {
-        PENDING.set(Some((theme(preset, reduced)?, declarative)));
+    pub fn configure(preset: &str, reduced: bool, declarative: bool, glass: bool) -> Result<(), JsValue> {
+        PENDING.set(Some((theme(preset, reduced)?.with_glass(glass), declarative)));
         WAKER.with_borrow(|slot| {
             if let Some(waker) = slot {
                 waker.wake();
@@ -2073,8 +2097,8 @@ mod web {
     }
 
     #[wasm_bindgen]
-    pub fn start(id: &str, preset: &str, reduced: bool, declarative: bool) -> Result<(), JsValue> {
-        let theme = theme(preset, reduced)?;
+    pub fn start(id: &str, preset: &str, reduced: bool, declarative: bool, glass: bool) -> Result<(), JsValue> {
+        let theme = theme(preset, reduced)?.with_glass(glass);
         let options =
             cpui::Options::new("SEGAL").canvas("cpui").theme(theme.to_cpui_theme()).font(cpui::FontSpec::Bytes(FONT));
         if let Some(id) = id.strip_prefix("template-") {

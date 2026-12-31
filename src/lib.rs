@@ -14,7 +14,7 @@
 //! ```
 //!
 //! [`SegalTheme`] defines colors, typography, spacing, radii and motion.
-//! [`themes`] provides eleven presets (six dark and five light) and derives palettes from custom colors.
+//! [`themes`] provides twelve presets (six dark and six light) and derives palettes from custom colors.
 //! [`fonts`] uses system fonts by default. Applications can supply their own fonts.
 //!
 //! Use [`components`] and [`setting_surface`] for responsive settings rows and status displays,
@@ -86,7 +86,8 @@ pub use components::{
     status_readout, text_link, text_link_if, trailing_row_label_width,
 };
 pub use conversation::{
-    action_row, empty_search, message_bubble, message_scroller, round_action, search_field, shortcut_hint,
+    action_row, empty_search, history_message, message_bubble, message_scroller, round_action, search_field,
+    shortcut_hint,
 };
 pub use declarative::{style, view};
 pub use fonts::{

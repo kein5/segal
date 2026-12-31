@@ -252,7 +252,7 @@ impl SegalPalette {
         if self.is_light() { self.surface_elevated } else { self.neutral.get(Step::S900) }
     }
 
-    /// The Lilac theme's brand scale, built around the color it is named for.
+    /// The Lilac theme's brand scale, built around the original lilac accent.
     pub const LILAC_BRAND: SegalScale = SegalScale::new([
         Color::hex(0xeee8fe), // --primary_100_color
         Color::hex(0xe2d9fe), // --primary_150_color
@@ -268,19 +268,19 @@ impl SegalPalette {
 
     /// The Lilac theme's neutral scale, derived from Dark Plum.
     pub const LILAC_NEUTRAL: SegalScale = SegalScale::new([
-        Color::hex(0xf7f7f7), // --dark_basic_text_color: Off-White
-        Color::hex(0xc7c4c9), // --vox_secondary_text
-        Color::hex(0xa3a1a6), // --vox_description_text
-        Color::hex(0x7f7c82), // --vox_field_border
-        Color::hex(0x454149), // --vox_border
-        Color::hex(0x36333a), // --dark_850_color
-        Color::hex(0x2b272e), // --vox_surface
-        Color::hex(0x1e1a21), // --vox_canvas
-        Color::hex(0x151218), // --vox_rail
-        Color::hex(0x0c0a0e), // --dark_1000_color
+        Color::hex(0xf3f3f4), // --dark_basic_text_color: Off-White
+        Color::hex(0xc3c2c3), // --vox_secondary_text
+        Color::hex(0x9f9ea0), // --vox_description_text
+        Color::hex(0x7c7b7d), // --vox_field_border
+        Color::hex(0x414042), // --vox_border
+        Color::hex(0x333234), // --dark_850_color
+        Color::hex(0x272628), // --vox_surface
+        Color::hex(0x1a191b), // --vox_canvas
+        Color::hex(0x131213), // --vox_rail
+        Color::hex(0x09090a), // --dark_1000_color
     ]);
 
-    /// The Lilac preset at compile time.
+    /// The original Lilac palette. The saved ID `lilac` now selects Indigo.
     pub const fn lilac() -> Self {
         let neutral = Self::LILAC_NEUTRAL;
         Self::from_scales(Self::LILAC_BRAND, neutral, neutral.get(Step::S700), KeptColors::LILAC)
@@ -568,6 +568,8 @@ impl SegalMotion {
 /// Complete Segal for CPUI design token bundle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalTheme {
+    /// Use translucent panels for control groups. Defaults to false.
+    pub glass: bool,
     pub palette: SegalPalette,
     pub spacing: SegalSpacing,
     pub radii: SegalRadii,
@@ -584,9 +586,56 @@ impl Default for SegalTheme {
 }
 
 impl SegalTheme {
+    /// Enable or disable glass panels without changing the palette.
+    /// CPUI draws a translucent tint, gradients and a soft shadow. It cannot
+    /// blur or refract the background.
+    #[must_use]
+    pub const fn with_glass(mut self, enabled: bool) -> Self {
+        self.glass = enabled;
+        self
+    }
+
+    /// Draw a panel around controls. Glass replaces the background, border,
+    /// corners and shadow of `base` while keeping the contents opaque.
+    /// With glass off, the panel uses `base` unchanged.
+    pub fn control_group(&self, ui: &mut cpui::Ui<'_>, base: cpui::Style, body: impl FnOnce(&mut cpui::Ui<'_>)) {
+        use cpui::{Gradient, Style};
+        if !self.glass {
+            ui.container(base).children(body);
+            return;
+        }
+        let p = self.palette;
+        let light = p.is_light();
+        let white = Color::hex(0xffffff);
+        let tint = p.surface.mix(p.primary, if light { 0.085 } else { 0.14 });
+        let fill = Gradient::linear(
+            145.,
+            white.alpha(if light { 0.90 } else { 0.12 }),
+            p.primary.alpha(if light { 0.07 } else { 0.10 }),
+        )
+        .via(white.alpha(if light { 0.24 } else { 0.012 }))
+        .via_at(0.50);
+        let line = Gradient::linear(90., white.alpha(0.02), white.alpha(0.0))
+            .via(white.alpha(if light { 1.0 } else { 0.72 }))
+            .via_at(0.22);
+        let radius = self.radii.group + 4.;
+        let style = base
+            .rounded(radius)
+            .bg(tint.alpha(if light { 0.78 } else { 0.72 }))
+            .bg_gradient(fill)
+            .border(1., white.alpha(if light { 0.80 } else { 0.16 }))
+            .shadow(15., 4., p.shadow.mix(p.primary, 0.12).alpha(if light { 0.15 } else { 0.42 }));
+        ui.container(style).children(|ui| {
+            let edge = Style::row().absolute().left(radius).right(radius).top(0.).h(1.5).bg_gradient(line);
+            ui.container(edge).children(|_| {});
+            body(ui);
+        });
+    }
+
     /// The Lilac theme at 100% UI scaling.
     pub const fn lilac() -> Self {
         Self {
+            glass: false,
             palette: SegalPalette::lilac(),
             spacing: SegalSpacing::default_scale(),
             radii: SegalRadii::default_scale(),

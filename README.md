@@ -125,24 +125,36 @@ See the [build instructions] to run the catalog locally.
 
 ## Themes
 
-Choose from eleven presets or supply your own base and accent colors. Graphite is the default.
+Choose from twelve presets or supply your own base and accent colors. Graphite is the default.
 
 | Mode | Presets |
 | --- | --- |
-| Dark | Graphite, Lilac, Midnight, Lagoon, Forest, Rose |
-| Light | Diurnal, Tabloid, Papyrus, Airmail, Petal |
+| Dark | Graphite, Amber, Nocturnal, Forest, Indigo, Burgundy |
+| Light | Tabloid, Papyrus, Diurnal, Celeste, Sakura, Wisteria |
 
 | Light preset | Background and accents |
 | --- | --- |
-| Diurnal | Cool white with indigo accents |
 | Tabloid | White with muted green surfaces and accents |
 | Papyrus | Yellowed paper with brown accents |
-| Airmail | Pale sky blue with blue accents |
-| Petal | Pale pink with rose accents |
+| Diurnal | Cool white with indigo accents |
+| Celeste | Pale sky blue with blue accents |
+| Sakura | Pale pink with rose accents |
+| Wisteria | Pale lavender with violet accents |
 
-Use `ALL_PRESETS` for theme pickers. The original `PRESETS` array keeps its nine entries for callers that depend on its length.
+Use `ALL_PRESETS` for theme pickers. `PRESETS` keeps its nine-entry length. Save IDs because the order can change.
 
-Diurnal keeps Paper’s colors and saved ID (`paper`). Lilac keeps the original Dark Studio ID (`dark_plum`).
+Indigo replaces Lilac, Burgundy replaces Lagoon and Amber replaces Rose.
+The `SegalTheme::lilac()` and `SegalPalette::lilac()` constructors keep the original purple palette.
+Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the IDs from `ALL_PRESETS`.
+`ThemeColors::for_setting` still reads `dark_plum` and `lilac` (Indigo), `rose` (Amber),
+`lagoon` (Burgundy), `midnight` (Nocturnal), `airmail` (Celeste) and `petal` (Sakura).
+[Segal 0.7.0 will retire four IDs](https://github.com/kein5/segal/issues/328). Update saved settings and links that use `lilac`, `lagoon`, `midnight` or `rose` while 0.6.0 still accepts them.
+
+### Optional glass panels
+
+Glass is off by default. Call `theme.with_glass(true)` to give settings groups and dashboard cards a translucent tint, a gradient highlight and a soft shadow. Use `theme.control_group(ui, style, body)` for your own panels. Text and controls keep their full opacity. CPUI cannot blur or refract the background.
+
+Try the [dashboard with glass](https://kein5.github.io/segal/?glass=on#templates/dashboard) or remove `glass=on` from the URL to see the standard panels.
 
 ## Color system
 
@@ -219,7 +231,7 @@ Graphite uses `#d4a162` for warnings and `#e4938e` for errors. Light themes use 
 
 | Source | What it controls |
 | --- | --- |
-| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of eleven presets (six dark and five light) or supply a base and an accent color. |
+| [Tokens](https://github.com/kein5/segal/blob/main/src/tokens.rs) and [themes](https://github.com/kein5/segal/blob/main/src/themes.rs) | Colors, type sizes, spacing, corner radii and motion. Choose one of twelve presets (six dark and six light) or supply a base and an accent color. |
 | [Fonts](https://github.com/kein5/segal/blob/main/src/fonts.rs) | System font fallback and optional fonts supplied by the application or selected by the user. |
 | [Layout](https://github.com/kein5/segal/blob/main/src/components.rs) and [settings surfaces](https://github.com/kein5/segal/blob/main/src/setting_surface.rs) | Settings groups, rows that stack on narrow screens, status displays and restart prompts. |
 | [Widgets](https://github.com/kein5/segal/blob/main/src/widgets.rs) | Colors and dimensions for sidebars, dialogs, progress bars and notifications. |

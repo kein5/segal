@@ -13,8 +13,8 @@ Winc is licensed under GPL-3.0-or-later. This design draws only on the
 reported UX observations and patterns. We neither read nor imported its code.
 
 The six presets and two modes below describe the original proposal.
-The [current catalog](../src/themes.rs) has eleven presets, six dark and
-five light. Each preset has one mode. Use `ALL_PRESETS` for the full list.
+The [current catalog](../src/themes.rs) has twelve presets, six dark and
+six light. Each preset has one mode. Use `ALL_PRESETS` for the full list.
 The original `PRESETS` array retains its nine entries.
 
 ## People and acceptance targets
@@ -52,8 +52,8 @@ adjacent colors after compositing. These are gates for the prototype.
 ### Decision 1 (408 Q1, refined by 409 Q2). Presets and custom themes
 
 **Adding a preset needs no saved-data migration.** Store a stable string
-such as `dark_plum`, never an enum position. A preset keeps its ID when its
-display name changes, as Lilac did. Older readers display an
+such as `indigo`, never an enum position. When an ID changes, keep the old
+ID as a read alias. Indigo still accepts `dark_plum`. Older readers display an
 unknown ID as their default and retain the original ID. They never write
 the fallback to storage on load, close, system theme change or unrelated save.
 
@@ -61,11 +61,11 @@ Save one of two shapes. A preset follows the chosen mode. A custom theme
 inherits a specific palette and stores only changed fills. For example,
 
 ```json
-{"preset":"midnight","mode":"dark"}
+{"preset":"nocturnal","mode":"dark"}
 ```
 
 ```json
-{"custom":{"source":{"id":"midnight","variant":"dark"},"overrides":{"surface":"#20304a"}}}
+{"custom":{"source":{"id":"nocturnal","variant":"dark"},"overrides":{"surface":"#20304a"}}}
 ```
 
 The source ID and variant together identify the starting palette even
@@ -98,7 +98,7 @@ impl ThemeDelta {
     fn set(&mut self, role: Fill, rgb: [u8; 3]);
 }
 #[non_exhaustive]
-enum PresetId { Graphite, Lilac, Midnight, Lagoon, Forest, Rose }
+enum PresetId { Graphite, Amber, Nocturnal, Forest, Indigo, Burgundy }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
 
@@ -120,14 +120,14 @@ impl SegalTheme {
 ```
 
 PresetId and Mode implement Copy, Eq, Debug and Hash. Initially
-`ALL` maps in order to `graphite`, `dark_plum` (Lilac), `midnight`, `lagoon`,
-`forest`, `rose` from [the preset table](../src/themes.rs). Modes map to `dark`
+`ALL` maps in order to `graphite`, `amber`, `nocturnal`, `forest`,
+`indigo`, `burgundy` from [the preset table](../src/themes.rs). Modes map to `dark`
 and `light`. Match exact strings only. Localize display names in the host.
 
 **Rust compatibility is separate.** The [current lookup](../src/themes.rs)
 compares string IDs and returns the default colors for an unknown ID.
 Only the host can preserve the original string. The public `PRESETS` array
-includes its length in its type. Keep that legacy array and its [fixture](../tests/data/theme_tokens.txt)
+includes its length in its type. Keep the array length and its [historical fixture](../tests/data/theme_tokens.txt)
 unchanged during migration. Add new presets to the slice-backed catalog
 behind `PresetId::ALL` and test their IDs and colors separately.
 
@@ -139,8 +139,8 @@ Changing the legacy array length or breaking exhaustive matches requires
 a new minor before 1.0 or a new major afterward.
 
 Use the existing two-color derivation internally for dark presets. They
-always succeed. Graphite in Dark equals `default()`, and Lilac in Dark equals
-`lilac()`.
+always succeed. Graphite in Dark equals `default()`, and Indigo in Dark uses
+the colors of the `indigo` preset.
 For preset requests the sketch keeps `UnsupportedMode` with a `mode()`
 getter. Hide Light and return `Err(UnsupportedMode(Mode::Light))` on explicit
 Light requests until all launch presets pass together. Test both modes of
@@ -196,7 +196,7 @@ Never normalize on load, close, system changes or unrelated saves.
 | Missing or damaged legacy color | Graphite with notice | Keep the damaged record for recovery. |
 
 The legacy `base` is an RGB seed. It never identifies a preset. On the
-first explicit conversion, start from Lilac/Dark, compare the old
+first explicit conversion, start from Indigo/Dark, compare the old
 rendered palette's five editable fills to that source and keep only
 differences. Apply the edit, run the contrast checks and show any changes
 to inherited scales, derived ink or rejected fills before confirmation.
