@@ -1,5 +1,6 @@
 //! Synthetic data only. Run with `cargo run --locked --example items`.
 use cpui::{App, IconName, Options, Ui};
+use segal_cpui::cpui;
 use segal_cpui::{ConfirmDialog, FontConfig, SegalTheme, confirm_dialog, item_list::*};
 
 const LABELS: ItemLabels<'static> = ItemLabels {

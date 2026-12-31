@@ -5,6 +5,7 @@
 //! asserting zero differing pixels across all built-in theme presets.
 
 use cpui::{App, Context, FontSet, FontSpec, IconName, Offscreen, Rect, Style, Ui};
+use segal_cpui::cpui;
 use segal_cpui::*;
 
 const FONT: &[u8] = include_bytes!("../assets/showcase-jp.otf");

@@ -26,8 +26,8 @@ const UNSAVED_SIZE: f32 = 6.;
 const UNSAVED_GAP: f32 = 6.;
 /// The space between the name of a row and its switch.
 const ROW_CONTROL_GAP: f32 = 4.;
-/// The space after the switch. CPUI 0.4.2 adds an 8 px gap after an unlabeled one.
-const ROW_END: f32 = ROW_INSET_X - 8.;
+/// Keep the track aligned with the row inset on both CPUI versions.
+const ROW_END: f32 = ROW_INSET_X - crate::widgets::SWITCH_END_GAP;
 /// The space between the boxes of two rows. A press there still reaches the name.
 const ROW_GAP: f32 = 4.;
 /// How much of the selection's color the ground of the selected row has. In full it is too light for

@@ -1,6 +1,11 @@
 # Segal 0.1.0 public API review
 
-## CPUI versions for the current checkout
+## CPUI compatibility
+
+Segal 0.6.0 defaults to CPUI 0.5.0. For CPUI 0.4.1 or 0.4.2, disable
+default features and enable `cpui-04`. See the [dependency examples](../README.md#getting-started).
+
+### Checks on the 0.5.1 checkout
 
 | Segal checkout | CPUI | Windows x86-64 (GNU) |
 | --- | --- | --- |

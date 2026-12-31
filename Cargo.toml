@@ -3,7 +3,7 @@ members = [".", "macros"]
 
 [package]
 name = "segal-cpui"
-version = "0.5.1"
+version = "0.6.0"
 description = "A design system for CPUI with light and dark themes, responsive settings layouts and widgets"
 edition = "2024"
 license = "MIT"
@@ -22,9 +22,15 @@ include = [
 [lib]
 name = "segal_cpui"
 
+[features]
+default = ["cpui-05"]
+cpui-05 = ["dep:cpui05"]
+cpui-04 = ["dep:cpui04"]
+
 [dependencies]
-cpui = ">=0.4.1, <=0.4.2"
-segal-cpui-macros = { path = "macros", version = "0.5.1" }
+cpui05 = { package = "cpui", version = "=0.5.0", optional = true }
+cpui04 = { package = "cpui", version = ">=0.4.1, <=0.4.2", optional = true }
+segal-cpui-macros = { path = "macros", version = "0.6.0" }
 unicode-segmentation = "^1.13.3"
 
 [[example]]

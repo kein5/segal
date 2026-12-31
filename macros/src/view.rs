@@ -43,7 +43,7 @@ fn expand_style_inner(input: TokenStream) -> Result<TokenStream, (Span, String)>
     let mut body = Vec::new();
     body.extend(emit_theme_binding(theme_tokens, Span::call_site()));
     body.extend(emit_warnings(&compiled.warnings, lit_span));
-    body.extend(emit_code("::cpui::Style::column()", Span::call_site()));
+    body.extend(emit_code("::segal_cpui::cpui::Style::column()", Span::call_site()));
     body.extend(emit_code(&compiled.code, lit_span));
     Ok(TokenStream::from(brace(TokenStream::from_iter(body), Span::call_site())))
 }
@@ -96,7 +96,7 @@ fn expand_view_inner(input: TokenStream) -> Result<TokenStream, (Span, String)> 
     if needs_ui_binding {
         out.extend(emit_code("let ", Span::call_site()));
         out.push(TokenTree::Ident(ui_ident.clone()));
-        out.extend(emit_code(": &mut ::cpui::Ui<'_> = ", Span::call_site()));
+        out.extend(emit_code(": &mut ::segal_cpui::cpui::Ui<'_> = ", Span::call_site()));
         out.extend(ui_slice.iter().cloned());
         out.extend(emit_code(";", Span::call_site()));
     }
@@ -848,12 +848,12 @@ impl EmitCtx {
                 let (lit_span, classes) = expect_string_attr(class_attr)?;
                 let compiled = compile_classes(&classes, Target::Style, "__segal_theme").map_err(|e| (lit_span, e))?;
                 warnings.extend(emit_warnings(&compiled.warnings, lit_span));
-                let mut ts = emit_code("::cpui::Style::column()", lit_span);
+                let mut ts = emit_code("::segal_cpui::cpui::Style::column()", lit_span);
                 ts.extend(emit_code(&compiled.code, lit_span));
                 ts
             }
             (None, Some(style_attr)) => expect_expr_attr(style_attr)?,
-            (None, None) => emit_code("::cpui::Style::column()", span),
+            (None, None) => emit_code("::segal_cpui::cpui::Style::column()", span),
         };
         let body = self.emit_ui_closure(&el.children, span)?;
         let args =

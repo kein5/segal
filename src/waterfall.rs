@@ -74,7 +74,7 @@ impl WaterfallLane<'_> {
 /// line above each bar.
 ///
 /// ```
-/// use segal_cpui::{SegalTheme, SpanKind, Waterfall, WaterfallLane, WaterfallSpan};
+/// use segal_cpui::{cpui, SegalTheme, SpanKind, Waterfall, WaterfallLane, WaterfallSpan};
 /// let theme = SegalTheme::default();
 /// cpui::doctest::show(move |ui| {
 ///     let load = [WaterfallSpan {

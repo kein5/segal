@@ -1,5 +1,6 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
+use segal_cpui::cpui;
 use segal_cpui::{
     ALL_PRESETS, AvatarSize, ConfirmDialog, EditMode, FontConfig, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape,
     SpinnerSize, SwitchOptions, ThemeColors, ToastPlacement, ToastTone, avatar, checkbox, combobox, confirm_dialog,

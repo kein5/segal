@@ -138,18 +138,20 @@ pub fn tabs<V: PartialEq + Clone, T: Display>(
     tabs: &[(V, T)],
 ) -> Response {
     let scoped = tabs_theme(&ui.theme(), theme);
-    // CPUI's tabs never narrow, and a plain row of them would widen what holds it. A scroll area
-    // does not grow with what is in it. It also cuts off what is outside it, the focus ring
-    // included, so it has a ring's width of room inside and starts as far before the row: the
-    // tabs start where the row does, and the ring stays in sight. Where the bar runs past the
-    // window's edge, CPUI draws the ring inside it instead.
+    let mut bar = |ui: &mut Ui<'_>| {
+        ui.row()
+            .border(1.0, theme.palette.border)
+            .rounded(theme.radii.control)
+            .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
+    };
     ui.row().w_fill().h(scoped.control_height).children(|ui| {
-        ui.scroll().flex_row().w_fill().p(FOCUS_RING).offset(-FOCUS_RING, -FOCUS_RING).children(|ui| {
-            ui.row()
-                .border(1.0, theme.palette.border)
-                .rounded(theme.radii.control)
-                .children(|ui| ui.with_theme(scoped, |ui| ui.tabs(value, tabs).aria_label(label).response()))
-        })
+        if cfg!(feature = "cpui-05") {
+            // CPUI scrolls the strip itself and brings the selected tab into view.
+            bar(ui)
+        } else {
+            // CPUI 0.4 needs a separate viewport with room for the focus ring.
+            ui.scroll().flex_row().w_fill().p(FOCUS_RING).offset(-FOCUS_RING, -FOCUS_RING).children(bar)
+        }
     })
 }
 
@@ -169,7 +171,7 @@ pub fn tab_panel<R>(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, body: impl
 /// The in-place [Enter](crate::MotionPreset::Enter) fade also works with reduced motion.
 ///
 /// ```
-/// use segal_cpui::{SegalTheme, fading_tab_panel, tabs};
+/// use segal_cpui::{cpui, SegalTheme, fading_tab_panel, tabs};
 /// let theme = SegalTheme::default();
 /// let mut page = 0;
 /// cpui::doctest::show(move |ui| {
@@ -1125,10 +1127,11 @@ pub fn danger_button(ui: &mut Ui<'_>, theme: &SegalTheme, text: impl Display, bu
     })
 }
 
-/// The size of CPUI's switch track in logical px, which no UI scaling changes, and the room it
-/// keeps after it for the switch's words (`switch.rs` of CPUI 0.4.2).
+/// Default track size and label gap in logical pixels on both CPUI versions.
 const SWITCH_TRACK: (f32, f32) = (36.0, 20.0);
 const SWITCH_WORDS_GAP: f32 = 8.0;
+// CPUI 0.5 centers an unlabeled track in its 44 px target. In 0.4 the gap follows it.
+pub(crate) const SWITCH_END_GAP: f32 = if cfg!(feature = "cpui-05") { 4.0 } else { 8.0 };
 
 /// How far a switch's target reaches over and under the room it takes, at 100%.
 const SWITCH_REACH: f32 = 4.0;
@@ -1193,7 +1196,7 @@ pub fn scaled_switch(
         element.response()
     };
     // The room after the track shrinks with it. This gives back what is missing at a row's end.
-    let row = if options.at_row_end { ui.row().justify_end().pr(SWITCH_WORDS_GAP * (1.0 - drawn)) } else { ui.row() };
+    let row = if options.at_row_end { ui.row().justify_end().pr(SWITCH_END_GAP * (1.0 - drawn)) } else { ui.row() };
     let (mut response, target) = row
         .min_w(switch_width(theme))
         .min_h((SWITCH_TRACK.1 + 2.0 * SWITCH_REACH) * tall)
@@ -2217,24 +2220,39 @@ mod tests {
         // The page is 480 - 192 (the rail) - 2 × 16 (its padding) wide.
         let (left, right) = (192.0 + 16.0, 480.0 - 16.0);
         let list = stage.rect(Role::TabList, TABS_LABEL);
-        assert!(list.w > right - left, "the tabs are wider than the page: {list:?}");
+        let native_scroll = cfg!(feature = "cpui-05");
+        if native_scroll {
+            assert_eq!(list.w, right - left);
+            assert_eq!(stage.rect(Role::Tab, LONG_PAGES[2].1).w, 0.0);
+        } else {
+            assert!(list.w > right - left, "the tabs are wider than the page: {list:?}");
+        }
         assert_eq!((list.x, list.y, list.h), (left, 16.0, 38.0), "the tabs keep their place and their size");
         let middle = list.y + list.h / 2.0;
         assert_pixel(&stage, (left, middle), p.border, "the bar's hairline on the left");
-        assert_pixel(&stage, (right - 1.5, middle), p.canvas, "the tabs are cut off within the page");
+        if native_scroll {
+            // The last visible glyph varies with the system font. Check the viewport edge.
+            assert_pixel(&stage, (right + 0.5, middle), p.canvas, "the bar ends at the page edge");
+        } else {
+            assert_pixel(&stage, (right - 1.5, middle), p.canvas, "the tabs are cut off within the page");
+        }
         assert_pixel(&stage, (right + 4.0, middle), p.canvas, "and nothing is drawn past it");
         // The page under the bar keeps its width and its place.
         let panel = stage.rect(Role::TabPanel, LONG_PAGES[0].1);
         assert_eq!((panel.x, panel.y, panel.w), (left, 16.0 + 38.0 + 12.0, right - left));
 
-        // The keys still reach every tab, and the focus ring shows. The bar runs past the edge
-        // of the window, so CPUI draws the ring inside it.
+        // The 0.4 bar extends beyond the window, so CPUI draws its ring inside.
         stage.tab_to(Role::TabList, TABS_LABEL);
         let ring = stage.ctx.theme().ring;
-        assert_pixel(&stage, (left + 1.0, middle), on(p.canvas, ring), "the focus ring");
-        assert_pixel(&stage, (left + 20.0, list.y + 1.0), on(p.canvas, ring), "the focus ring on top");
+        let inset = if native_scroll { -2.0 } else { 1.0 };
+        assert_pixel(&stage, (left + inset, middle), on(p.canvas, ring), "the focus ring");
+        assert_pixel(&stage, (left + 20.0, list.y + inset), on(p.canvas, ring), "the focus ring on top");
         stage.key(Key::End);
         assert_eq!(stage.app.page, 2);
+        if native_scroll {
+            let last = stage.rect(Role::Tab, LONG_PAGES[2].1);
+            assert!(last.w > 0.0 && last.x + last.w <= right, "{last:?}");
+        }
     }
 
     #[test]
@@ -2788,11 +2806,16 @@ mod tests {
                     // in `tabs_too_wide_for_their_container_scroll_sideways`.
                     let bar = stage.rect(Role::TabList, TABS_LABEL);
                     assert!(bar.x >= rail.x + rail.w && bar.h >= 24.0, "{at}: the tabs: {bar:?}");
-                    for (_, name) in pages {
+                    check(&stage, Role::TabPanel, pages[0].1);
+                    stage.tab_to(Role::TabList, TABS_LABEL);
+                    for (i, &(_, name)) in pages.iter().enumerate() {
+                        if i > 0 {
+                            stage.key(Key::Right);
+                        }
                         let tab = stage.rect(Role::Tab, name);
                         assert!(tab.w >= 1.0 && tab.h >= 24.0, "{at}: tab {name}: {tab:?}");
                     }
-                    check(&stage, Role::TabPanel, pages[0].1);
+                    stage.key(Key::Home);
                     check(&stage, Role::ComboBox, ENGINE_LABEL);
                     check(&stage, Role::ProgressIndicator, DOWNLOAD_LABEL);
                     check(&stage, Role::ProgressIndicator, START_LABEL);
@@ -3568,7 +3591,8 @@ mod tests {
             // The track and the room after it, at the size they are drawn.
             assert!((own.w - 44.0 * drawn).abs() < 0.01, "{percent}%: {own:?}");
             // Both end their track at the same place.
-            let end = |r: Rect| r.x + r.w * 36.0 / 44.0;
+            let track_end = if cfg!(feature = "cpui-05") { 40.0 } else { 36.0 };
+            let end = |r: Rect| r.x + r.w * track_end / 44.0;
             assert!((end(own) - end(bare)).abs() < 0.01, "{percent}%: {own:?} under {bare:?}");
             // At its middle, and just inside each side of its target.
             let (right, middle, factor) = (end(own), own.y + own.h / 2.0, percent as f32 / 100.0);

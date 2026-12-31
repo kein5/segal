@@ -118,7 +118,7 @@ impl Row<'_> {
 /// What is typed and which entry the next Enter chooses. Keep one for each list.
 ///
 /// ```
-/// use segal_cpui::{CommandItem, CommandLabels, CommandList, SegalTheme};
+/// use segal_cpui::{cpui, CommandItem, CommandLabels, CommandList, SegalTheme};
 /// let theme = SegalTheme::default();
 /// let mut list = CommandList::default();
 /// cpui::doctest::show(move |ui| {

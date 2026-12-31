@@ -10,7 +10,7 @@
 //! # Examples
 //!
 //! ```
-//! use segal_cpui::{ReadoutTone, SegalTheme, view};
+//! use segal_cpui::{cpui, ReadoutTone, SegalTheme, view};
 //!
 //! let theme = SegalTheme::default();
 //! cpui::doctest::show(move |ui| {
@@ -38,7 +38,7 @@
 //! Mismatched closing tags are rejected at compile time:
 //!
 //! ```compile_fail
-//! use segal_cpui::{SegalTheme, view};
+//! use segal_cpui::{cpui, SegalTheme, view};
 //!
 //! let theme = SegalTheme::default();
 //! cpui::doctest::show(move |ui| {
@@ -53,7 +53,7 @@
 //! Combining `options` with individual switch option attributes is rejected at compile time:
 //!
 //! ```compile_fail
-//! use segal_cpui::{SegalTheme, SwitchOptions, view};
+//! use segal_cpui::{cpui, SegalTheme, SwitchOptions, view};
 //!
 //! let theme = SegalTheme::default();
 //! let mut on = true;
@@ -67,7 +67,7 @@
 //! Each attribute may appear only once, including container classes:
 //!
 //! ```compile_fail
-//! # use segal_cpui::{SegalTheme, view};
+//! # use segal_cpui::{cpui, SegalTheme, view};
 //! # let theme = SegalTheme::default();
 //! # cpui::doctest::show(move |ui| {
 //! view!(ui, theme, { <row class="p-sm" class="gap-md" /> });
@@ -77,7 +77,7 @@
 //! Use only one conditional class list per container:
 //!
 //! ```compile_fail
-//! # use segal_cpui::{SegalTheme, view};
+//! # use segal_cpui::{cpui, SegalTheme, view};
 //! # let theme = SegalTheme::default();
 //! # cpui::doctest::show(move |ui| {
 //! view!(ui, theme, { <row when={(true, "p-sm")} when={(true, "gap-md")} /> });
@@ -87,7 +87,7 @@
 //! The same rule applies to component attributes:
 //!
 //! ```compile_fail
-//! # use segal_cpui::{SegalTheme, view};
+//! # use segal_cpui::{cpui, SegalTheme, view};
 //! # let theme = SegalTheme::default();
 //! # cpui::doctest::show(move |ui| {
 //! view!(ui, theme, { <section_header title="First" title="Second" /> });
@@ -97,7 +97,7 @@
 //! A variant shorthand already sets the button variant:
 //!
 //! ```compile_fail
-//! # use segal_cpui::{SegalTheme, view};
+//! # use segal_cpui::{cpui, SegalTheme, view};
 //! # let theme = SegalTheme::default();
 //! # cpui::doctest::show(move |ui| {
 //! view!(ui, theme, { <button primary variant="outline">"Save"</button> });
@@ -107,7 +107,7 @@
 //! Presence-only flags take no argument:
 //!
 //! ```compile_fail
-//! # use segal_cpui::{SegalTheme, view};
+//! # use segal_cpui::{cpui, SegalTheme, view};
 //! # let theme = SegalTheme::default();
 //! # cpui::doctest::show(move |ui| {
 //! view!(ui, theme, { <scroll both_axes={false} /> });
@@ -117,7 +117,7 @@
 //! A conditional class list takes exactly a condition and a string:
 //!
 //! ```compile_fail
-//! # use segal_cpui::{SegalTheme, view};
+//! # use segal_cpui::{cpui, SegalTheme, view};
 //! # let theme = SegalTheme::default();
 //! # cpui::doctest::show(move |ui| {
 //! view!(ui, theme, { <row when={(true, "p-sm", "gap-md")} /> });
@@ -137,7 +137,7 @@
 //!
 //! ```compile_fail
 //! #![deny(deprecated)]
-//! use segal_cpui::{SegalTheme, view};
+//! use segal_cpui::{cpui, SegalTheme, view};
 //!
 //! let theme = SegalTheme::default();
 //! cpui::doctest::show(move |ui| {

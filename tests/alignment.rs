@@ -7,6 +7,7 @@
 
 use cpui::accesskit::Role;
 use cpui::{App, Color, Context, FontSet, FontSpec, IconName, Offscreen, Rect, Ui};
+use segal_cpui::cpui;
 use segal_cpui::node_card::*;
 use segal_cpui::*;
 

@@ -231,15 +231,15 @@ fn apply_text_token(prefix: &str, token: &str, theme: &str, acc: &mut StyleAcc) 
             return Ok(());
         }
         "text-left" | "text-start" => {
-            acc.methods.push(".text_align(::cpui::Align::Start)".into());
+            acc.methods.push(".text_align(::segal_cpui::cpui::Align::Start)".into());
             return Ok(());
         }
         "text-center" => {
-            acc.methods.push(".text_align(::cpui::Align::Center)".into());
+            acc.methods.push(".text_align(::segal_cpui::cpui::Align::Center)".into());
             return Ok(());
         }
         "text-right" | "text-end" => {
-            acc.methods.push(".text_align(::cpui::Align::End)".into());
+            acc.methods.push(".text_align(::segal_cpui::cpui::Align::End)".into());
             return Ok(());
         }
         _ => {}
@@ -823,13 +823,13 @@ fn parse_step(step: &str) -> Option<&'static str> {
 
 fn parse_sizing(part: &str) -> Result<String, String> {
     match part {
-        "fit" => Ok("::cpui::Sizing::Fit".into()),
-        "full" => Ok("::cpui::Sizing::FILL".into()),
-        "1/2" => Ok("::cpui::Sizing::Percent(0.5_f32)".into()),
-        "1/3" => Ok("::cpui::Sizing::Percent(1.0_f32 / 3.0_f32)".into()),
-        "2/3" => Ok("::cpui::Sizing::Percent(2.0_f32 / 3.0_f32)".into()),
-        "1/4" => Ok("::cpui::Sizing::Percent(0.25_f32)".into()),
-        "3/4" => Ok("::cpui::Sizing::Percent(0.75_f32)".into()),
+        "fit" => Ok("::segal_cpui::cpui::Sizing::Fit".into()),
+        "full" => Ok("::segal_cpui::cpui::Sizing::FILL".into()),
+        "1/2" => Ok("::segal_cpui::cpui::Sizing::Percent(0.5_f32)".into()),
+        "1/3" => Ok("::segal_cpui::cpui::Sizing::Percent(1.0_f32 / 3.0_f32)".into()),
+        "2/3" => Ok("::segal_cpui::cpui::Sizing::Percent(2.0_f32 / 3.0_f32)".into()),
+        "1/4" => Ok("::segal_cpui::cpui::Sizing::Percent(0.25_f32)".into()),
+        "3/4" => Ok("::segal_cpui::cpui::Sizing::Percent(0.75_f32)".into()),
         "px" => Ok("1.0_f32".into()),
         _ if part.starts_with('[') => parse_arbitrary_px(part, false),
         _ => parse_tailwind_scale_px(part, false)
@@ -992,7 +992,7 @@ mod tests {
             compile_classes("text-heading font-semibold text-primary truncate text-center", Target::Text, "t").unwrap();
         assert_eq!(
             compiled.code,
-            ".text_size(t.typography.heading).font_semibold().text_color(t.palette.primary).truncate().text_align(::cpui::Align::Center)"
+            ".text_size(t.typography.heading).font_semibold().text_color(t.palette.primary).truncate().text_align(::segal_cpui::cpui::Align::Center)"
         );
         assert!(compiled.warnings.is_empty());
     }

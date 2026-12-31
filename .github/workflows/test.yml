@@ -28,7 +28,14 @@ jobs:
           cache_save: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
-      - run: cargo test --locked
+      - run: cargo test --locked --workspace
+      - run: cargo test --locked --workspace --no-default-features --features cpui-04
+      - run: cargo build --locked --example showcase --no-default-features --features cpui-04
+      - name: Check the oldest supported CPUI
+        if: runner.os == 'Linux'
+        run: |
+          cargo update -p cpui@0.4.2 --precise 0.4.1
+          cargo test --locked --workspace --no-default-features --features cpui-04
   renders:
     # The committed images are what the catalog and the two guides show. A part that
     # changes without its images leaves them describing an older Segal, so this job draws

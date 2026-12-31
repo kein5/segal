@@ -944,7 +944,7 @@ struct CardSettings<'a> {
 /// moving any port, so wires stay where they are.
 ///
 /// ```
-/// use segal_cpui::{ItemMark, SegalTheme, node_card::*};
+/// use segal_cpui::{cpui, ItemMark, SegalTheme, node_card::*};
 /// let theme = SegalTheme::default();
 /// let (mut on, mut open, mut width) = (true, true, 800);
 /// cpui::doctest::show(move |ui| {

@@ -63,8 +63,8 @@ pub enum ToolAxis {
 /// the canvas in the same stack:
 ///
 /// ```
-/// use segal_cpui::{SegalTheme, ToolAxis, tool_panel};
-/// use cpui::IconName;
+/// use segal_cpui::{cpui, SegalTheme, ToolAxis, tool_panel};
+/// use segal_cpui::cpui::IconName;
 /// let theme = SegalTheme::default();
 /// cpui::doctest::show(move |ui| {
 ///     ui.stack().fill().children(|ui| {
@@ -156,7 +156,7 @@ pub fn detail_panel_width(theme: &SegalTheme, available: f32) -> f32 {
 /// [`DetailPanelResponse::closed`] says so.
 ///
 /// ```
-/// use segal_cpui::{DetailPanel, SegalTheme, detail_panel_width, setting_group};
+/// use segal_cpui::{cpui, DetailPanel, SegalTheme, detail_panel_width, setting_group};
 /// let theme = SegalTheme::default();
 /// cpui::doctest::show(move |ui| {
 ///     let panel = DetailPanel { title: "Resize", subtitle: Some("Geometry"), icon: None, close: "Close details" };

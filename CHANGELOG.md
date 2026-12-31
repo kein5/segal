@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2026-12-31
+
+- Segal now uses CPUI 0.5.0 by default. Apps on CPUI 0.4.1 or 0.4.2 can [disable default features and enable `cpui-04`](README.md#getting-started).
+- Import `segal_cpui::cpui` to use the same CPUI types as Segal and its macros.
+- Align unlabeled switches at the end of rows with CPUI 0.5's centered track.
+
 ## 0.5.1 - 2026-12-29
 
 - Add the compact controls used by ASTAROT in #276. Use `SegalTheme::to_settings_cpui_theme()` and `compact_field_row` for dense settings pages. The new helpers also cover primary actions, notifications, toasts, status banners and state chips.

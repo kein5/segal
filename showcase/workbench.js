@@ -160,7 +160,7 @@ function home() {
       <pre data-slot data-pane="2"><code lang="en"></code></pre>
       <div data-slot data-pane="2" class="parts">${t("components")}<div class="used"></div></div>
       <div data-slot class="session">
-        <span>WebAssembly · CPUI 0.4.2</span><span class="session-name"></span>
+        <span>WebAssembly · CPUI 0.5.0</span><span class="session-name"></span>
         <a class="open-template">${t("templates")} ↗</a>
         <button data-frame="button" class="restart">${t("resetTemplate")}</button>
       </div>
