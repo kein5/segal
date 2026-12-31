@@ -61,10 +61,11 @@
 :root[data-theme="graphite"] {
   --syntax-string:var(--soft);
   --syntax-keyword:var(--ink);
-  --syntax-number:var(--brand-300);
-  --syntax-type:var(--brand-50);
-  --syntax-call:var(--brand-100);
-  --syntax-field:var(--brand-400);
+  --syntax-accent:var(--ink);
+  --syntax-number:var(--soft);
+  --syntax-type:var(--ink);
+  --syntax-call:var(--soft);
+  --syntax-field:var(--soft);
 }
 :root[data-theme-mode="light"] {
   color-scheme: light;

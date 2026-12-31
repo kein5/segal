@@ -7,8 +7,8 @@
 //! keep the same lightest-to-darkest scale order (50 to 900) and map grounds to the light end and
 //! text, borders and focus to the darker end. A step that misses a contrast `DESIGN.md` asks for
 //! is then made lighter or darker within its hue until it reaches it. Warning, failed, the
-//! destructive fills and speakers keep their hues except in Graphite, which uses greys
-//! for every role.
+//! destructive fills and the speakers keep their hues in every theme: they carry a meaning, not
+//! the theme's look.
 //!
 //! Tokens retain the original CSS variable names. The Rust tests compare dark theme values
 //! with the former TypeScript implementation's output in `tests/data/theme_tokens.txt`.
@@ -38,7 +38,7 @@ pub struct ThemeColors {
 
 impl ThemeColors {
     /// The colors of the default theme, Graphite.
-    pub const DEFAULT: Self = Self::from_rgb(0x202020, 0xadadad);
+    pub const DEFAULT: Self = Self::from_rgb(0x202020, 0x9aa8f0);
     const AMBER: Self = Self::from_rgb(0x321d08, 0xff9414);
     /// Dark Plum and Lilac, the brand colors [`TOKENS`] was made for (`DESIGN.md` "Colors"). The
     /// other dark themes, the default too, are derived from the tokens of these two.
@@ -428,27 +428,20 @@ fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
 impl SegalPalette {
     /// The palette of a theme's two colors. Dark Plum and Lilac give [`SegalPalette::lilac`].
     pub fn from_colors(colors: ThemeColors) -> Self {
-        if colors.is_light() {
-            Self::from_light_colors(colors)
-        } else {
-            Self::from_tokens(&ThemeTokens::of(colors), colors)
-        }
+        if colors.is_light() { Self::from_light_colors(colors) } else { Self::from_tokens(&ThemeTokens::of(colors)) }
     }
 
-    fn from_tokens(tokens: &ThemeTokens, colors: ThemeColors) -> Self {
+    fn from_tokens(tokens: &ThemeTokens) -> Self {
         let scale = |names: [&str; 10]| SegalScale::new(names.map(|token| tokens.color(token)));
         let brand = scale(BRAND_STEPS);
         let neutral = scale(NEUTRAL_STEPS);
-        let kept = if colors == ThemeColors::DEFAULT {
-            KeptColors::GRAPHITE
-        } else {
-            KeptColors {
-                speaker_a: tokens.color("--vox_speaker_a"),
-                speaker_b: tokens.color("--vox_speaker_b"),
-                speaker_c: tokens.color("--vox_speaker_c"),
-                speaker_d: tokens.color("--vox_speaker_d"),
-                ..KeptColors::LILAC
-            }
+        let kept = KeptColors {
+            speaker_a: tokens.color("--vox_speaker_a"),
+            speaker_b: tokens.color("--vox_speaker_b"),
+            speaker_c: tokens.color("--vox_speaker_c"),
+            speaker_d: tokens.color("--vox_speaker_d"),
+            // Warning, failed and the destructive fills are the same in every theme.
+            ..KeptColors::LILAC
         };
         Self::from_scales(brand, neutral, tokens.color("--vox_on_primary"), kept)
     }
@@ -737,7 +730,7 @@ mod tests {
             let original = colors(expected[2], expected[3]);
             // Four published IDs now select new colors. Keep the reference export intact.
             let current = match expected[1] {
-                "graphite" => ThemeColors::from_rgb(0x202020, 0xadadad),
+                "graphite" => ThemeColors::from_rgb(0x202020, 0x9aa8f0),
                 "dark_plum" => ThemeColors::from_rgb(0x33166b, 0x8051db),
                 "lagoon" => ThemeColors::from_rgb(0x410c1b, 0xa33150),
                 "rose" => ThemeColors::from_rgb(0x321d08, 0xff9414),
@@ -813,7 +806,7 @@ mod tests {
         assert_eq!(ThemeColors::default(), ThemeColors::DEFAULT);
         assert_eq!(SegalTheme::default(), SegalTheme::from_colors(graphite.colors));
         assert_eq!(SegalTheme::default().palette.canvas, Color::hex(0x1e1e1e));
-        assert_eq!(SegalTheme::default().palette.primary, Color::hex(0x969696));
+        assert_eq!(SegalTheme::default().palette.primary, Color::hex(0x8491d6));
     }
 
     #[test]
@@ -1010,7 +1003,7 @@ mod tests {
                     assert!(ratio >= rule.min, "{name}: {} on {ground} {ratio:.2}", rule.adjust);
                 }
             }
-            let palette = SegalPalette::from_tokens(&tokens, theme);
+            let palette = SegalPalette::from_tokens(&tokens);
             assert_design_md_contrasts(&palette, &name);
             // No theme is a light one: CPUI keeps its dark appearance.
             assert!(SegalTheme { palette, ..SegalTheme::lilac() }.to_cpui_theme().is_dark(), "{name}");

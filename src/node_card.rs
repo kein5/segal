@@ -575,11 +575,7 @@ fn paint_frame(
             ox + width - 12.0 - handle - 26.0,
             if compact { foot_y - 0.5 } else { foot_y },
             level.clamp(0.0, 1.0),
-            if crate::tokens::is_monochrome(palette.primary, palette.state_warning) {
-                palette.success
-            } else {
-                STATUS_ACTIVE_GREEN
-            },
+            STATUS_ACTIVE_GREEN,
             palette.border,
         );
     }

@@ -336,6 +336,34 @@ fn the_documented_roles_keep_their_steps_in_every_theme() {
     found.assert_none();
 }
 
+#[test]
+fn graphite_reserves_color_for_actions_and_status() {
+    use crate::tokens::{GRAPHITE_DISABLED_EDGE, GRAPHITE_DISABLED_LABEL};
+
+    let p = SegalTheme::default().palette;
+    assert!(contrast_ratio(GRAPHITE_DISABLED_LABEL, p.surface_elevated) >= 5.2);
+    assert!(contrast_ratio(GRAPHITE_DISABLED_EDGE, p.surface_elevated) >= 3.5);
+    for color in p.neutral.steps().into_iter().chain([GRAPHITE_DISABLED_EDGE, GRAPHITE_DISABLED_LABEL]) {
+        assert!(color.r == color.g && color.g == color.b);
+    }
+    for (tone, expected) in [
+        (ReadoutTone::Info, p.state_active),
+        (ReadoutTone::Active, p.success),
+        (ReadoutTone::Warning, p.state_warning),
+        (ReadoutTone::Failed, p.state_failed),
+    ] {
+        let ink = tone.colors(&p).text;
+        assert_eq!(ink, expected);
+        assert!(ink.r != ink.g || ink.g != ink.b);
+    }
+    assert_eq!(p.success, Color::hex(0x5fcf8c));
+    assert_eq!(p.state_warning, Color::hex(0xd4a162));
+    assert_eq!(p.state_failed, Color::hex(0xe4938e));
+    for color in [p.primary, p.focus, p.selected, p.state_active] {
+        assert!(color.b > color.r && color.b > color.g);
+    }
+}
+
 /// Rule 3: no color is made on the spot. Every role is a step of a scale, drawn whole or at a
 /// fixed alpha, or a color that keeps its meaning in every theme.
 #[test]
@@ -370,24 +398,7 @@ fn every_role_is_a_step_of_a_scale_or_a_kept_color() {
             };
             found.expect(holds, || format!("{}: {name} is not a {origin:?} color", case.name));
         }
-        // Graphite uses lightness alone, including for status, speaker and CPUI colors.
-        if case.colors == ThemeColors::DEFAULT {
-            let mut check = |name: &str, color: Color| {
-                found.expect(color.r == color.g && color.g == color.b, || format!("Graphite: {name} has a hue"));
-            };
-            for (name, color, _) in roles(&p) {
-                check(name, color);
-            }
-            for (name, color) in projected(&case.theme.to_cpui_theme()) {
-                check(name, color);
-            }
-            check("running mark", ItemMark::Running.color(&case.theme));
-            for color in p.brand.steps().into_iter().chain(p.neutral.steps()) {
-                check("scale", color);
-            }
-            continue;
-        }
-        // In other dark themes the warning, failed and destructive colors are identical. In light themes
+        // In dark themes the warning, failed and destructive colors are identical; in light themes
         // danger stays fixed while warning and failed darken within their hues for light grounds.
         let same = KeptColors::LILAC;
         if light {
@@ -496,7 +507,7 @@ fn the_grounds_are_quiet_beside_the_accent() {
             [("canvas", p.canvas), ("rail", p.rail), ("surface", p.surface), ("surface_elevated", p.surface_elevated)]
         {
             let chroma = oklch(ground).chroma;
-            found.expect(chroma <= accent / 2.0 || (ground.r == ground.g && ground.g == ground.b), || {
+            found.expect(chroma <= accent / 2.0, || {
                 format!("{}: {name} chroma {chroma:.3} beside {accent:.3}", case.name)
             });
         }

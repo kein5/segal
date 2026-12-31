@@ -160,22 +160,22 @@ Use the **Liquid Glass** switch beside the theme picker to compare the [dashboar
 
 <p align="center"><img src="https://raw.githubusercontent.com/kein5/segal/main/assets/graphite.svg" width="900" alt="Graphite palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark the primary color at Brand 500 and the window background at Neutral 700."></p>
 
-Graphite is monochrome. Its Brand scale starts from `#adadad` and its Neutral scale from `#202020`. White outlines mark the primary color and window background.
+Graphite uses greys for backgrounds, text and ordinary controls. The Neutral scale starts from `#202020`. The Brand scale starts from `#9aa8f0` and highlights primary actions, selections and keyboard focus. White outlines mark the primary color and window background.
 
 <details><summary>Graphite hex values for all ten steps</summary>
 
 | Step | Brand | Neutral |
 | --- | --- | --- |
-| 50 | `#ececec` | `#fafafa` |
-| 100 | `#dfdfdf` | `#c9c9c9` |
-| 200 | `#d2d2d2` | `#a5a5a5` |
-| 300 | `#bfbfbf` | `#808080` |
-| 400 | `#acacac` | `#454545` |
-| 500 | `#969696` | `#373737` |
-| 600 | `#8d8d8d` | `#2b2b2b` |
-| 700 | `#6b6b6b` | `#1e1e1e` |
-| 800 | `#5e5e5e` | `#161616` |
-| 900 | `#434343` | `#0d0d0d` |
+| 50 | `#e9ecf8` | `#fafafa` |
+| 100 | `#dadff4` | `#c9c9c9` |
+| 200 | `#cad1ef` | `#a5a5a5` |
+| 300 | `#b3bde9` | `#808080` |
+| 400 | `#9ca8e1` | `#454545` |
+| 500 | `#8491d6` | `#373737` |
+| 600 | `#7a87cd` | `#2b2b2b` |
+| 700 | `#5b66a3` | `#1e1e1e` |
+| 800 | `#4f5994` | `#161616` |
+| 900 | `#363e73` | `#0d0d0d` |
 
 </details>
 
@@ -187,7 +187,7 @@ The primary button starts at Brand 500, lightens to 400 on hover and darkens to 
 | --- | --- | --- | --- |
 | Role | `primary` | `primary_hover` | `primary_active` |
 | Brand step | 500 | 400 | 600 |
-| Graphite | `#969696` | `#acacac` | `#8d8d8d` |
+| Graphite | `#8491d6` | `#9ca8e1` | `#7a87cd` |
 
 | Window | Background | Input fields and menus | Body text |
 | --- | --- | --- | --- |
@@ -195,7 +195,7 @@ The primary button starts at Brand 500, lightens to 400 on hover and darkens to 
 | Neutral step | 700 | 600 | 50 |
 | Graphite | `#1e1e1e` | `#2b2b2b` | `#fafafa` |
 
-Graphite uses `#f4f4f4` for success, `#d9d9d9` for warnings and `#b5b5b5` for errors. Pair each state with a label or an icon so readers can identify it without comparing shades.
+Graphite uses blue (`#9ca8e1`) for information, green (`#5fcf8c`) for success, amber (`#d4a162`) for warnings and red (`#e4938e`) for errors. Pair each state with a label or an icon so readers can identify it without relying on color.
 
 ## Ten rules for color
 
@@ -211,7 +211,7 @@ Graphite uses `#f4f4f4` for success, `#d9d9d9` for warnings and `#b5b5b5` for er
 
 ### Controls and depth
 
-5. Use the accent fill for primary actions. Use explicit labels for destructive actions such as deletion. The `state_failed` role adds red text in color themes.
+5. Use the accent fill for primary actions. Use explicit labels for destructive actions such as deletion. The `state_failed` role adds red text.
 
 6. Specify how each control looks in its normal, hover, pressed, selected, focused and disabled states.
 
