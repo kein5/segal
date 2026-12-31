@@ -268,16 +268,16 @@ impl SegalPalette {
 
     /// The Wisteria theme's neutral scale, derived from Dark Plum.
     pub const WISTERIA_NEUTRAL: SegalScale = SegalScale::new([
-        Color::hex(0xf7f7f7), // --dark_basic_text_color: Off-White
-        Color::hex(0xc7c4c9), // --vox_secondary_text
-        Color::hex(0xa3a1a6), // --vox_description_text
-        Color::hex(0x7f7c82), // --vox_field_border
-        Color::hex(0x454149), // --vox_border
-        Color::hex(0x36333a), // --dark_850_color
-        Color::hex(0x2b272e), // --vox_surface
-        Color::hex(0x1e1a21), // --vox_canvas
-        Color::hex(0x151218), // --vox_rail
-        Color::hex(0x0c0a0e), // --dark_1000_color
+        Color::hex(0xf3f3f4), // --dark_basic_text_color: Off-White
+        Color::hex(0xc3c2c3), // --vox_secondary_text
+        Color::hex(0x9f9ea0), // --vox_description_text
+        Color::hex(0x7c7b7d), // --vox_field_border
+        Color::hex(0x414042), // --vox_border
+        Color::hex(0x333234), // --dark_850_color
+        Color::hex(0x272628), // --vox_surface
+        Color::hex(0x1a191b), // --vox_canvas
+        Color::hex(0x131213), // --vox_rail
+        Color::hex(0x09090a), // --dark_1000_color
     ]);
 
     /// The Wisteria preset at compile time.

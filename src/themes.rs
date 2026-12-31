@@ -326,10 +326,18 @@ impl ThemeTokens {
     fn of(colors: ThemeColors) -> Self {
         let mut tokens = if colors == ThemeColors::LILAC { Self::stylesheet() } else { Self::derived(colors) };
         if colors != ThemeColors::DEFAULT && ALL_PRESETS.iter().any(|p| p.colors == colors) {
+            // Apply both reductions before rounding to sRGB. Keeping 30% of the
+            // previous tint leaves Beryl and Forest with distinct canvases.
             for name in NEUTRAL_STEPS {
                 let step = to_oklch(tokens.rgb(name));
+                // A smaller drop preserves field contrast on raised surfaces and
+                // selected rows, and keeps the composited focus ring on the rail.
+                let drop = match name {
+                    "--vox_field_border" | "--vox_rail" => 0.017,
+                    _ => 0.020,
+                };
                 tokens.0[index(name)] =
-                    from_oklch(Oklch { lightness: step.lightness - 0.01, chroma: step.chroma * 0.24, ..step });
+                    from_oklch(Oklch { lightness: step.lightness - drop, chroma: step.chroma * 0.072, ..step });
             }
             tokens.0[index("--vox_on_primary")] = tokens.rgb("--vox_canvas");
         }

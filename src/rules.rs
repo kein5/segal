@@ -291,9 +291,9 @@ fn every_scale_has_ten_steps_from_light_to_dark() {
     found.assert_none();
     // Wisteria keeps its brand accent and uses the muted plum canvas.
     let p = SegalPalette::lilac();
-    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1e1a21), "Wisteria canvas");
+    assert_eq!(p.neutral.get(Step::S700), Color::hex(0x1a191b), "Wisteria canvas");
     assert_eq!(p.brand.get(Step::S500), ThemeColors::LILAC.accent(), "Wisteria");
-    assert_eq!(p.neutral.get(Step::S50), Color::hex(0xf7f7f7), "Off-White");
+    assert_eq!(p.neutral.get(Step::S50), Color::hex(0xf3f3f4), "Off-White");
     assert_eq!(Step::ALL.map(Step::number), [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]);
 }
 
