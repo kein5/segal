@@ -340,8 +340,10 @@ function catalog() {
   const apiLabel = key => ({declarative:"view!", style:"style!"})[key] || t(key);
   const inGroup = (row, key) => key === "all" || row[6] === key;
   const groupLabel = key => key === "all" ? t("allComponents") : t(key);
+  const previewHeight = 176; // 32 for the badges and 144 for a standard sample.
   const order = ["buttons","badge","generic-badge","slider","tabs","waterfall","graph-canvas","table","search","working-field","theme-preview"];
   const rows = [...order.map(id => components.find(row => row[0] === id)), ...components.filter(row => !order.includes(row[0]))];
+  const badge = label => `<span data-frame="surface">${label}</span>`;
   const macros = Object.keys(filters);
   const label = key => apiLabel(key) + " " + components.filter(filters[key]).length;
   workbench(`<div class="category-rail" data-frame="categories" data-active="${groups.indexOf(category)}">
@@ -358,14 +360,12 @@ function catalog() {
         <button id="reset" data-frame="button">${t("reset")}</button></div>
       <div class="grid catalog">` + rows.map(row => {
       const [id, , , imperative, declarative,height] = row;
-      const tall = height > 144 || ["table","items","command","status-card","sidebar-group","empty","empty-search","field","textarea","theme-preview","dropdown-menu","popover","context-menu","combobox","select"].includes(id);
-      const size = tall ? 168 : 112;
-      return `<article class="tile ${id==="graph-canvas" ? "double" : ""}" data-frame="preview" data-active="${size}" style="--sample-height:${size}px">
-        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}" data-height="${height > 144 || ["waterfall","alert","message","fold","step-meter"].includes(id) ? height : size}">
+      return `<article class="tile ${id==="graph-canvas" ? "double" : ""}" data-frame="preview" data-active="${previewHeight}" style="--sample-height:${previewHeight}px">
+        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}" data-height="${height}">
           <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
         </div>
-        <div class="badges"><span data-frame="surface">${declarative ? "view!" : t("imperative")}</span>
-          ${imperative.includes("style!(") ? '<span data-frame="surface">style!</span>' : ""}</div>
+        <div class="badges">${badge(declarative ? "view!" : t("imperative"))}
+          ${imperative.includes("style!(") ? badge("style!") : ""}</div>
         <div class="caption"><h2><a href="#components/${id}" aria-describedby="purpose-${id}">${componentName(row)}</a></h2>
           <p id="purpose-${id}">${purposeOf(row)}</p></div>
         <code class="one-line" lang="en">${highlight(sampleLine(row))}</code></article>`;
@@ -703,6 +703,7 @@ function presets() {
 }
 
 function route() {
+  document.documentElement.classList.remove("booting");
   clearFrames();
   templateResize?.disconnect();
   templateResize = null;

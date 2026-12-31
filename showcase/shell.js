@@ -26,6 +26,7 @@ async function start() {
   try { stored = localStorage.getItem("segal-language"); } catch {}
   const lang = locale(new URL(location).searchParams.get("lang")) || locale(stored)
     || navigator.languages.map(locale).find(Boolean) || "en";
+  document.documentElement.lang = lang;
   if (lang !== "en") {
     try {
       const response = await fetch("i18n/" + lang + ".json");
@@ -33,7 +34,7 @@ async function start() {
     } catch { /* The inline English catalog also works offline. */ }
   }
   language.value = document.documentElement.lang = Object.keys(dictionary).length ? lang : "en";
-  language.previousElementSibling.textContent = languages[language.value][0] + " ▾";
+  language.previousElementSibling.textContent = languages[language.value][0];
   language.ariaLabel = t("language");
   pages.forEach(link => link.textContent = t(link.hash.slice(1)));
   document.querySelector("nav").ariaLabel = t("nav");

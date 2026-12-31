@@ -75,7 +75,7 @@ function sampleLine([id,,,rust,view]) {
   const calls = {
     items:"list.show::<()>", "status-card":"card.show", table:"table", "node-card-settings":"card.show",
     "tool-panel":"tool_panel", "tool-island":"tool_island", "tool-strip":"strip.show",
-    "bottom-bar":"bottom_bar", "detail-panel":"show_with_footer", "command-list":"list.show",
+    "bottom-bar":"bottom_bar", "window-frame":"window_frame", "detail-panel":"show_with_footer", "command-list":"list.show",
     "icon-controls":"toggle", "state-mark":"mark_turn"
   };
   const name = calls[id];

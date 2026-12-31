@@ -42,7 +42,7 @@ fn assert_pixels_identical(
     imperative: fn(&mut Ui<'_>, &SegalTheme),
     declarative: fn(&mut Ui<'_>, &SegalTheme),
 ) {
-    for preset in PRESETS {
+    for preset in ALL_PRESETS {
         let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
         let imp = render_pixels(theme, width, height, move |ui| {
             ui.column().fill().center().children(|ui| {
@@ -323,7 +323,7 @@ fn multi_section_gallery_screen_matches_imperative_pixels() {
             </scroll>
         });
     }
-    for preset in PRESETS {
+    for preset in ALL_PRESETS {
         let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
         let a = render_pixels(theme, 760.0, 520.0, move |ui| imp(ui, &theme));
         let b = render_pixels(theme, 760.0, 520.0, move |ui| dec(ui, &theme));
@@ -584,7 +584,7 @@ fn expanded_navigation_conversation_and_input_tags_match_imperative_pixels() {
         ui.local_mut("lang", || 0_u8, |v| *v = lang);
         ui.local_mut("voice", || "Aoi", |v| *v = voice);
     }
-    for preset in PRESETS {
+    for preset in ALL_PRESETS {
         let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
         let a = render_pixels(theme, 640.0, 520.0, move |ui| imp(ui, &theme));
         let b = render_pixels(theme, 640.0, 520.0, move |ui| dec(ui, &theme));
@@ -617,7 +617,7 @@ fn dialog_tag_and_button_on_response_match_imperative_pixels() {
             </col>
         });
     }
-    for preset in PRESETS {
+    for preset in ALL_PRESETS {
         let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
         let a = render_pixels(theme, 480.0, 320.0, move |ui| imp(ui, &theme));
         let b = render_pixels(theme, 480.0, 320.0, move |ui| dec(ui, &theme));
@@ -728,7 +728,7 @@ fn showcase_leaf_component_tags_match_imperative_pixels_across_all_presets() {
         ui.local_mut("cmd-page", || 0, |v| *v = page);
     }
 
-    for preset in PRESETS {
+    for preset in ALL_PRESETS {
         let theme = SegalTheme::from_colors(preset.colors).with_reduced_motion(true);
         let a = render_pixels(theme, 340.0, 560.0, move |ui| imp(ui, &theme));
         let b = render_pixels(theme, 340.0, 560.0, move |ui| dec(ui, &theme));

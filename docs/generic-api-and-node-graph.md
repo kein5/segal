@@ -13,8 +13,9 @@ Winc is licensed under GPL-3.0-or-later. This design draws only on the
 reported UX observations and patterns. We neither read nor imported its code.
 
 The six presets and two modes below describe the original proposal.
-The [current catalog](../src/themes.rs) has nine presets, six dark and
-three light. Each preset has one mode.
+The [current catalog](../src/themes.rs) has eleven presets, six dark and
+five light. Each preset has one mode. Use `ALL_PRESETS` for the full list.
+The original `PRESETS` array retains its nine entries.
 
 ## People and acceptance targets
 

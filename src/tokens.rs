@@ -1,9 +1,7 @@
 //! Segal's tokens for CPUI.
 //!
-//! The Lilac theme follows `DESIGN.md` and retains the original UI's colors:
-//! Dark Plum (`#261633`), Lilac (`#a47af5`), and Off-White (`#fafafc`). The palettes of the
-//! other themes, the default Graphite among them, are derived from two colors in
-//! [`crate::themes`].
+//! Lilac retains its original accent and uses a muted plum neutral scale.
+//! [`crate::themes`] derives the preset palettes from their base and accent colors.
 //!
 //! A theme's colors come in three layers. Two scales of ten steps hold every color the theme
 //! has: [`SegalPalette::brand`], from its accent color, and [`SegalPalette::neutral`], from its
@@ -111,9 +109,9 @@ pub struct SegalPalette {
     /// and the keyboard focus. Step 500 is the accent color of the Lilac theme.
     pub brand: SegalScale,
     /// The ten steps of the base color: the grounds, the edges, the text and the shadows.
-    /// Step 700 is the base color of the Lilac theme (Dark Plum).
+    /// Step 700 supplies the canvas in dark themes.
     pub neutral: SegalScale,
-    /// Main workspace background (neutral 700, `--vox_canvas`, Dark Plum).
+    /// Main workspace background (neutral 700, `--vox_canvas`).
     pub canvas: Color,
     /// Navigation rail background (neutral 800, `--vox_rail`).
     pub rail: Color,
@@ -143,7 +141,7 @@ pub struct SegalPalette {
     /// Fill of the selected item of a navigation list (brand 900, `--primary_900_color`); the
     /// text on it reaches 4.5:1.
     pub selected: Color,
-    /// Text and icons drawn on a primary Lilac fill (`--vox_on_primary`, Dark Plum, 5.4:1):
+    /// Text and icons drawn on a primary Lilac fill (`--vox_on_primary`):
     /// neutral 700, made darker in a theme whose fills need it.
     pub on_primary: Color,
     /// Keyboard focus ring (brand 200, `--vox_focus`).
@@ -268,21 +266,21 @@ impl SegalPalette {
         Color::hex(0x4e2888), // --primary_900_color
     ]);
 
-    /// The Lilac theme's neutral scale, built around Dark Plum.
+    /// The Lilac theme's neutral scale, derived from Dark Plum.
     pub const LILAC_NEUTRAL: SegalScale = SegalScale::new([
-        Color::hex(0xfafafc), // --dark_basic_text_color: Off-White
-        Color::hex(0xcfc4d6), // --vox_secondary_text
-        Color::hex(0xaba0b5), // --vox_description_text
-        Color::hex(0x877a94), // --vox_field_border
-        Color::hex(0x4e3d5d), // --vox_border
-        Color::hex(0x3f2f4e), // --dark_850_color
-        Color::hex(0x332341), // --vox_surface
-        Color::hex(0x261633), // --vox_canvas: Dark Plum
-        Color::hex(0x1c0f27), // --vox_rail
-        Color::hex(0x12081a), // --dark_1000_color
+        Color::hex(0xf7f7f7), // --dark_basic_text_color: Off-White
+        Color::hex(0xc7c4c9), // --vox_secondary_text
+        Color::hex(0xa3a1a6), // --vox_description_text
+        Color::hex(0x7f7c82), // --vox_field_border
+        Color::hex(0x454149), // --vox_border
+        Color::hex(0x36333a), // --dark_850_color
+        Color::hex(0x2b272e), // --vox_surface
+        Color::hex(0x1e1a21), // --vox_canvas
+        Color::hex(0x151218), // --vox_rail
+        Color::hex(0x0c0a0e), // --dark_1000_color
     ]);
 
-    /// The palette of the Lilac theme, from `DESIGN.md`.
+    /// The Lilac preset at compile time.
     pub const fn lilac() -> Self {
         let neutral = Self::LILAC_NEUTRAL;
         Self::from_scales(Self::LILAC_BRAND, neutral, neutral.get(Step::S700), KeptColors::LILAC)
@@ -800,7 +798,7 @@ mod tests {
             assert!(contrast_ratio(p.speaker_c, ground) >= 4.5);
             assert!(contrast_ratio(p.speaker_d, ground) >= 4.5);
         }
-        // Dark Plum on Lilac reaches >= 5.0:1 (DESIGN.md quotes 5.4:1).
+        // Text on the primary fill reaches 5:1.
         assert!(contrast_ratio(p.on_primary, p.primary) >= 5.0);
         // Field border reaches >= 3.5:1 on surface and >= 3.0:1 on canvas and rail.
         assert!(contrast_ratio(p.field_border, p.surface) >= 3.5);
@@ -918,7 +916,7 @@ mod tests {
 
     #[test]
     fn dense_settings_and_graph_roles_follow_each_preset() {
-        for preset in crate::PRESETS {
+        for preset in crate::ALL_PRESETS {
             let theme = SegalTheme::from_colors(preset.colors);
             let light = preset.colors.is_light();
             let p = theme.palette;

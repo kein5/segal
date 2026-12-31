@@ -1,7 +1,7 @@
 //! Run with `cargo run --locked --example gallery`.
 use cpui::{App, Options, Ui};
 use segal_cpui::{
-    AvatarSize, ConfirmDialog, EditMode, FontConfig, PRESETS, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape,
+    ALL_PRESETS, AvatarSize, ConfirmDialog, EditMode, FontConfig, RadioLayout, ReadoutTone, SegalTheme, SkeletonShape,
     SpinnerSize, SwitchOptions, ThemeColors, ToastPlacement, ToastTone, avatar, checkbox, combobox, confirm_dialog,
     input, kbd, place_toasts, progress, radio_group, scaled_switch, section_header, setting_group, setting_row,
     skeleton, slider, spinner, status_badge, status_readout, table, textarea, toast, tooltip,
@@ -56,7 +56,8 @@ impl App for Gallery {
                 section_header(ui, theme, "SEGAL gallery", Some("Resize the window to compare settings layouts."));
                 setting_group(ui, theme, "Appearance", |ui| {
                     setting_row(ui, theme, "Theme", None, |ui| {
-                        let themes = PRESETS.map(|preset| (preset.colors, preset.name()));
+                        let themes =
+                            ALL_PRESETS.iter().map(|preset| (preset.colors, preset.name())).collect::<Vec<_>>();
                         combobox(ui, theme, "Theme", "Choose a theme", &mut colors, &themes);
                     });
                     setting_row(ui, theme, "UI scale", None, |ui| {
@@ -224,7 +225,7 @@ fn keyboard_changes_the_preview() {
     }
     key(Key::Tab);
     key(Key::Space);
-    let colors = PRESETS[1].colors;
+    let colors = ALL_PRESETS[1].colors;
     let palette = SegalTheme::from_colors(colors).palette;
     assert_eq!(app.colors, colors);
     assert_eq!(ctx.theme().background, palette.canvas);
@@ -236,7 +237,7 @@ fn keyboard_changes_the_preview() {
 #[test]
 fn resetting_the_preview_requires_confirmation_and_keeps_accessibility_settings() {
     use cpui::{Context, Key, Offscreen};
-    let colors = PRESETS[1].colors;
+    let colors = ALL_PRESETS[1].colors;
     let theme = SegalTheme::from_colors(colors).with_ui_scaling(125).with_reduced_motion(true);
     let mut app = Gallery { colors, theme, notice: ToastTone::Warning, ..Default::default() };
     let mut ctx = Context::new(theme.to_cpui_theme());

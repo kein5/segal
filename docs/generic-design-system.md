@@ -7,8 +7,8 @@ Use that window as the independent test consumer. Use ASTAROT to test upgrades
 of a real application.
 
 The six presets and two modes below describe the original proposal.
-The [current catalog](../src/themes.rs) has nine presets, six dark and
-three light. Each preset has one mode.
+The [current catalog](../src/themes.rs) has eleven presets, six dark and
+five light. Each preset has one mode.
 
 ## Where the boundary belongs
 
@@ -53,8 +53,8 @@ for an icon with an accessible name.
 | Application policy | Keep font selection, fallback, status display and desktop frame drawing. Move settings keys, restart decisions, packaged directory conventions and product copy to the host. | Keep current entry points until callers migrate. Let the host supply font sources, translated strings and window actions. |
 
 Graphite is the default since the decision of 23 December 2026. The former
-default, Dark Studio, is now called Lilac and stays in the chooser with the same
-colors and the same ID, `dark_plum`. A host can choose another preset on first
+default, Dark Studio, is now called Lilac. It retains its accent and saved ID
+(`dark_plum`) with a softer plum tint. A host can choose another preset on first
 launch. To compare screens before and after the dependency migration, name the
 same preset in both builds.
 
