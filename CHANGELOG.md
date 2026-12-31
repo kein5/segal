@@ -2,10 +2,10 @@
 
 ## 0.6.0 - 2026-12-31
 
-- Segal now uses CPUI 0.5.0 by default. Apps on CPUI 0.4.1 through 0.4.3 can [disable default features and enable `cpui-04`](README.md#getting-started).
+- Segal now uses CPUI 0.5.0 by default. Apps on CPUI 0.4.1 or 0.4.2 can [disable default features and enable `cpui-04`](README.md#getting-started).
 - Import `segal_cpui::cpui` to use the same CPUI types as Segal and its macros.
 - Use CPUI 0.5's native tab scrolling to keep the selected tab in view.
-- Add Airmail and Petal to the light themes and soften dark neutral colors.
+- The `cpui-04` feature now also accepts CPUI 0.4.3. Existing 0.4.1 and 0.4.2 lockfiles still work.
 - Align unlabeled switches at the end of rows with CPUI 0.5's centered track.
 
 ## 0.5.1 - 2026-12-29
