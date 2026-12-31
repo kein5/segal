@@ -138,7 +138,7 @@ Choose from twelve presets or supply your own base and accent colors. Graphite i
 | Papyrus | Yellowed paper with brown accents |
 | Diurnal | Cool white with indigo accents |
 | Celeste | Pale sky blue with blue accents |
-| Sakura | Pale pink with rose accents |
+| Sakura | Cherry blossom pink with deeper pink buttons for white labels |
 | Wisteria | Pale lavender with violet accents |
 
 Use `ALL_PRESETS` for theme pickers. `PRESETS` keeps its nine-entry length. Save IDs because the order can change.

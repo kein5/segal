@@ -3,8 +3,8 @@
 //! Renamed presets accept their former saved IDs. The old Rose ID selects Amber's orange palette.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
 //! of primary actions, selections and keyboard focus. Dark themes start each step
-//! from the Lilac scale (`DESIGN.md` "Colors"). Amber lifts its orange fills and tints. Light themes
-//! keep the same lightest-to-darkest scale order (50 to 900) and map grounds to the light end and
+//! from the Lilac scale (`DESIGN.md` "Colors"). Amber lifts its orange fills and Burgundy softens its wine red.
+//! Light themes keep the same lightest-to-darkest scale order (50 to 900) and map grounds to the light end and
 //! text, borders and focus to the darker end. A step that misses a contrast `DESIGN.md` asks for
 //! is then made lighter or darker within its hue until it reaches it. Status colors have their own
 //! palette so a primary action cannot double as a warning or a connection indicator.
@@ -38,6 +38,7 @@ pub struct ThemeColors {
 impl ThemeColors {
     /// The colors of the default theme, Graphite.
     pub const DEFAULT: Self = Self::from_rgb(0x202020, 0x9aa8f0);
+    const BURGUNDY: Self = Self::from_rgb(0x410c1b, 0x97344d);
     const AMBER: Self = Self::from_rgb(0x321d08, 0xff9414);
     /// Dark Plum and Lilac, the brand colors [`TOKENS`] was made for (`DESIGN.md` "Colors"). The
     /// other dark themes, the default too, are derived from the tokens of these two.
@@ -170,12 +171,12 @@ pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: "nocturnal", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: "indigo", colors: ThemeColors::from_rgb(0x33166b, 0x8051db) },
-    ThemePreset { id: "burgundy", colors: ThemeColors::from_rgb(0x410c1b, 0xa33150) },
+    ThemePreset { id: "burgundy", colors: ThemeColors::BURGUNDY },
     ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
     ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
     ThemePreset { id: "celeste", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
-    ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xb13270).with_light(true) },
+    ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xff82ad).with_light(true) },
     ThemePreset { id: "wisteria", colors: ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true) },
 ];
 
@@ -406,7 +407,7 @@ fn index(token: &str) -> usize {
 }
 
 /// Move a Lilac step to the target hue, scaling its chroma relative to the seed.
-/// Only Amber changes the starting lightness of the brighter accent steps.
+/// Amber lifts the bright fills and Burgundy dims them slightly.
 fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     let (from, to) = match source {
         Source::Base => (ThemeColors::LILAC.base, colors.base),
@@ -420,6 +421,8 @@ fn derive(value: Rgb, source: Source, colors: ThemeColors) -> Rgb {
     // distance from white. Leave the deep fills below 0.60 dark for pale text.
     let lightness = if colors == ThemeColors::AMBER && source == Source::Accent && step.lightness >= 0.60 {
         1.0 - (1.0 - step.lightness) * (1.0 - to.lightness) / (1.0 - from.lightness)
+    } else if colors == ThemeColors::BURGUNDY && source == Source::Accent && step.lightness >= 0.60 {
+        step.lightness - 0.014
     } else {
         step.lightness
     };
@@ -519,8 +522,9 @@ impl SegalPalette {
         // Light brand tints (50..300), with step 100 as the selection fill.
         let b50 = make_step(0.955, accent.chroma * 0.16, accent.hue);
         let b100 = make_step(0.922, accent.chroma * 0.28, accent.hue);
+        let sakura = id == "sakura";
         let b200 = make_step(0.840, accent.chroma * 0.45, accent.hue);
-        let b300 = make_step(0.720, accent.chroma * 0.72, accent.hue);
+        let b300 = if sakura { colors.accent } else { make_step(0.720, accent.chroma * 0.72, accent.hue) };
 
         let row = tint_over(to_color(b100).alpha(crate::item_list::SELECTED_GROUND), to_color(n300));
         let selected_row = rgb_of(row);
@@ -555,15 +559,17 @@ impl SegalPalette {
 
         // Dark brand roles (400..900), strictly decreasing in OKLCH lightness.
         let on_primary = n50;
-        let b400 = darken_until(0.544, accent.chroma * 0.95, accent.hue, &|c| contrast(on_primary, c) >= 4.5);
-        // Deepen the plum fill without changing Sakura's hue or its pale tints.
-        let primary_lightness: f64 = if id == "sakura" { 0.46 } else { 0.496 };
-        let b500_start = primary_lightness.min(to_oklch(b400).lightness - 0.035);
+        // Use the spring pink seed directly at 300. For button fills, start
+        // bright and stop at the contrast needed for the white labels.
+        let (hover, primary, pressed): (f64, f64, f64) =
+            if sakura { (0.60, 0.57, 0.49) } else { (0.544, 0.496, 0.444) };
+        let b400 = darken_until(hover, accent.chroma * 0.95, accent.hue, &|c| contrast(on_primary, c) >= 4.5);
+        let b500_start = primary.min(to_oklch(b400).lightness - if sakura { 0.02 } else { 0.035 });
         let b500 = darken_until(b500_start, accent.chroma, accent.hue, &|c| {
             contrast(c, n100) >= 4.5 && contrast(on_primary, c) >= 5.0 && contrast(c, selected_row) >= 3.0
         });
         let active_tint_bg = blend(b500, n100, 0x29 as f32 / 255.0);
-        let b600_start = (primary_lightness - 0.052).min(to_oklch(b500).lightness - 0.035);
+        let b600_start = pressed.min(to_oklch(b500).lightness - 0.035);
         let b600 = darken_until(b600_start, accent.chroma, accent.hue, &|c| {
             contrast(on_primary, c) >= 4.5
                 && [n100, n200, n300, active_tint_bg].into_iter().all(|g| contrast(c, g) >= 4.5)
@@ -772,7 +778,7 @@ mod tests {
             let current = match expected[1] {
                 "graphite" => ThemeColors::from_rgb(0x202020, 0x9aa8f0),
                 "dark_plum" => ThemeColors::from_rgb(0x33166b, 0x8051db),
-                "lagoon" => ThemeColors::from_rgb(0x410c1b, 0xa33150),
+                "lagoon" => ThemeColors::from_rgb(0x410c1b, 0x97344d),
                 "rose" => ThemeColors::from_rgb(0x321d08, 0xff9414),
                 _ => original,
             };
@@ -871,6 +877,19 @@ mod tests {
     }
 
     #[test]
+    fn burgundy_softens_the_wine_red_and_sakura_uses_a_brighter_pink() {
+        let burgundy = SegalTheme::for_setting("burgundy", "#123456", "#abcdef").palette;
+        let sakura = SegalTheme::for_setting("sakura", "#123456", "#abcdef").palette;
+        let tone = |fill: Color| to_oklch([fill.r, fill.g, fill.b].map(|v| (v * 255.0).round() as u8));
+        let wine = tone(burgundy.primary);
+        let old = to_oklch(from_u32(0xe16a84));
+        assert!(wine.lightness < old.lightness && wine.chroma < old.chroma);
+        assert!(hue_apart(old.hue, wine.hue) < 2.0);
+        assert_eq!(sakura.brand.get(crate::tokens::Step::S300), Color::hex(0xff82ad));
+        assert!(tone(sakura.primary).lightness > to_oklch(from_u32(0x99175c)).lightness + 0.09);
+    }
+
+    #[test]
     fn wisteria_selects_the_light_lavender_preset() {
         let lavender = ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true);
         assert_eq!(ThemeColors::for_setting("wisteria", "#123456", "#abcdef"), lavender);
@@ -920,7 +939,7 @@ mod tests {
 
     #[test]
     fn pastel_presets_use_their_documented_fills_on_near_white_canvases() {
-        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0x99175c), ("wisteria", 0x7143b6)] {
+        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0xba4471), ("wisteria", 0x7143b6)] {
             let palette = SegalTheme::for_setting(id, "#123456", "#abcdef").palette;
             assert_eq!(palette.primary, Color::hex(primary), "{id}");
             let c = palette.canvas;
