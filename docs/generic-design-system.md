@@ -183,7 +183,7 @@ records the 21 December approval for `cpui`, `cpui-icons` and `cpui-render` at 0
 waives the wait only for dependencies resolved by a fresh user install.
 
 Segal 0.6 defaults to CPUI 0.5.0. The optional `cpui-04` feature supports
-0.4.1 and 0.4.2 with default features off. The lockfile selects 0.4.2 for that feature.
+0.4.1 through 0.4.3 with default features off. The lockfile selects 0.4.2 for that feature.
 CPUI types cross public signatures.
 Document each SEGAL and CPUI pair. Test the next pair in a downstream app
 before changing the range. Treat a change that excludes current callers as
