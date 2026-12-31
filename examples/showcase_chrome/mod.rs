@@ -123,12 +123,12 @@ fn workbench(ui: &mut Ui<'_>, f: &mut Frame) {
                 if !narrow {
                     vertical_separator(ui, t);
                 }
-                let panel = ui.column().h_fill().bg(t.palette.rail);
+                let panel = Style::column().h_fill().bg(t.palette.rail);
                 let panel = if narrow { panel.w_fill() } else { panel.w((width * 0.24).clamp(280., 345.)) };
-                panel.children(|ui| {
+                ui.container(t.panel_background(panel)).children(|ui| {
                     slots.place(ui, Style::row().w_fill().h(48));
                     separator(ui, t);
-                    slots.place(ui, Style::column().fill().bg(t.palette.canvas));
+                    slots.place(ui, t.panel_background(Style::column().fill().bg(t.palette.canvas)));
                     separator(ui, t);
                     slots.place(ui, Style::row().w_fill().h(90).bg(t.palette.surface));
                 });
@@ -186,7 +186,7 @@ impl App for Frame {
                 let bg = if self.kind == "code" { p.rail } else { p.surface };
                 let radius = if self.kind == "grid" { t.radii.group } else { t.radii.control };
                 let style = Style::column().fill().bg(bg).rounded(radius).border(1., p.border).overflow_hidden();
-                group(ui, style, "Panel", |ui| {
+                group(ui, t.panel_background(style), "Panel", |ui| {
                     if self.kind == "grid" {
                         let columns = self.choice;
                         for row in 0..4 / columns {
@@ -253,6 +253,26 @@ mod tests {
                 assert_eq!(center(20), center(height - 2));
                 assert_ne!(center(20), center(height + 12));
             }
+        }
+    }
+
+    #[test]
+    fn glass_repaints_panels_without_moving_browser_controls() {
+        let theme = SegalTheme::default();
+        for (kind, width, height, active, choice) in [
+            ("workbench", 1320, 616, 0, 1),
+            ("workbench", 292, 560, 0, 2),
+            ("categories", 208, 536, 0, 0),
+            ("preview", 320, 220, 144, 0),
+            ("grid", 960, 680, 0, 2),
+            ("code", 320, 238, 0, 0),
+        ] {
+            let frame = |glass| render(kind, theme.with_glass(glass), width, height, active, choice).unwrap();
+            let (plain, slots) = frame(false);
+            let (tinted, glass_slots) = frame(true);
+            assert_eq!(slots, glass_slots, "{kind}");
+            let changed = plain.iter().zip(tinted).filter(|(a, b)| **a != *b).count();
+            assert!(changed > plain.len() / 10, "{kind}: {changed} pixels");
         }
     }
 

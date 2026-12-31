@@ -60,7 +60,8 @@ impl Screen for ListDetail {
         app_root(ui, theme, |ui| {
             ui.row().fill().children(|ui| {
                 let list_w = item_sidebar_width(LOGICAL_W).max(256.0);
-                ui.column().w(list_w).h_fill().p(10.0).gap(10.0).bg(p.rail).children(|ui| {
+                let rail = cpui::Style::column().w(list_w).h_fill().p(10.0).gap(10.0).bg(p.rail);
+                ui.container(theme.panel_background(rail)).children(|ui| {
                     ui.row().w_fill().px(6.0).pt(6.0).items_center().justify_between().children(|ui| {
                         ui.row().items_center().gap(6.0).children(|ui| {
                             ui.text("Profiles")

@@ -13,11 +13,13 @@ impl Dashboard {
     }
 }
 
-fn surface_card(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&mut Ui<'_>)) {
+fn card_style(theme: &SegalTheme) -> cpui::Style {
     let p = theme.palette;
-    let panel =
-        cpui::Style::column().w_fill().p(18.0).gap(10.0).bg(p.surface).border(1.0, p.border).rounded(theme.radii.group);
-    theme.control_group(ui, panel, body);
+    cpui::Style::column().p(18.).bg(p.surface).border(1., p.border).rounded(theme.radii.group)
+}
+
+fn surface_card(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&mut Ui<'_>)) {
+    theme.control_group(ui, card_style(theme).w_fill().gap(10.), body);
 }
 
 impl Screen for Dashboard {
@@ -131,133 +133,113 @@ impl Screen for Dashboard {
                     });
 
                     ui.row().w_fill().gap(theme.spacing.medium).items_stretch().children(|ui| {
-                        ui.column()
-                            .w(500.0)
-                            .p(18.0)
-                            .gap(12.0)
-                            .bg(p.surface)
-                            .border(1.0, p.border)
-                            .rounded(theme.radii.group)
-                            .children(|ui| {
-                                ui.row().w_fill().items_center().justify_between().children(|ui| {
-                                    ui.text("Pipeline timing")
-                                        .text_size(theme.typography.subheading)
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(p.text);
-                                    ui.text("380 ms")
-                                        .mono()
-                                        .text_size(theme.typography.description)
-                                        .text_color(p.description_text);
-                                });
-                                let s1 = [WaterfallSpan {
+                        theme.control_group(ui, card_style(theme).w(500.0).gap(12.), |ui| {
+                            ui.row().w_fill().items_center().justify_between().children(|ui| {
+                                ui.text("Pipeline timing")
+                                    .text_size(theme.typography.subheading)
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(p.text);
+                                ui.text("380 ms")
+                                    .mono()
+                                    .text_size(theme.typography.description)
+                                    .text_color(p.description_text);
+                            });
+                            let s1 = [WaterfallSpan {
+                                kind: SpanKind::Work,
+                                start: 0,
+                                end: 55,
+                                color: p.primary,
+                                label: "55 ms",
+                            }];
+                            let s2 = [
+                                WaterfallSpan { kind: SpanKind::Wait, start: 55, end: 80, color: p.border, label: "" },
+                                WaterfallSpan {
                                     kind: SpanKind::Work,
-                                    start: 0,
-                                    end: 55,
-                                    color: p.primary,
+                                    start: 80,
+                                    end: 295,
+                                    color: p.speaker_a,
+                                    label: "215 ms",
+                                },
+                            ];
+                            let s3 = [
+                                WaterfallSpan {
+                                    kind: SpanKind::Work,
+                                    start: 295,
+                                    end: 350,
+                                    color: p.speaker_c,
                                     label: "55 ms",
-                                }];
-                                let s2 = [
-                                    WaterfallSpan {
-                                        kind: SpanKind::Wait,
-                                        start: 55,
-                                        end: 80,
-                                        color: p.border,
-                                        label: "",
-                                    },
-                                    WaterfallSpan {
-                                        kind: SpanKind::Work,
-                                        start: 80,
-                                        end: 295,
-                                        color: p.speaker_a,
-                                        label: "215 ms",
-                                    },
-                                ];
-                                let s3 = [
-                                    WaterfallSpan {
-                                        kind: SpanKind::Work,
-                                        start: 295,
-                                        end: 350,
-                                        color: p.speaker_c,
-                                        label: "55 ms",
-                                    },
-                                    WaterfallSpan {
-                                        kind: SpanKind::Estimate,
-                                        start: 350,
-                                        end: 380,
-                                        color: p.speaker_c,
-                                        label: "est.",
-                                    },
-                                ];
-                                let lanes = [
-                                    WaterfallLane {
-                                        name: "Capture",
-                                        spans: &s1,
-                                        mark: None,
-                                        note: "",
-                                        detail: "Capture: 0 to 55 ms",
-                                    },
-                                    WaterfallLane {
-                                        name: "Inference",
-                                        spans: &s2,
-                                        mark: Some((295, "Ready")),
-                                        note: "",
-                                        detail: "Inference: 80 to 295 ms",
-                                    },
-                                    WaterfallLane {
-                                        name: "Output",
-                                        spans: if self.show_estimates { &s3 } else { &s3[..1] },
-                                        mark: None,
-                                        note: "",
-                                        detail: "Output: 295 to 380 ms",
-                                    },
-                                ];
-                                Waterfall {
-                                    label: "Pipeline timing",
-                                    lanes: &lanes,
-                                    least: 400,
-                                    format: &|ms| format!("{ms} ms"),
-                                }
-                                .show(ui, theme);
-                            });
+                                },
+                                WaterfallSpan {
+                                    kind: SpanKind::Estimate,
+                                    start: 350,
+                                    end: 380,
+                                    color: p.speaker_c,
+                                    label: "est.",
+                                },
+                            ];
+                            let lanes = [
+                                WaterfallLane {
+                                    name: "Capture",
+                                    spans: &s1,
+                                    mark: None,
+                                    note: "",
+                                    detail: "Capture: 0 to 55 ms",
+                                },
+                                WaterfallLane {
+                                    name: "Inference",
+                                    spans: &s2,
+                                    mark: Some((295, "Ready")),
+                                    note: "",
+                                    detail: "Inference: 80 to 295 ms",
+                                },
+                                WaterfallLane {
+                                    name: "Output",
+                                    spans: if self.show_estimates { &s3 } else { &s3[..1] },
+                                    mark: None,
+                                    note: "",
+                                    detail: "Output: 295 to 380 ms",
+                                },
+                            ];
+                            Waterfall {
+                                label: "Pipeline timing",
+                                lanes: &lanes,
+                                least: 400,
+                                format: &|ms| format!("{ms} ms"),
+                            }
+                            .show(ui, theme);
+                        });
 
-                        ui.column()
-                            .w_fill()
-                            .p(18.0)
-                            .gap(12.0)
-                            .bg(p.surface)
-                            .border(1.0, p.border)
-                            .rounded(theme.radii.group)
-                            .children(|ui| {
-                                ui.row().w_fill().items_center().justify_between().children(|ui| {
-                                    ui.text("Workers")
-                                        .text_size(theme.typography.subheading)
-                                        .font_weight(FontWeight::SEMIBOLD)
-                                        .text_color(p.text);
-                                    ui.text("2 active")
-                                        .text_size(theme.typography.description)
-                                        .text_color(p.description_text);
-                                });
-                                let cols =
-                                    [TableColumn::new("Worker"), TableColumn::new("Load"), TableColumn::new("Status")];
-                                let workers = [
-                                    ("Audio ingest", "12%", ReadoutTone::Active, "Running"),
-                                    ("Transcriber", "64%", ReadoutTone::Active, "Running"),
-                                    ("Exporter", "-", ReadoutTone::Info, "Idle"),
-                                ];
-                                table(
-                                    ui,
-                                    theme,
-                                    &cols,
-                                    if self.active_only { 2 } else { workers.len() },
-                                    &mut self.selected_worker,
-                                    |row, i| {
-                                        let (name, load, tone, st) = workers[i];
-                                        row.text(name);
-                                        row.text(load);
-                                        row.cell(|ui| status_badge(ui, theme, tone, st));
-                                    },
-                                );
+                        theme.control_group(ui, card_style(theme).w_fill().gap(12.), |ui| {
+                            ui.row().w_fill().items_center().justify_between().children(|ui| {
+                                ui.text("Workers")
+                                    .text_size(theme.typography.subheading)
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(p.text);
+                                ui.text("2 active")
+                                    .text_size(theme.typography.description)
+                                    .text_color(p.description_text);
                             });
+                            let cols =
+                                [TableColumn::new("Worker"), TableColumn::new("Load"), TableColumn::new("Status")];
+                            let workers = [
+                                ("Audio ingest", "12%", ReadoutTone::Active, "Running"),
+                                ("Transcriber", "64%", ReadoutTone::Active, "Running"),
+                                ("Exporter", "-", ReadoutTone::Info, "Idle"),
+                            ];
+                            table(
+                                ui,
+                                theme,
+                                &cols,
+                                if self.active_only { 2 } else { workers.len() },
+                                &mut self.selected_worker,
+                                |row, i| {
+                                    let (name, load, tone, st) = workers[i];
+                                    row.text(name);
+                                    row.text(load);
+                                    row.cell(|ui| status_badge(ui, theme, tone, st));
+                                },
+                            );
+                        });
                     });
 
                     ui.row().w_fill().pt(4.0).items_center().justify_between().gap(theme.spacing.medium).children(

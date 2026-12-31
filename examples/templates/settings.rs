@@ -32,7 +32,8 @@ impl Settings {
 
         app_root(ui, theme, |ui| {
             ui.row().fill().children(|ui| {
-                ui.column().w(sidebar_width(theme)).h_fill().bg(p.rail).children(|ui| {
+                let rail = cpui::Style::column().w(sidebar_width(theme)).h_fill().bg(p.rail);
+                ui.container(theme.panel_background(rail)).children(|ui| {
                     ui.row().w_fill().px(18.0).pt(22.0).pb(10.0).children(|ui| {
                         ui.text("Settings")
                             .text_size(theme.typography.title)

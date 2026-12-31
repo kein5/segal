@@ -1,6 +1,10 @@
 /* The canvas supplies the surface. Keep text selectable and controls native. */
 [data-frame] { position:relative; isolation:isolate; font-size:14px }
 .chrome { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:-1 }
+/* Clip the opaque canvas corners where a glass panel shows through. */
+[data-glass] [data-frame]:not([data-frame="categories"]) > .chrome { border-radius:var(--radius-control) }
+[data-glass] :is(.bench,.evidence,.catalog .tile) { border-radius:var(--radius-group) }
+[data-glass] :is(.bench,.evidence,.catalog .tile) > .chrome { border-radius:inherit }
 .painted > [data-slot] { position:absolute; margin:0 }
 [data-frame] :is(button,input),button[data-frame],.bench pre,.evidence pre,
 .catalog .tile,.catalog .stage,.viewport .stage,.evidence .stage,.catalog-rail {

@@ -15,8 +15,9 @@ pub fn preview_card<A, B>(
 ) -> (A, B) {
     let p = theme.palette;
     let frame = Style::column().fill().bg(p.surface).rounded(theme.radii.group).border(1., p.border).overflow_hidden();
-    group(ui, frame, label, |ui| {
-        let a = ui.column().w_fill().h(preview_height).bg(p.canvas).children(preview);
+    group(ui, theme.panel_background(frame), label, |ui| {
+        let stage = Style::column().w_fill().h(preview_height).bg(p.canvas);
+        let a = ui.container(theme.panel_background(stage)).children(preview);
         separator(ui, theme);
         let b = ui.column().fill().p(theme.spacing.small).gap(theme.spacing.xsmall).children(caption);
         (a, b)

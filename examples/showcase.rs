@@ -108,16 +108,17 @@ impl App for Sample {
         if self.dropdown {
             ui.with_theme(self.theme.to_settings_cpui_theme(), |ui| {
                 let tall = ui.window_size().1 >= 2. * height("dropdown-menu");
-                let column = ui.column().fill();
+                let column = self.theme.panel_background(cpui::Style::column().fill());
                 let column = if tall { column.center() } else { column.pt(6.).pl(54.) };
-                column.children(|ui| draw(ui, &self.theme));
+                ui.container(column).children(|ui| draw(ui, &self.theme));
             });
             return;
         }
         let Some(width) = self.width else {
             return draw(ui, &self.theme);
         };
-        ui.column().fill().center().children(|ui| {
+        let stage = self.theme.panel_background(cpui::Style::column().fill().center());
+        ui.container(stage).children(|ui| {
             ui.column().w(width).items_center().children(|ui| draw(ui, &self.theme));
         });
     }
@@ -1927,9 +1928,17 @@ mod tests {
             let glass = base.with_glass(true);
             assert_eq!(glass.palette, base.palette);
             assert_eq!(glass.with_glass(false), base);
-            for panel in ["dashboard", "settings"] {
+            for panel in ["shell", "setup", "profiles", "dashboard", "settings"] {
                 let plain = templates::snapshot(panel, base).unwrap();
-                assert_ne!(plain, templates::snapshot(panel, glass).unwrap(), "{id} {panel}");
+                let tinted = templates::snapshot(panel, glass).unwrap();
+                let changed = plain.iter().zip(&tinted).filter(|(a, b)| a != b).count();
+                // A changed icon or border alone should not pass for a glass panel.
+                assert!(changed > plain.len() / 10, "{id} {panel}: {changed} pixels");
+                if panel == "setup" {
+                    // Check the modal itself, independently of the dimmed sidebar.
+                    let center = |pixels: &[u32]| pixels[300 * 960 + 480];
+                    assert_ne!(center(&plain), center(&tinted), "{id} dialog");
+                }
             }
         }
     }
@@ -2043,10 +2052,12 @@ mod web {
         height: u32,
         active: usize,
         choice: usize,
+        glass: bool,
         slots: &mut [f32],
     ) -> Result<Vec<u8>, JsValue> {
-        let (pixels, layout) = showcase_chrome::render(kind, theme(preset, true)?, width, height, active, choice)
-            .ok_or("Invalid surface")?;
+        let (pixels, layout) =
+            showcase_chrome::render(kind, theme(preset, true)?.with_glass(glass), width, height, active, choice)
+                .ok_or("Invalid surface")?;
         slots.get_mut(..layout.len()).ok_or("Not enough slots")?.copy_from_slice(&layout);
         Ok(rgba(pixels))
     }

@@ -248,7 +248,7 @@ pub fn sidebar<R>(
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> R {
     let style = Style::column().w(width.max(0.0)).h_fill().bg(theme.palette.rail);
-    region(ui, style, Role::Navigation, label, |ui| {
+    region(ui, theme.panel_background(style), Role::Navigation, label, |ui| {
         ui.scroll().fill().p(theme.spacing.small).gap(theme.spacing.small + theme.spacing.xsmall).children(body)
     })
 }
@@ -871,16 +871,16 @@ pub fn settings_command<'a, V: PartialEq, T: Display>(
     requested
 }
 
-/// Dialogs use the dialog background, border and corner radius, with no shadow.
+/// Glass dialogs and sheets share a tint and shadow above the scrim.
 /// The panel title uses Segal's title size.
 fn dialog_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.palette;
     // CPUI sets a panel's title half way between body text and a heading.
     let title = theme.typography.title - theme.typography.body;
     Theme {
-        surface: p.dialog,
+        surface: theme.modal_surface(),
         border: p.dialog_border,
-        shadow: clear(p.shadow),
+        shadow: if theme.glass { p.shadow.alpha(0.16) } else { clear(p.shadow) },
         scrim: p.scrim,
         foreground: p.text,
         muted_foreground: p.description_text,
@@ -907,7 +907,12 @@ pub fn dialog<R>(
     let outer = ui.theme();
     let scoped = dialog_theme(&outer, theme);
     // The panel is the dialog's; what stands in it keeps the look it has anywhere else.
-    ui.with_theme(scoped, |ui| ui.dialog(key).title(title).children(|ui| ui.with_theme(outer, on_raised(theme, body))))
+    ui.with_theme(scoped, |ui| {
+        let dialog = ui.dialog(key).title(title);
+        #[cfg(feature = "cpui-05")]
+        let dialog = dialog.panel(|style| theme.panel_background(style).bg(scoped.surface));
+        dialog.children(|ui| ui.with_theme(outer, on_raised(theme, body)))
+    })
 }
 
 /// `body` for a panel as light as a tooltip is elsewhere, such as a dialog: the tooltips opened in

@@ -130,7 +130,7 @@ pub fn bottom_bar<A, B>(
     actions: impl FnOnce(&mut Ui<'_>) -> B,
 ) -> (A, B) {
     let style = Style::column().w_fill().bg(theme.palette.rail);
-    region(ui, style, Role::Group, label, |ui| {
+    region(ui, theme.panel_background(style), Role::Group, label, |ui| {
         separator(ui, theme);
         let row = ui.row().w_fill().px(theme.spacing.medium).py(theme.spacing.small);
         row.items_center().gap(theme.spacing.medium).children(|ui| {
