@@ -28,8 +28,8 @@ focus from a catalog preview to its title and from a detail preview to **Copy co
 The catalog shares one compiled WebAssembly module across frames. Each frame has
 its own CPUI state. Changing **Theme** keeps that state. Scrolling far enough away
 or filtering a card out releases its frame and resets the sample. A focused frame
-stays active while you scroll. All cards use the tallest sample height plus one
-medium spacing unit above and below.
+stays active while you scroll. Each grid preview reserves 176 px, including 32 px
+for badges. The frame scales down to fit the available width and height.
 
 Because WebAssembly modules cannot load over `file://`, opening
 [showcase/index.html](../showcase/index.html) directly from disk shows a fallback notice
@@ -48,10 +48,11 @@ regenerate [sample data](../showcase/samples.js) and commit it alongside the sou
 Check the local preview and compare the inventory in
 [PR #35](https://github.com/kein5/segal/pull/35).
 
-The generator exports component metadata, Rust snippets, both color scales, sizes at 100%
-and 41 samples per motion cycle for each motion setting into `showcase/samples.js`. The
-browser interpolates those samples on a marker and plays one cycle per click. Static PNGs
-are no longer committed under `showcase/`.
+The generator writes component metadata, Rust snippets, both color scales and sizes at
+100% to `showcase/samples.js`. It also records preset durations and playback modes for
+both motion settings, curve names, the selection duration and spinner patterns.
+The motion playground calls `sample_curves` and `sample_motion` in WebAssembly.
+Drag the timeline to pause and compare the cards at the same point in time.
 
 ### Committed images stay current
 
@@ -210,7 +211,9 @@ Use the `create-verification-skill` approach to write each acceptance criterion 
 
 For example, enable reduced motion on the default theme and resolve `OpenDialog`. Expect one 120 ms fade from opacity 0 to 1, with scale fixed at 1 and no horizontal movement. Run the existing check with `cargo test --locked one_switch_removes_all_travel_and_repetition` and confirm the test actually ran.
 
-[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked` on Ubuntu and Windows for PRs targeting `main`. On Ubuntu, the `renders` job redraws the [committed images](#committed-images-stay-current) and `cargo deny --locked check` checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, run `cargo test --locked theme_reference` against the [original ASTAROT snapshot](../README.md#tests) before reviewing any expected differences.
+[CI](../.github/workflows/test.yml) runs `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `cargo test --locked --workspace` on Ubuntu and Windows for PRs targeting `main`. Both platforms run the workspace tests with `cpui-04` on CPUI 0.4.2 and 0.4.3. Ubuntu also tests 0.4.1.
+
+On Ubuntu, the `renders` job redraws the [committed images](#committed-images-stay-current) and `cargo deny --locked check` checks advisories, licenses, duplicate versions and sources for both targets against [deny.toml](../deny.toml). For theme calculation changes, run `cargo test --locked theme_reference` against the [original ASTAROT snapshot](../README.md#tests) before reviewing any expected differences.
 
 Use `maintain-verification-skill` when behavior or test names change. Update the expected result, test and reproduction steps together, then rerun the check.
 

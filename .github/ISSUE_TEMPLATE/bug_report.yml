@@ -14,7 +14,7 @@ body:
     attributes:
       label: Segal version / 版
       description: Enter the version of `segal-cpui` you use from crates.io. / crates.io から導入した `segal-cpui` の版を記入してください。
-      placeholder: "0.5.1"
+      placeholder: "0.6.1"
     validations:
       required: true
   - type: dropdown

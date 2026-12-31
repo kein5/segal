@@ -37,7 +37,7 @@ together. The settings rail retains its separate dimensions.
 
 ## Offscreen fixtures
 
-CPUI 0.4.2 Offscreen at 1×, Graphite at 100% unless the name says 200,
+CI uses CPUI 0.5.0 Offscreen at 1×, Graphite at 100% unless the name says 200,
 drawn with the [font the showcase embeds](../../assets/showcase-jp.otf) and
 never a font of the machine. These examples contain synthetic data only. To
 regenerate, run `SEGAL_SHOTS=docs/item-list cargo test --locked --example items`

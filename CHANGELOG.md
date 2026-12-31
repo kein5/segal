@@ -3,7 +3,7 @@
 ## 0.6.1 - 2027-01-01
 
 - Row action menus now stay open until you release the pointer. During drag previews, the selection highlight stays on its row.
-- Selection highlights move directly to their destination with quintic easing. If you match every variant of `MotionCurve`, add a case for `MotionCurve::EaseOutQuint` before upgrading. Existing exhaustive matches otherwise fail to compile.
+- Selection highlights move directly to their destination with `EaseOutQuint` over 200 ms by default. If you match every variant of `MotionCurve`, add a case for `MotionCurve::EaseOutQuint` before upgrading. Existing exhaustive matches otherwise fail to compile.
 - Choose a spinner style with `spinner_with_pattern` or the spinner's `pattern` attribute in `view!`. `SpinnerPattern::Ring` draws a rotating arc that grows and shrinks.
 - The glass theme now covers panels, cards, dialogs and pills. The showcase adds themed loading skeletons and restores syntax colors in Graphite.
 
