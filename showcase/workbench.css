@@ -53,7 +53,12 @@
 .viewport .stage iframe { width:100%; inset:0 }
 .source-head,.parts,.bench pre { padding:10px; font-size:13px; overflow:auto }
 .source-head .segments { flex:1; max-width:180px }
-.bench pre,.evidence pre { white-space:pre; line-height:1.65 }
+.bench pre,.evidence pre { white-space:normal; line-height:1.65 }
+.source-line {
+  display:block; white-space:pre-wrap; text-wrap:balance; overflow-wrap:anywhere;
+  padding-inline-start:var(--hang); text-indent:calc(-1 * var(--hang))
+}
+.source-line .syntax-string { white-space:nowrap }
 .used { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px }
 .used a,.badges span { font:11px var(--ui-font); height:21px; padding:0 6px }
 .session { justify-content:end; font-size:13px }
@@ -72,8 +77,8 @@
 .evidence article > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .evidence .stage { min-height:0; margin-bottom:6px }
 .evidence .stage canvas { width:100% }
-.evidence [data-frame="code"] { padding:12px; font-size:13px; overflow:auto; height:238px }
-.evidence pre { margin:8px 0; font-size:12px; overflow:visible }
+.evidence [data-frame="code"] { padding:12px; font-size:13px; min-height:238px }
+.evidence pre { margin:8px 0 0; font-size:12px; line-height:1.5; overflow:visible }
 .numbers > a { height:112px; flex-direction:column }
 .numbers strong { font:600 26px var(--ui-font) }
 .catalog-rail { padding:0 }
@@ -135,7 +140,7 @@
   .catalog-tools #reset { font-size:12px; padding:0 6px }
   .evidence[data-choice="1"] { height:2050px }
   .evidence article > div:not(.numbers) { grid-template-columns:minmax(0,1fr) }
-  .evidence [data-frame="code"] { height:211px; padding:10px }
+  .evidence [data-frame="code"] { min-height:211px; padding:10px }
   .numbers > a { height:205px }
 }
 
