@@ -390,11 +390,14 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
         let mut event = None;
         let scale = scale(theme);
         let height = row_height(scale);
-        let selection = selected.and_then(index).map(|i| {
+        // Only a change of selection travels between slots. When reordering,
+        // the selected background belongs to the row that carries its ID.
+        let traveling = selected.and_then(index).and_then(|i| {
             let target = i as f32 * height;
             let mut motion = theme.motion;
             motion.reduced |= !reordered || self.moving.is_some() || self.drag.is_some() || changed;
-            target + self.selection_slide.offset(ui, motion, target, moved)
+            let offset = self.selection_slide.offset(ui, motion, target, moved);
+            (offset != 0.).then_some(target + offset)
         });
         let last = rows.len().saturating_sub(1);
         let moving = self.moving.and_then(|(id, to)| Some((index(id)?, to.min(last))));
@@ -485,7 +488,7 @@ impl<Id: Copy + Eq + Hash + 'static> ItemList<Id> {
                         line: face.line,
                         mark: mark.map(|mark| (mark, mark_left(scale, self.mark_center))),
                         unsaved: face.unsaved,
-                        selection: selection.map(|y| y - i as f32 * height),
+                        selection: traveling.map(|y| y - i as f32 * height),
                         slide: slides[i].0,
                         slide_range: slides[i].1,
                     },
@@ -733,6 +736,7 @@ impl<Id: Copy, Action: Copy> RowView<'_, Id, Action> {
                 .gap(ROW_CONTROL_GAP * scale)
                 .pr(end_padding)
                 .rounded(theme.radii.control)
+                .bg(if active && face.selection.is_none() { selected } else { selected.alpha(0.) })
                 .when(picked && !active, |r| r.bg(palette.surface_elevated))
                 .when(!locked && !picked && !active, |r| r.hover(|r| r.bg(palette.surface)))
                 .when(!locked, |r| r.active(|r| r.bg(theme.palette.primary_active)))
@@ -1629,6 +1633,10 @@ mod tests {
             assert_eq!(frames(&mut ctx, &mut app, Some(Key::Up)), rings(true, false));
             // A row has a ring during a move, and keeps it when the move is given up.
             assert_eq!(frames(&mut ctx, &mut app, Some(Key::Space)), rings(true, false));
+            // The selected row keeps its fill when the preview swaps the two slots.
+            assert_eq!(frames(&mut ctx, &mut app, Some(Key::Down)), rings(true, false));
+            let names = seen(&ctx).1;
+            assert!(names[0].1.y0 > names[1].1.y0);
             assert_eq!(frames(&mut ctx, &mut app, Some(Key::Escape)), rings(true, false));
         }
     }
