@@ -612,6 +612,7 @@ function palette() {
 preference.onchange = event => {
   if (reduced === event.matches) return;
   reduced = event.matches;
+  if (reduced) stopSelections();
   const reduce = main.querySelector("#reduce");
   if (reduce) {
     reduce.checked = reduced;
@@ -711,6 +712,7 @@ function presets() {
   subject.onchange = short.onchange = () => configure();
   reduce.onchange = () => {
     reduced = reduce.checked;
+    if (reduced) stopSelections();
     if (reduced) {
       run(false);
       loop.checked = false;
@@ -743,10 +745,7 @@ function route() {
   const [tab, section, row] = (location.hash.slice(1) || "home").split("/");
   const component = components.find(([id]) => location.hash === `#components/${id}`);
   const page = ["home", "api", "tokens", "motion", "templates"].includes(tab) ? tab : "components";
-  document.querySelectorAll("nav a").forEach(link => {
-    if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
+  selectPage(page);
   if (page === "home") home();
   else if (page === "templates") templateGallery(section);
   else if (page === "api") reference();

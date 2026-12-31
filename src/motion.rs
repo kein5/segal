@@ -15,7 +15,76 @@
 //! assert!(halfway.opacity > 0.0 && halfway.opacity < 1.0);
 //! ```
 
+use std::time::Duration;
+
 use crate::SegalMotion;
+use crate::cpui::{MotionEffect, Ui};
+
+impl SegalMotion {
+    /// Timed positions of a selection moving by a signed distance in logical pixels.
+    /// Interpolate each leg with [MotionCurve::EaseInOut]. The first column is in seconds.
+    /// A reduced-motion theme returns the destination at time zero.
+    pub fn selection_path(self, distance: f32) -> [(f32, f32); 4] {
+        let duration = self.effective_normal() * 1.4;
+        if duration <= 0. {
+            return [(0., distance); 4];
+        }
+        [
+            (0., 0.),
+            (duration * 0.18, -(distance * 0.06).clamp(-2.5, 2.5)),
+            (duration * 0.72, distance + (distance * 0.08).clamp(-3., 3.)),
+            (duration, distance),
+        ]
+    }
+}
+
+/// Geometry only. Selection, keyboard focus and hit targets change immediately.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct SelectionSlide {
+    from: f32,
+    to: f32,
+    start: Option<Duration>,
+}
+
+impl SelectionSlide {
+    fn position(&self, motion: SegalMotion, now: Duration) -> f32 {
+        let Some(start) = self.start else { return self.to };
+        let elapsed = now.saturating_sub(start).as_secs_f32();
+        let path = motion.selection_path(self.to - self.from);
+        for (&(a, x), &(b, y)) in path.iter().zip(&path[1..]) {
+            if elapsed < b {
+                return self.from + x + (y - x) * MotionCurve::EaseInOut.sample((elapsed - a) / (b - a));
+            }
+        }
+        self.to
+    }
+
+    fn update(&mut self, motion: SegalMotion, now: Duration, target: f32, changed: bool) -> f32 {
+        if changed && target != self.to && motion.effective_normal() > 0. {
+            self.from = self.position(motion, now);
+            self.start = Some(now);
+        } else if self.to != target || motion.effective_normal() <= 0. {
+            // A resize, scroll or reorder moved the same item.
+            self.start = None;
+        }
+        self.to = target;
+        if let Some(start) = self.start
+            && now.saturating_sub(start).as_secs_f32() >= motion.selection_path(target - self.from)[3].0
+        {
+            self.start = None;
+        }
+        self.position(motion, now)
+    }
+
+    pub(crate) fn offset(&mut self, ui: &mut Ui<'_>, mut motion: SegalMotion, target: f32, changed: bool) -> f32 {
+        motion.reduced |= !ui.theme().motion_enabled(MotionEffect::Feedback);
+        let position = self.update(motion, ui.elapsed(), target, changed);
+        if self.start.is_some() {
+            ui.request_repaint();
+        }
+        position - target
+    }
+}
 
 /// What a screen wants to communicate. See the README for usage and cautions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -239,6 +308,36 @@ mod tests {
     use super::*;
     use crate::SegalTheme;
     use MotionPreset::*;
+
+    #[test]
+    fn selection_pulls_back_crosses_and_lands_in_both_directions() {
+        let motion = SegalMotion::default_motion();
+        for distance in [-400., -42., 42., 400.] {
+            let mut slide = SelectionSlide::default();
+            let mut at = |ms| slide.update(motion, Duration::from_millis(ms), distance, true);
+            assert_eq!(at(0), 0.);
+            assert!((at(50) + 2.5 * distance.signum()).abs() < 0.01);
+            assert!((at(202) - distance - 3. * distance.signum()).abs() < 0.01);
+            assert_eq!(at(280), distance);
+        }
+    }
+
+    #[test]
+    fn redirects_start_at_the_visible_position_and_reduced_motion_stops_travel() {
+        let mut slide = SelectionSlide::default();
+        let mut motion = SegalMotion::default_motion();
+        let now = Duration::from_millis(125);
+        assert_eq!(slide.update(motion, Duration::ZERO, 40., false), 40.);
+        slide.update(motion, Duration::ZERO, 160., true);
+        let shown = slide.position(motion, now);
+        assert!(shown > 40. && shown < 160.);
+        assert_eq!(slide.update(motion, now, 0., true), shown);
+        motion.reduced = true;
+        assert_eq!(slide.update(motion, now, 0., false), 0.);
+        assert_eq!(slide.update(motion, now, 120., true), 120.);
+        assert!(slide.start.is_none());
+        assert_eq!(motion.selection_path(22.), [(0., 22.); 4]);
+    }
 
     #[test]
     fn easing_curves_follow_cubic_and_smoothstep_at_one_quarter() {

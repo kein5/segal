@@ -2115,6 +2115,15 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn selection_path(distance: f32) -> Vec<f32> {
+        SegalMotion::default_motion()
+            .selection_path(distance)
+            .into_iter()
+            .flat_map(|(time, position)| [time, position])
+            .collect()
+    }
+
+    #[wasm_bindgen]
     pub fn render_frame(
         kind: &str,
         preset: &str,

@@ -306,6 +306,70 @@ fn named_sidebar_group<A, R>(
     })
 }
 
+// Keep CPUI's link, keyboard handling and hit area stationary. Sibling
+// entries share the last selected row in this column.
+fn sidebar_link(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    selected: bool,
+    draw: impl FnOnce(&mut Ui<'_>) -> Response,
+) -> Response {
+    let mut selection = ui.local("segal.sidebar.selection", RowSelection::default);
+    let response = selection.row(ui, theme, selected, |ui, moving| {
+        let mut scoped = sidebar_theme(&ui.theme(), theme);
+        if moving {
+            scoped.muted = theme.palette.rail;
+        }
+        ui.with_theme(scoped, draw)
+    });
+    if selected {
+        ui.local_mut("segal.sidebar.selection", RowSelection::default, |state| *state = selection);
+    }
+    response
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct RowSelection {
+    last: Option<cpui::Id>,
+    slide: crate::motion::SelectionSlide,
+}
+
+impl RowSelection {
+    pub(crate) fn row(
+        &mut self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        selected: bool,
+        draw: impl FnOnce(&mut Ui<'_>, bool) -> Response,
+    ) -> Response {
+        ui.stack().w_fill().children(|ui| {
+            // Measure first, then draw the selected background only once. Do not
+            // animate the first appearance of a row or movement caused by scroll.
+            let row = ui.local("row-position", || None::<(cpui::Id, f32)>);
+            let offset = if let Some((id, y)) = row.filter(|_| selected) {
+                let changed = self.last.replace(id).is_some_and(|old| old != id);
+                self.slide.offset(ui, theme.motion, y, changed)
+            } else {
+                0.
+            };
+            let response = draw(ui, offset != 0.);
+            let measured = (response.rect().h > 0.).then_some((response.id(), response.rect().y));
+            ui.local_mut("row-position", || measured, |r| *r = measured);
+            if offset != 0. {
+                // The outline can cross another label without covering it.
+                ui.row()
+                    .absolute()
+                    .inset(0.)
+                    .offset(0., offset)
+                    .rounded(theme.radii.control)
+                    .bg(theme.palette.selected.alpha(0.36))
+                    .border(1., theme.palette.primary.alpha(0.8));
+            }
+            response
+        })
+    }
+}
+
 /// One page of a navigation rail: a row that sets `current` to `value` on a click, or on Space
 /// or Enter while it has the keyboard, and carries the selection's fill while they are equal.
 ///
@@ -318,8 +382,7 @@ pub fn sidebar_item<V: PartialEq>(
     label: &str,
     icon: Option<IconName>,
 ) -> Response {
-    let scoped = sidebar_theme(&ui.theme(), theme);
-    ui.with_theme(scoped, |ui| {
+    sidebar_link(ui, theme, *current == value, |ui| {
         let item = ui.sidebar_item(current, value, label);
         match icon {
             Some(icon) => item.icon(icon).response(),
@@ -385,8 +448,7 @@ pub fn sidebar_entry<V: PartialEq>(
     value: V,
     entry: SidebarEntry<'_>,
 ) -> Response {
-    let scoped = sidebar_theme(&ui.theme(), theme);
-    ui.with_theme(scoped, |ui| {
+    sidebar_link(ui, theme, *current == value, |ui| {
         let shown = if entry.compact { "" } else { entry.label };
         let mut item = ui.sidebar_item(current, value, shown).aria_label(entry.name);
         if entry.compact || entry.name != entry.label {
@@ -567,38 +629,75 @@ pub fn segmented<V: PartialEq + Clone>(
         let track = ui.stack().w_fill().when(theme.glass, |s| s.rounded(scoped.radius).shadow(15., 5., p.shadow));
         track.children(|ui| {
             let selected = items.iter().position(|item| item.value == *value);
-            let mut bounds = None;
-            let group = ui.segmented(value).w_fill().aria_label(label);
-            let group = if compact { group.small() } else { group };
-            let changed = group.children(|group| {
-                for (i, item) in items.iter().enumerate() {
-                    let button = group.item(item.value.clone(), item.label).disabled(item.disabled);
-                    let button = if let Some(icon) = item.icon { button.icon(icon) } else { button };
-                    let response = button.response();
-                    if selected == Some(i) {
-                        bounds = Some(response.rect());
-                    }
+            // Retain measured positions in track coordinates. A change of size
+            // follows layout at once, only a change of selection starts travel.
+            let (mut rects, previous, mut slide) = ui.local_mut(
+                "segal.segment.selection",
+                || (Vec::<Rect>::new(), None::<usize>, crate::motion::SelectionSlide::default()),
+                |state| (std::mem::take(&mut state.0), state.1, state.2),
+            );
+            let pill = selected.and_then(|index| rects.get(index)).copied().filter(|r| r.w > 1.).map(|mut r| {
+                let changed = previous.is_some() && previous != selected && rects.len() == items.len();
+                r.x += slide.offset(ui, theme.motion, r.x, changed);
+                r
+            });
+            // CPUI owns the radio group, including focus, icons and labels.
+            // Supply the track and moving card below it so the rim moves with the fill.
+            let mut controls = scoped;
+            let mut layer = Style::stack().absolute().inset(0.);
+            if pill.is_some() {
+                layer = layer.bg(scoped.muted).rounded(scoped.radius);
+                controls.muted = clear(scoped.muted);
+                controls.surface = clear(scoped.surface);
+                controls.shadow = clear(scoped.shadow);
+            }
+            ui.container(layer).children(|ui| {
+                if let Some(r) = pill {
+                    ui.row()
+                        .absolute()
+                        .left(r.x)
+                        .top(r.y)
+                        .w(r.w)
+                        .h(r.h)
+                        .rounded(scoped.radius_sm)
+                        .bg(scoped.surface)
+                        .shadow(4., 1., scoped.shadow);
                 }
             });
-            // Use the laid-out segment, including CPUI's insets and rounding at fractional scales.
-            ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|painter| {
-                if let Some(r) = bounds.filter(|r| r.w > 1. && r.h > 1.) {
-                    let origin = painter.response().rect();
+            rects.clear();
+            let changed = ui.with_theme(controls, |ui| {
+                let group = ui.segmented(value).w_fill().aria_label(label);
+                let group = if compact { group.small() } else { group };
+                group.children(|group| {
+                    for item in items {
+                        let button = group.item(item.value.clone(), item.label).disabled(item.disabled);
+                        let button = if let Some(icon) = item.icon { button.icon(icon) } else { button };
+                        rects.push(button.response().rect());
+                    }
+                })
+            });
+            let overlay = ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|painter| {
+                if let Some(r) = pill {
                     if theme.glass {
                         let (w, h) = painter.size();
                         SegalTheme::glass_rim(painter, Rect::new(0., 0., w, h), 1.);
-                        let pill = Rect::new(r.x - origin.x, r.y - origin.y, r.w, r.h);
-                        SegalTheme::glass_rim(painter, pill, 1.5);
-                        return;
+                        SegalTheme::glass_rim(painter, r, 1.5);
+                    } else {
+                        let mut edge = cpui::Path::new();
+                        edge.rounded_rect(Rect::new(r.x + 0.5, r.y + 0.5, r.w - 1., r.h - 1.), scoped.radius_sm);
+                        painter.stroke_path(&edge, cpui::StrokeStyle::new(1.), p.field_border);
                     }
-                    let mut edge = cpui::Path::new();
-                    edge.rounded_rect(
-                        Rect::new(r.x - origin.x + 0.5, r.y - origin.y + 0.5, r.w - 1., r.h - 1.),
-                        scoped.radius_sm,
-                    );
-                    painter.stroke_path(&edge, cpui::StrokeStyle::new(1.), p.field_border);
                 }
             });
+            for r in &mut rects {
+                r.x -= overlay.rect().x;
+                r.y -= overlay.rect().y;
+            }
+            ui.local_mut(
+                "segal.segment.selection",
+                || (Vec::new(), None, slide),
+                |state| *state = (rects, selected, slide),
+            );
             changed
         })
     })
