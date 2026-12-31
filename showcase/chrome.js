@@ -27,37 +27,19 @@ function stopSelections() {
 function moveSelection(host, marker, from, to, restore) {
   const rect = host.getBoundingClientRect();
   const dx = from.left - to.left, dy = from.top - to.top;
-  const distance = Math.hypot(dx,dy);
-  if (!distance || reduced || !wasmModule) return restore();
-  const transformAt = remaining => {
+  if ((!dx && !dy) || reduced || !wasmModule) return restore();
+  const frames = Array.from(motionCurves.EaseOutQuint, progress => {
+    const remaining = 1 - progress;
     const scale = 1 + (from.width/to.width - 1) * remaining;
-    return `translate(${dx*remaining}px,${dy*remaining}px) scaleX(${scale})`;
-  };
-  let duration;
-  const frames = [];
-  if (host.matches("header nav, [data-frame=code-style]")) {
-    // EaseOutQuint leaves (1 - t)^5 of the distance at each time fraction t.
-    duration = 200;
-    for (let i=0; i<=100; i++) {
-      frames.push({transform:transformAt((1 - i/100) ** 5)});
-    }
-  } else {
-    const path = wasmModule.selection_path(distance);
-    duration = path[6]*1000;
-    for (let i=0; i<path.length; i+=2) {
-      frames.push({
-        offset:path[i]/path[6], easing:"cubic-bezier(.333333,0,.666667,1)",
-        transform:transformAt(1 - path[i+1]/distance)
-      });
-    }
-  }
+    return {transform:`translate(${dx*remaining}px,${dy*remaining}px) scaleX(${scale})`};
+  });
   marker.className = "selection-motion";
   marker.setAttribute("aria-hidden","true");
   Object.assign(marker.style, {
     left:to.left-rect.left+"px", top:to.top-rect.top+"px", width:to.width+"px", height:to.height+"px"
   });
   host.append(marker);
-  const animation = marker.animate(frames, {duration, fill:"both"});
+  const animation = marker.animate(frames, {duration:selectionMs, fill:"both"});
   selections.set(host,{marker,animation,restore});
   animation.onfinish = () => {
     if (selections.get(host)?.animation === animation) finishSelection(host);

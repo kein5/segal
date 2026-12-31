@@ -436,6 +436,17 @@ button.copy { display:grid; place-items:center; flex:none; width:var(--size-comp
 .body .motion h2 { font-size:14px }
 .motion .values { white-space:normal }
 .body .motion .stage { min-height:112px; margin-top:0; border-radius:var(--radius-small) }
+.body .motion .bar + .stage { margin-top:var(--gap); flex:1 }
+.curve svg { width:min(100%,260px); fill:var(--highlight) }
+.curve path { fill:none; stroke:var(--line); stroke-dasharray:3 3 }
+.curve polyline { fill:none; stroke:var(--highlight); stroke-width:2; stroke-linejoin:round }
+.tab-sample { display:grid; grid-template-columns:1fr 1fr; width:min(92%,260px); padding:3px;
+  background:var(--panel-bg); border:1px solid var(--line); border-radius:var(--radius-control); font-size:13px }
+.tab-sample::before { content:""; grid-area:1/1; background:var(--surface-elevated);
+  border-radius:var(--radius-small); transform:translateX(var(--slide,0%)) }
+.tab-sample span { grid-row:1; position:relative; text-align:center; padding:8px 2px; overflow-wrap:anywhere }
+.tab-sample span:first-child { grid-column:1 }
+.tab-sample span:last-child { grid-column:2 }
 @media(min-width:1280px) {
   .comparisons { grid-template-columns:repeat(4,minmax(0,1fr)) }
 }

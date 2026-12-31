@@ -36,6 +36,7 @@ function canUseWasm() {
 // Each live CPUI canvas needs its own event loop and memory. Share the compiled
 // module across frames so scrolling through the catalog only fetches it once.
 let compiledShowcase;
+const motionCurves = {};
 function showcaseModule() {
   return compiledShowcase ??= fetch("./wasm/showcase_bg.wasm").then(response => {
     if (!response.ok) throw new Error("WebAssembly: " + response.status);
@@ -56,6 +57,11 @@ function loadWasm() {
     wasmPromise = import("./wasm/showcase.js")
       .then(async mod => {
         await mod.default({module_or_path: await showcaseModule()});
+        const samples = mod.sample_curves();
+        const count = samples.length / curveNames.length;
+        curveNames.forEach((name,i) => {
+          motionCurves[name] = samples.subarray(i * count, (i + 1) * count);
+        });
         wasmModule = mod;
         return mod;
       })
@@ -104,7 +110,15 @@ function drawCanvas(canvas) {
     );
     const pixels = new Uint8ClampedArray(rgba);
     const ctx = canvas.getContext("2d");
-    ctx.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+    if (canvas.dataset.id === "spinner-cycle") {
+      const stride = canvas.width * canvas.height * 4;
+      canvas.frames = Array.from({length:pixels.length / stride}, (_,i) =>
+        new ImageData(pixels.subarray(i * stride, (i + 1) * stride), canvas.width, canvas.height));
+      canvas.step = Math.floor((canvas.phase || 0) * canvas.frames.length);
+      ctx.putImageData(canvas.frames[canvas.step], 0, 0);
+    } else {
+      ctx.putImageData(new ImageData(pixels, canvas.width, canvas.height), 0, 0);
+    }
     canvas.dataset.renderedKey = key;
     canvas.hidden = false;
     const note = canvas.parentElement?.querySelector(".wasm-fallback");
@@ -626,6 +640,27 @@ preference.onchange = event => {
   updatePreviews();
 };
 
+function motionExamples() {
+  const example = (id,name,stage,label) =>
+    `<section class="motion" id="motion-${id}"><div class="bar"><h2>${name}</h2><small></small></div>
+      ${stage}<div class="values">${label}</div></section>`;
+  const tabs = `<div class="stage"><div class="tab-sample" aria-hidden="true">
+    <span>view!</span><span>${t("imperative")}</span></div></div>`;
+  const alert = t("name.alert");
+  const spinner = t("name.spinner");
+  return example("Tabs",t("name.tabs"),tabs,"EaseOutQuint") +
+    ["Enter","Exit"].map(name => example("Alert"+name,alert+" · "+name,preview("alert",alert),t("motion."+name))).join("") +
+    example("Spinner",spinner,preview("spinner-cycle",spinner,56),spinnerPatterns.join(" · "));
+}
+
+function curveCard(name) {
+  return `<section class="motion curve" id="motion-${name}"><div class="bar"><h2>${name}</h2><small></small></div>
+    <div class="stage"><svg viewBox="0 0 240 128" aria-hidden="true">
+      <path d="M20 28H220M20 96H220M20 28V96M220 28V96"/>
+      <polyline/><circle r="4"/><rect x="16" y="110" width="16" height="8" rx="4"/>
+    </svg></div></section>`;
+}
+
 let motionFrame;
 function presets() {
   cancelAnimationFrame(motionFrame);
@@ -642,8 +677,9 @@ function presets() {
         <label class="filter"><input type="checkbox" id="reduce" ${reduced ? "checked" : ""}>${t("reduce")}</label>
       </div></div>`;
   workbench(transport, heading(t("motionTitle"), t("motionIntro")) +
-    `    <div class="grid comparisons">${motion.map(([name, intent]) =>
-      `<section class="motion" id="motion-${name}"><div class="bar"><h2>${name}</h2><small></small></div>
+    `<div class="grid comparisons">${motionExamples()}${curveNames.map(curveCard).join("")}
+    ${motion.map(([name, intent]) =>
+      `<section class="motion preset" id="motion-${name}"><div class="bar"><h2>${name}</h2><small></small></div>
        <p>${t("motion." + name) || intent}</p>${preview("buttons", t("name.buttons"))}<div class="values"></div></section>`).join("")}</div>`, "transport");
   const subject = main.querySelector("#subject");
   for (const id of choices) {
@@ -655,9 +691,18 @@ function presets() {
   const loop = main.querySelector("#loop");
   const reduce = main.querySelector("#reduce");
   const [play, restart, slider, clock] = main.querySelector(".timeline").children;
-  const cards = [...main.querySelectorAll(".motion")].map(section => ({
+  const cards = [...main.querySelectorAll(".preset")].map(section => ({
     canvas: section.querySelector("canvas"), time: section.querySelector("small"),
     values: section.querySelector(".values")
+  }));
+  const tabs = main.querySelector("#motion-Tabs .tab-sample");
+  const spinner = main.querySelector("#motion-Spinner canvas");
+  const alerts = ["Enter","Exit"].map(name => ({
+    section:main.querySelector("#motion-Alert"+name), index:motion.findIndex(row => row[0] === name)
+  }));
+  const curves = [...main.querySelectorAll(".curve")].map((section,i) => ({
+    name:curveNames[i], line:section.querySelector("polyline"), dot:section.querySelector("circle"),
+    pill:section.querySelector("rect"), time:section.querySelector("small")
   }));
   let elapsed = 0, duration, playing = false, last;
   function paint() {
@@ -666,6 +711,27 @@ function presets() {
     clock.textContent = Math.round(ms) + " ms";
     if (!wasmModule) return;
     const samples = wasmModule.sample_motion(reduced, ms);
+    for (const {section,index} of alerts) section.querySelector("canvas").style.opacity = samples[index*3];
+    spinner.phase = reduced ? 0 : (ms % 1000) / 1000;
+    const step = spinner.frames && Math.floor(spinner.phase * spinner.frames.length);
+    if (spinner.frames && spinner.step !== step) {
+      spinner.step = step;
+      spinner.getContext("2d").putImageData(spinner.frames[step],0,0);
+    }
+    const fraction = reduced ? 1 : Math.min(1,ms / selectionMs);
+    for (const {name,line,dot,pill} of curves) {
+      const points = motionCurves[name];
+      const end = points.length - 1;
+      if (!line.hasAttribute("points")) {
+        line.setAttribute("points",Array.from(points,(p,i) => `${20 + 200*i/end},${96 - 68*p}`).join(" "));
+      }
+      const i = Math.min(end-1,Math.floor(fraction*end));
+      const progress = points[i] + (points[i+1] - points[i]) * (fraction*end-i);
+      dot.setAttribute("cx",20 + 200*fraction);
+      dot.setAttribute("cy",96 - 68*progress);
+      pill.setAttribute("x",16 + 164*progress);
+      if (name === "EaseOutQuint") tabs.style.setProperty("--slide",progress * 100 + "%");
+    }
     cards.forEach(({canvas, values}, i) => {
       const [opacity, scale, x] = samples.subarray(i * 3, i * 3 + 3);
       canvas.style.opacity = opacity;
@@ -698,6 +764,11 @@ function presets() {
     short.disabled = duration <= 250;
     if (short.checked) duration = Math.min(250, duration);
     slider.max = duration;
+    const timing = reduced ? t("off") : selectionMs + " ms";
+    for (const {time} of curves) time.textContent = timing;
+    main.querySelector("#motion-Tabs small").textContent = timing;
+    main.querySelector("#motion-Spinner small").textContent = reduced ? t("off") : "1000 ms · " + t("Repeat");
+    for (const {section,index} of alerts) section.querySelector("small").textContent = specs[index][0] + " ms";
     elapsed = reset ? (reduced ? duration / 2 : 0) : Math.min(elapsed, duration);
     cards.forEach(({canvas, time}, i) => {
       const [ms, playback] = specs[i];

@@ -75,6 +75,10 @@ function searchEntries() {
     ...templates.map(([id]) => ["#templates/" + id, t("template." + id), t("about." + id), english["template." + id]]),
     ...apiEntries(),
     ...motion.map(([name, intent]) => ["#motion/" + name, name, intent, t("motion." + name)]),
+    ...curveNames.map(name => ["#motion/" + name, name, t("motionTitle")]),
+    ["#motion/Tabs", t("name.tabs"), "EaseOutQuint", t("motionTitle")],
+    ["#motion/Spinner", t("name.spinner"), ...spinnerPatterns, t("motionTitle")],
+    ...["Enter","Exit"].map(name => ["#motion/Alert" + name, t("name.alert"), t("motion." + name), t("motionTitle")]),
     ...Object.entries(tokenGroups()).flatMap(([key, items]) =>
       items.map(([utility, rust, value]) => ["#tokens/" + key, utility, rust, value, t(key)]))
   ];

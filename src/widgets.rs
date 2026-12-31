@@ -1617,30 +1617,94 @@ pub enum SpinnerSize {
     Large,
 }
 
+/// Indeterminate indicators with the same size, color and one-second cycle.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SpinnerPattern {
+    #[default]
+    Spokes,
+    Orbit,
+    Dots,
+    Bars,
+}
+
 /// A named indeterminate indicator. Reduced motion holds the first frame.
 pub fn spinner(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, size: SpinnerSize) -> Response {
-    let side = scale(theme)
-        * match size {
-            SpinnerSize::Small => 16.,
-            SpinnerSize::Medium => 24.,
-            SpinnerSize::Large => 36.,
-        };
-    let phase = if theme.motion.reduced || ui.theme().motion <= 0. {
-        0.
-    } else {
+    spinner_with_pattern(ui, theme, label, size, SpinnerPattern::Spokes)
+}
+
+/// A spinner driven by the UI clock, with the same accessible role for each pattern.
+pub fn spinner_with_pattern(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    size: SpinnerSize,
+    pattern: SpinnerPattern,
+) -> Response {
+    if !theme.motion.reduced && ui.theme().motion > 0. {
         ui.request_repaint();
-        (ui.elapsed().as_secs_f32() * 12.).floor()
-    };
-    ui.canvas(side, side).aria_role(Role::ProgressIndicator).aria_label(label).paint(|p| {
-        let center = side / 2.;
-        for i in 0..9 {
-            let (sin, cos) = ((phase + i as f32) * std::f32::consts::TAU / 12.).sin_cos();
-            let at = |r: f32| (center + r * side * cos, center + r * side * sin);
+    }
+    pattern.show_at(ui, theme, label, size, ui.elapsed())
+}
+
+impl SpinnerPattern {
+    pub const ALL: [Self; 4] = [Self::Spokes, Self::Orbit, Self::Dots, Self::Bars];
+    /// Evenly spaced frames in one second.
+    pub const STEPS: u32 = 12;
+
+    /// Draw a frame on a caller-controlled timeline without scheduling a repaint.
+    pub fn show_at(
+        self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        label: &str,
+        size: SpinnerSize,
+        elapsed: std::time::Duration,
+    ) -> Response {
+        let side = scale(theme)
+            * match size {
+                SpinnerSize::Small => 16.,
+                SpinnerSize::Medium => 24.,
+                SpinnerSize::Large => 36.,
+            };
+        let steps = Self::STEPS as f32;
+        let phase = if theme.motion.reduced || ui.theme().motion <= 0. {
+            0.
+        } else {
+            (elapsed.subsec_nanos() as f32 * 1e-9 * steps).floor()
+        };
+        ui.canvas(side, side).aria_role(Role::ProgressIndicator).aria_label(label).paint(|p| {
+            let center = side / 2.;
             let ink = theme.palette.text;
-            let ink = if theme.glass { ink.alpha(0.35 + 0.65 * i as f32 / 8.) } else { ink };
-            p.line(at(0.26), at(0.44), side * 0.09, ink);
-        }
-    })
+            let angle = std::f32::consts::TAU / steps;
+            match self {
+                Self::Spokes | Self::Orbit => {
+                    for i in 0..9 {
+                        let (sin, cos) = ((phase + i as f32) * angle).sin_cos();
+                        let at = |r: f32| (center + r * side * cos, center + r * side * sin);
+                        let fade = 0.35 + 0.65 * i as f32 / 8.;
+                        if self == Self::Spokes {
+                            p.line(at(0.26), at(0.44), side * 0.09, if theme.glass { ink.alpha(fade) } else { ink });
+                        } else {
+                            let (x, y) = at(0.36);
+                            let r = side * (0.04 + 0.04 * fade);
+                            p.rounded(Rect::new(x - r, y - r, 2. * r, 2. * r), r, ink.alpha(fade));
+                        }
+                    }
+                }
+                Self::Dots | Self::Bars => {
+                    let dots = self == Self::Dots;
+                    let count = if dots { 3 } else { 4 };
+                    let w = side * if dots { 0.22 } else { 0.14 };
+                    for i in 0..count {
+                        let x = side * (i as f32 + 0.5) / count as f32;
+                        let pulse = 0.5 + 0.5 * ((phase - i as f32 * steps / count as f32) * angle).cos();
+                        let h = if dots { w } else { side * (0.28 + 0.48 * pulse) };
+                        p.rounded(Rect::new(x - w / 2., center - h / 2., w, h), w / 2., ink.alpha(0.4 + 0.6 * pulse));
+                    }
+                }
+            }
+        })
+    }
 }
 
 /// Line and card fill the available width. Dimensions are logical pixels at 100%.
@@ -4426,29 +4490,31 @@ mod tests {
 
     #[test]
     fn spinner_sizes_are_distinct_and_reduced_motion_holds_still() {
-        let mut b = Bench::new(
-            SegalTheme::default(),
-            Sample(true, |ui, t, still| {
-                let t = t.with_ui_scaling(150).with_reduced_motion(*still);
-                spinner(ui, &t, "Sync", SpinnerSize::Small);
-                spinner(ui, &t, "Update", SpinnerSize::Medium);
-                spinner(ui, &t, "Load", SpinnerSize::Large);
-            }),
-        );
-        let role = Role::ProgressIndicator;
-        for (label, diameter) in [("Sync", 24.), ("Update", 36.), ("Load", 54.)] {
-            let bounds = rect_of(&b.node(role, label));
-            assert_eq!((bounds.w, bounds.h), (diameter, diameter), "{label}");
+        for pattern in SpinnerPattern::ALL {
+            let mut b = Bench::new(
+                SegalTheme::default(),
+                Sample((true, pattern), |ui, t, (still, pattern)| {
+                    let t = t.with_ui_scaling(150).with_reduced_motion(*still);
+                    spinner_with_pattern(ui, &t, "Sync", SpinnerSize::Small, *pattern);
+                    spinner_with_pattern(ui, &t, "Update", SpinnerSize::Medium, *pattern);
+                    spinner_with_pattern(ui, &t, "Load", SpinnerSize::Large, *pattern);
+                }),
+            );
+            let role = Role::ProgressIndicator;
+            for (label, diameter) in [("Sync", 24.), ("Update", 36.), ("Load", 54.)] {
+                let bounds = rect_of(&b.node(role, label));
+                assert_eq!((bounds.w, bounds.h), (diameter, diameter), "{label}");
+            }
+            let first = b.target.snapshot().pixels.to_vec();
+            b.frames(10);
+            assert!(first == b.target.snapshot().pixels);
+            b.app.0.0 = false;
+            b.frames(10);
+            assert!(first != b.target.snapshot().pixels);
+            b.ctx.set_theme(SegalTheme::default().with_reduced_motion(true).to_cpui_theme());
+            b.frames(10);
+            assert!(first == b.target.snapshot().pixels);
         }
-        let first = b.target.snapshot().pixels.to_vec();
-        b.frames(10);
-        assert!(first == b.target.snapshot().pixels);
-        b.app.0 = false;
-        b.frames(10);
-        assert!(first != b.target.snapshot().pixels);
-        b.ctx.set_theme(SegalTheme::default().with_reduced_motion(true).to_cpui_theme());
-        b.frames(10);
-        assert!(first == b.target.snapshot().pixels);
     }
 
     #[test]
