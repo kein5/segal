@@ -2,7 +2,7 @@
 
 ## 0.6.0 - 2026-12-31
 
-- Segal 0.6.0 reads four legacy theme IDs in settings and showcase links. Before upgrading to 0.7.0, replace `lilac` with `velvet`, `lagoon` with `moleskin`, `midnight` with `nocturnal` and `rose` with `umber`. Umber replaces the pink palette with muted brown. [Segal 0.7.0 will remove these four aliases](https://github.com/kein5/segal/issues/328).
+- Segal 0.6.0 reads four legacy theme IDs in settings and showcase links. Before upgrading to 0.7.0, replace `lilac` with `velvet`, `lagoon` with `moleskin`, `midnight` with `nocturnal` and `rose` with `amber`. Links and settings that use `rose` now open the orange Amber palette. [Segal 0.7.0 will remove these four aliases](https://github.com/kein5/segal/issues/328).
 - Segal now uses CPUI 0.5.0 by default. Apps on CPUI 0.4.1 or 0.4.2 can [disable default features and enable `cpui-04`](README.md#getting-started).
 - Import `segal_cpui::cpui` to use the same CPUI types as Segal and its macros.
 - Align unlabeled switches at the end of rows with CPUI 0.5's centered track.

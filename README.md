@@ -129,7 +129,7 @@ Choose from twelve presets or supply your own base and accent colors. Graphite i
 
 | Mode | Presets |
 | --- | --- |
-| Dark | Graphite, Umber, Nocturnal, Forest, Velvet, Moleskin |
+| Dark | Graphite, Amber, Nocturnal, Forest, Velvet, Moleskin |
 | Light | Tabloid, Papyrus, Diurnal, Celeste, Sakura, Wisteria |
 
 | Light preset | Background and accents |
@@ -143,9 +143,9 @@ Choose from twelve presets or supply your own base and accent colors. Graphite i
 
 Use `ALL_PRESETS` for theme pickers. `PRESETS` keeps its nine-entry length. Save IDs because the order can change.
 
-Umber replaces Rose. Saved settings that use `rose` now show muted brown accents in place of pink.
+Amber replaces Rose. Saved settings that use `rose` now show orange accents in place of pink.
 Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the IDs from `ALL_PRESETS`.
-`ThemeColors::for_setting` still reads `dark_plum` and `lilac` (Velvet), `rose` (Umber),
+`ThemeColors::for_setting` still reads `dark_plum` and `lilac` (Velvet), `rose` (Amber),
 `lagoon` (Moleskin), `midnight` (Nocturnal), `airmail` (Celeste) and `petal` (Sakura).
 [Segal 0.7.0 will retire four IDs](https://github.com/kein5/segal/issues/328). Update saved settings and links that use `lilac`, `lagoon`, `midnight` or `rose` while 0.6.0 still accepts them.
 

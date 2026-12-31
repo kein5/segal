@@ -98,7 +98,7 @@ impl ThemeDelta {
     fn set(&mut self, role: Fill, rgb: [u8; 3]);
 }
 #[non_exhaustive]
-enum PresetId { Graphite, Umber, Nocturnal, Forest, Velvet, Moleskin }
+enum PresetId { Graphite, Amber, Nocturnal, Forest, Velvet, Moleskin }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
 
@@ -120,7 +120,7 @@ impl SegalTheme {
 ```
 
 PresetId and Mode implement Copy, Eq, Debug and Hash. Initially
-`ALL` maps in order to `graphite`, `umber`, `nocturnal`, `forest`,
+`ALL` maps in order to `graphite`, `amber`, `nocturnal`, `forest`,
 `velvet`, `moleskin` from [the preset table](../src/themes.rs). Modes map to `dark`
 and `light`. Match exact strings only. Localize display names in the host.
 

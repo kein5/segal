@@ -1,6 +1,6 @@
 //! The app's themes: a few presets and the user's own, each made of two colors.
 //!
-//! Renamed presets accept their former saved IDs. The old Rose ID selects the brown Umber palette.
+//! Renamed presets accept their former saved IDs. The old Rose ID selects Amber's orange palette.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
 //! of primary actions, selections, active states and keyboard focus. Dark themes start each step
 //! with the lightness of its counterpart in the Velvet theme (`DESIGN.md` "Colors"). Light themes
@@ -70,7 +70,7 @@ impl ThemeColors {
 
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
     /// colors. Renamed presets also accept their previous IDs, including `dark_plum`
-    /// for Velvet, `rose` for Umber, `lagoon` for Moleskin and `midnight` for Nocturnal.
+    /// for Velvet, `rose` for Amber, `lagoon` for Moleskin and `midnight` for Nocturnal.
     /// A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
     ///
@@ -126,7 +126,7 @@ fn canonical_preset_id(id: &str) -> &str {
     match id {
         "Paper" | "diurnal" | "Diurnal" => DIURNAL_PRESET,
         "dark_plum" | "lilac" => VELVET_PRESET,
-        "rose" => "umber",
+        "rose" => "amber",
         "lagoon" => "moleskin",
         "midnight" => "nocturnal",
         "airmail" => "celeste",
@@ -148,7 +148,7 @@ impl ThemePreset {
     pub fn name(&self) -> &'static str {
         match canonical_preset_id(self.id) {
             DEFAULT_PRESET => "Graphite",
-            "umber" => "Umber",
+            "amber" => "Amber",
             "nocturnal" => "Nocturnal",
             "forest" => "Forest",
             VELVET_PRESET => "Velvet",
@@ -167,7 +167,7 @@ impl ThemePreset {
 /// The presets, in the order the settings show them. The default first.
 pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
-    ThemePreset { id: "umber", colors: ThemeColors::from_rgb(0x2b1d13, 0xbe9169) },
+    ThemePreset { id: "amber", colors: ThemeColors::from_rgb(0x321d08, 0xefa131) },
     ThemePreset { id: "nocturnal", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: VELVET_PRESET, colors: ThemeColors::LILAC },
@@ -720,10 +720,10 @@ mod tests {
             let preset = ALL_PRESETS.iter().find(|preset| preset.id == id).expect(id);
             let original = colors(expected[2], expected[3]);
             if expected[1] == "rose" {
-                // Umber replaced the pink palette. Keep the original export intact.
+                // Amber replaced the pink palette. Keep the original export intact.
                 assert_eq!(original, ThemeColors::from_rgb(0x2a1523, 0xec7fc0));
-                assert_eq!(preset.id, "umber");
-                assert_eq!(preset.colors, ThemeColors::from_rgb(0x2b1d13, 0xbe9169));
+                assert_eq!(preset.id, "amber");
+                assert_eq!(preset.colors, ThemeColors::from_rgb(0x321d08, 0xefa131));
             } else {
                 assert_eq!(preset.colors, original, "{}", preset.id);
             }
@@ -830,7 +830,7 @@ mod tests {
         for (old, current) in [
             ("dark_plum", "velvet"),
             ("lilac", "velvet"),
-            ("rose", "umber"),
+            ("rose", "amber"),
             ("lagoon", "moleskin"),
             ("midnight", "nocturnal"),
             ("airmail", "celeste"),
@@ -889,7 +889,7 @@ mod tests {
             names,
             [
                 "Graphite",
-                "Umber",
+                "Amber",
                 "Nocturnal",
                 "Forest",
                 "Velvet",

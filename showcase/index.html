@@ -7,14 +7,14 @@
   // Resolve old bookmarks before both the first paint and the theme picker.
   const savedTheme = new URL(location).searchParams.get("theme");
   const requestedTheme = new Map([
-    ["dark_plum","velvet"], ["lilac","velvet"], ["rose","umber"], ["lagoon","moleskin"],
+    ["dark_plum","velvet"], ["lilac","velvet"], ["rose","amber"], ["lagoon","moleskin"],
     ["midnight","nocturnal"], ["airmail","celeste"], ["petal","sakura"]
   ]).get(savedTheme) || savedTheme;
   // Match the canvas before the deferred theme catalog and translations arrive.
   if (!location.hash || location.hash === "#home") {
     const root = document.documentElement;
     const backgrounds = new Map([
-      ["graphite","#1e1e20"], ["umber","#1b1a19"], ["nocturnal","#19191b"],
+      ["graphite","#1e1e20"], ["amber","#1c1a19"], ["nocturnal","#19191b"],
       ["forest","#191a1a"], ["velvet","#1a191b"], ["moleskin","#181a1a"],
       ["tabloid","#eef2f1"], ["papyrus","#f8f1db"], ["paper","#f0f1f4"],
       ["celeste","#f0f9fe"], ["sakura","#fdf5f8"], ["wisteria","#f8f6fd"]
