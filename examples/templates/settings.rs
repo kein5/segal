@@ -17,7 +17,9 @@ impl Settings {
 impl Screen for Settings {
     fn draw(&mut self, ui: &mut Ui<'_>, theme: &SegalTheme) {
         let preview = self.preset.map(|preset| {
-            crate::showcase_theme(preset.colors).with_reduced_motion(theme.motion.reduced || self.motion_mode == 1)
+            crate::showcase_theme(preset.colors)
+                .with_glass(theme.glass)
+                .with_reduced_motion(theme.motion.reduced || self.motion_mode == 1)
         });
         let theme = preview.as_ref().unwrap_or(theme);
         ui.with_theme(theme.to_cpui_theme(), |ui| self.panel(ui, theme));

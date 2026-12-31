@@ -15,14 +15,9 @@ impl Dashboard {
 
 fn surface_card(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&mut Ui<'_>)) {
     let p = theme.palette;
-    ui.column()
-        .w_fill()
-        .p(18.0)
-        .gap(10.0)
-        .bg(p.surface)
-        .border(1.0, p.border)
-        .rounded(theme.radii.group)
-        .children(body);
+    let panel =
+        cpui::Style::column().w_fill().p(18.0).gap(10.0).bg(p.surface).border(1.0, p.border).rounded(theme.radii.group);
+    theme.control_group(ui, panel, body);
 }
 
 impl Screen for Dashboard {

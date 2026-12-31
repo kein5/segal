@@ -568,6 +568,8 @@ impl SegalMotion {
 /// Complete Segal for CPUI design token bundle.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SegalTheme {
+    /// Use translucent panels for control groups. Defaults to false.
+    pub glass: bool,
     pub palette: SegalPalette,
     pub spacing: SegalSpacing,
     pub radii: SegalRadii,
@@ -584,9 +586,56 @@ impl Default for SegalTheme {
 }
 
 impl SegalTheme {
+    /// Enable or disable glass panels without changing the palette.
+    /// CPUI draws a translucent tint, gradients and a soft shadow. It cannot
+    /// blur or refract the background.
+    #[must_use]
+    pub const fn with_glass(mut self, enabled: bool) -> Self {
+        self.glass = enabled;
+        self
+    }
+
+    /// Draw a panel around controls. Glass replaces the background, border,
+    /// corners and shadow of `base` while keeping the contents opaque.
+    /// With glass off, the panel uses `base` unchanged.
+    pub fn control_group(&self, ui: &mut cpui::Ui<'_>, base: cpui::Style, body: impl FnOnce(&mut cpui::Ui<'_>)) {
+        use cpui::{Gradient, Style};
+        if !self.glass {
+            ui.container(base).children(body);
+            return;
+        }
+        let p = self.palette;
+        let light = p.is_light();
+        let white = Color::hex(0xffffff);
+        let tint = p.surface.mix(p.primary, if light { 0.085 } else { 0.14 });
+        let fill = Gradient::linear(
+            145.,
+            white.alpha(if light { 0.90 } else { 0.12 }),
+            p.primary.alpha(if light { 0.07 } else { 0.10 }),
+        )
+        .via(white.alpha(if light { 0.24 } else { 0.012 }))
+        .via_at(0.50);
+        let line = Gradient::linear(90., white.alpha(0.02), white.alpha(0.0))
+            .via(white.alpha(if light { 1.0 } else { 0.72 }))
+            .via_at(0.22);
+        let radius = self.radii.group + 4.;
+        let style = base
+            .rounded(radius)
+            .bg(tint.alpha(if light { 0.78 } else { 0.72 }))
+            .bg_gradient(fill)
+            .border(1., white.alpha(if light { 0.80 } else { 0.16 }))
+            .shadow(15., 4., p.shadow.mix(p.primary, 0.12).alpha(if light { 0.15 } else { 0.42 }));
+        ui.container(style).children(|ui| {
+            let edge = Style::row().absolute().left(radius).right(radius).top(0.).h(1.5).bg_gradient(line);
+            ui.container(edge).children(|_| {});
+            body(ui);
+        });
+    }
+
     /// The Lilac theme at 100% UI scaling.
     pub const fn lilac() -> Self {
         Self {
+            glass: false,
             palette: SegalPalette::lilac(),
             spacing: SegalSpacing::default_scale(),
             radii: SegalRadii::default_scale(),

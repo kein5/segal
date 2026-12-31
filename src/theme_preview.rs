@@ -84,7 +84,13 @@ pub fn theme_preview_card(ui: &mut Ui<'_>, theme: &SegalTheme, spec: ThemePrevie
     let preview_h = (THEME_PREVIEW_HEIGHT_BASE * scale).round();
     let p = theme.palette;
 
-    let card_bg = if spec.selected { p.selected } else { p.surface };
+    let card_bg = if spec.selected {
+        p.selected
+    } else if theme.glass {
+        p.surface.alpha(0.32)
+    } else {
+        p.surface
+    };
     let mut canvas_clicked = false;
     let mut button_resp: Option<Response> = None;
 

@@ -150,6 +150,12 @@ Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the
 `lagoon` (Burgundy), `midnight` (Nocturnal), `airmail` (Celeste) and `petal` (Sakura).
 [Segal 0.7.0 will retire four IDs](https://github.com/kein5/segal/issues/328). Update saved settings and links that use `lilac`, `lagoon`, `midnight` or `rose` while 0.6.0 still accepts them.
 
+### Optional glass panels
+
+Glass is off by default. Call `theme.with_glass(true)` to give settings groups and dashboard cards a translucent tint, a gradient highlight and a soft shadow. Use `theme.control_group(ui, style, body)` for your own panels. Text and controls keep their full opacity. CPUI cannot blur or refract the background.
+
+Try the [dashboard with glass](https://kein5.github.io/segal/?glass=on#templates/dashboard) or remove `glass=on` from the URL to see the standard panels.
+
 ## Color system
 
 <p align="center"><img src="https://raw.githubusercontent.com/kein5/segal/main/assets/graphite.svg" width="900" alt="Graphite palette. Brand runs across the top and Neutral across the bottom. Both darken from 50 to 900. White outlines mark the primary color at Brand 500 and the window background at Neutral 700."></p>
