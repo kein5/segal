@@ -29,15 +29,27 @@ function moveSelection(host, marker, from, to, restore) {
   const dx = from.left - to.left, dy = from.top - to.top;
   const distance = Math.hypot(dx,dy);
   if (!distance || reduced || !wasmModule) return restore();
-  const path = wasmModule.selection_path(distance);
-  const frames = [];
-  for (let i=0; i<path.length; i+=2) {
-    const remaining = 1 - path[i+1]/distance;
+  const transformAt = remaining => {
     const scale = 1 + (from.width/to.width - 1) * remaining;
-    frames.push({
-      offset:path[i]/path[6], easing:"cubic-bezier(.333333,0,.666667,1)",
-      transform:`translate(${dx*remaining}px,${dy*remaining}px) scaleX(${scale})`
-    });
+    return `translate(${dx*remaining}px,${dy*remaining}px) scaleX(${scale})`;
+  };
+  let duration;
+  const frames = [];
+  if (host.matches("header nav, [data-frame=code-style]")) {
+    // EaseOutQuint leaves (1 - t)^5 of the distance at each time fraction t.
+    duration = 200;
+    for (let i=0; i<=100; i++) {
+      frames.push({transform:transformAt((1 - i/100) ** 5)});
+    }
+  } else {
+    const path = wasmModule.selection_path(distance);
+    duration = path[6]*1000;
+    for (let i=0; i<path.length; i+=2) {
+      frames.push({
+        offset:path[i]/path[6], easing:"cubic-bezier(.333333,0,.666667,1)",
+        transform:transformAt(1 - path[i+1]/distance)
+      });
+    }
   }
   marker.className = "selection-motion";
   marker.setAttribute("aria-hidden","true");
@@ -45,7 +57,7 @@ function moveSelection(host, marker, from, to, restore) {
     left:to.left-rect.left+"px", top:to.top-rect.top+"px", width:to.width+"px", height:to.height+"px"
   });
   host.append(marker);
-  const animation = marker.animate(frames, {duration:path[6]*1000, fill:"both"});
+  const animation = marker.animate(frames, {duration, fill:"both"});
   selections.set(host,{marker,animation,restore});
   animation.onfinish = () => {
     if (selections.get(host)?.animation === animation) finishSelection(host);
