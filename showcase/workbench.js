@@ -116,7 +116,10 @@ function refreshBench() {
 
 function home() {
   const title = t("homeTitle").replace("\n","");
-  const intro = t("homeIntro").replace("{n}", components.length).replace("{m}", themes.length);
+  const intro = t("homeIntro")
+    .replace("{n}", components.length)
+    .replace("{m}", themes.length)
+    .replace("{templates}", `<span>${t("templates")} × ${templates.length}</span>`);
   const metrics = ["0.1 ms","0.2 ms","28 MB","3 MB"];
   const source = "https://docs.rs/crate/cpui/0.4.2/source/README.md";
   const metric = i => `<a href="${source}" data-frame="metrics" title="CPUI 0.4.2 · README"><strong>${metrics[i]}</strong> ${t("metric"+i)}</a>`;
@@ -134,10 +137,11 @@ function home() {
     <pre><code lang="en">${highlight(source.trim())}</code></pre></div>`;
   document.title = "SEGAL · "+title;
   main.innerHTML = `<div class="intro">
-    <div><h1 tabindex="-1">${title}</h1><p>${intro} · <span>${t("templates")} × ${templates.length}</span></p></div>
-    <div class="quick"><div class="figures">${metrics.map((_,i)=>metric(i)).join("")}</div>
-      <div class="actions"><a data-frame="primary" href="#components">${t("browse")} →</a>
-        <a data-frame="button" href="#api">${t("api")} →</a></div></div>
+      <div><h1 tabindex="-1">${title}</h1><p>${intro}</p></div>
+      <div class="actions">
+        <a data-frame="primary" href="#components">${t("browse")} →</a>
+        <a data-frame="button" href="#api">${t("api")} →</a>
+      </div>
     </div>
     <section class="bench" data-frame="workbench" aria-label="SEGAL Live Workbench">
       <button data-slot data-window="min" aria-label="${t("minimize")}"></button>

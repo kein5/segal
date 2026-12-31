@@ -16,16 +16,13 @@
 .segments button { padding:0 5px; line-height:1.1 }
 [data-frame] [aria-pressed=true] { color:var(--highlight); font-weight:600 }
 main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
-.intro,.quick,.actions,.figures,.source-head,.session,.catalog-heading,.catalog-tools,.category-rail :is(span,button),.bench [data-template] {
+.intro,.actions,.source-head,.session,.catalog-heading,.catalog-tools,.category-rail :is(span,button),.bench [data-template] {
   display:flex; gap:var(--space-small); align-items:center; justify-content:space-between
 }
 .intro { margin-bottom:18px; flex-wrap:wrap }
 .intro h1 { font-size:clamp(25px,2.5vw,36px); letter-spacing:-.03em; line-height:1.3 }
 .intro p span { white-space:nowrap }
 .intro p { margin-top:6px; font-size:15px }
-.quick { align-items:end; flex-direction:column }
-.figures { flex-wrap:wrap; justify-content:end }
-.figures > a { font-size:12px; padding:0 10px }
 .bench { height:576px }
 .bench:not(.painted),.evidence:not(.painted) { height:auto; overflow:auto }
 .bench:not(.painted) .viewport { position:relative; aspect-ratio:8/5 }
@@ -90,11 +87,9 @@ main:has(.bench),main:has(.catalog) { width:min(1320px,92%); padding-top:24px }
 .catalog .double { grid-column:span 2 }
 @media(max-width:1199px) {
   .body .grid.catalog { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .quick { flex-direction:row; flex-wrap:wrap; width:100% }
 }
 @media(max-width:720px) {
   .bench-file { display:none }
-  .figures { justify-content:start }
   .catalog-tools { flex-wrap:wrap }
   [data-frame="search"] { flex-basis:100% }
   .catalog-heading .segments { height:36px; font-size:11px }
