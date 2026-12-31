@@ -23,7 +23,7 @@ include = [
 name = "segal_cpui"
 
 [dependencies]
-cpui = "=0.4.2"
+cpui = ">=0.4.1, <=0.4.2"
 segal-cpui-macros = { path = "macros", version = "0.5.1" }
 unicode-segmentation = "^1.13.3"
 

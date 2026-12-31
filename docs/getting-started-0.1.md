@@ -1,5 +1,18 @@
 # Verify the Segal 0.1.0 README example
 
+## CPUI versions for the current checkout
+
+| Segal checkout | CPUI | Windows x86-64 (GNU) |
+| --- | --- | --- |
+| 0.5.1 | 0.4.1 | Workspace build, tests and native showcase build passed |
+| 0.5.1 | 0.4.2 | Workspace build, tests and native showcase build passed |
+
+For a local path dependency, choose either version in your app.
+The [published 0.5.1 crate](https://crates.io/crates/segal-cpui/0.5.1) requires CPUI 0.4.2.
+See the [test setup](../README.md#cpui-compatibility) for the renderer and icon versions.
+
+## Original 0.1.0 run
+
 On 18 December 2026, the example built and ran on CachyOS Linux x86_64
 with rustc 1.100.1. The keyboard test used nested Xwayland without a window manager.
 The tests used a local checkout and an unpacked Segal archive. Installing
