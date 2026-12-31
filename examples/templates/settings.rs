@@ -66,7 +66,7 @@ impl Settings {
                             setting_group(ui, theme, "Theme", |ui| {
                                 ui.row().w_fill().py(6.0).gap(12.0).children(|ui| {
                                     for &preset in ALL_PRESETS {
-                                        if !matches!(preset.id, DEFAULT_PRESET | "midnight" | "paper") {
+                                        if !matches!(preset.id, DEFAULT_PRESET | "nocturnal" | "paper") {
                                             continue;
                                         }
                                         let selected = current == preset.id;

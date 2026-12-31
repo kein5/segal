@@ -70,17 +70,17 @@ impl ThemeColors {
 
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
     /// colors. Renamed presets also accept their previous IDs, including `dark_plum`
-    /// for Wisteria and `lagoon` for Beryl.
+    /// for Wisteria, `lagoon` for Beryl and `midnight` for Nocturnal.
     /// A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
     ///
     /// ```
     /// use segal_cpui::ThemeColors;
     ///
-    /// let midnight = ThemeColors::for_setting("midnight", "#112233", "#abcdef");
-    /// assert_eq!(midnight, ThemeColors::from_rgb(0x14203a, 0x6ea8fe));
+    /// let nocturnal = ThemeColors::for_setting("nocturnal", "#112233", "#abcdef");
+    /// assert_eq!(nocturnal, ThemeColors::from_rgb(0x14203a, 0x6ea8fe));
     ///
-    /// let missing_hash = ThemeColors::for_setting("midnight", "#112233", "abcdef");
+    /// let missing_hash = ThemeColors::for_setting("nocturnal", "#112233", "abcdef");
     /// assert_eq!(missing_hash, ThemeColors::DEFAULT);
     /// ```
     pub fn for_setting(preset: &str, custom_base: &str, custom_accent: &str) -> Self {
@@ -127,7 +127,8 @@ fn canonical_preset_id(id: &str) -> &str {
         "Paper" | "diurnal" | "Diurnal" => DIURNAL_PRESET,
         "dark_plum" | "lilac" => WISTERIA_PRESET,
         "lagoon" => "beryl",
-        "airmail" => "caerum",
+        "midnight" => "nocturnal",
+        "airmail" => "celeste",
         "petal" => "sakura",
         _ => id,
     }
@@ -147,14 +148,14 @@ impl ThemePreset {
         match canonical_preset_id(self.id) {
             DEFAULT_PRESET => "Graphite",
             "beryl" => "Beryl",
-            "midnight" => "Midnight",
+            "nocturnal" => "Nocturnal",
             "forest" => "Forest",
             WISTERIA_PRESET => "Wisteria",
             "rose" => "Rose",
             "tabloid" => "Tabloid",
             "papyrus" => "Papyrus",
             DIURNAL_PRESET => "Diurnal",
-            "caerum" => "Caerum",
+            "celeste" => "Celeste",
             "sakura" => "Sakura",
             "iris" => "Iris",
             id => id,
@@ -166,14 +167,14 @@ impl ThemePreset {
 pub const ALL_PRESETS: &[ThemePreset] = &[
     ThemePreset { id: DEFAULT_PRESET, colors: ThemeColors::DEFAULT },
     ThemePreset { id: "beryl", colors: ThemeColors::from_rgb(0x10272b, 0x3fc8c2) },
-    ThemePreset { id: "midnight", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
+    ThemePreset { id: "nocturnal", colors: ThemeColors::from_rgb(0x14203a, 0x6ea8fe) },
     ThemePreset { id: "forest", colors: ThemeColors::from_rgb(0x15261c, 0x62c98c) },
     ThemePreset { id: WISTERIA_PRESET, colors: ThemeColors::LILAC },
     ThemePreset { id: "rose", colors: ThemeColors::from_rgb(0x2a1523, 0xec7fc0) },
     ThemePreset { id: "tabloid", colors: ThemeColors::from_rgb(0xf0f5f2, 0x426b57).with_light(true) },
     ThemePreset { id: "papyrus", colors: ThemeColors::from_rgb(0xf5e4ae, 0x806114).with_light(true) },
     ThemePreset { id: DIURNAL_PRESET, colors: ThemeColors::DIURNAL },
-    ThemePreset { id: "caerum", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
+    ThemePreset { id: "celeste", colors: ThemeColors::from_rgb(0xdaf2ff, 0x0079b3).with_light(true) },
     ThemePreset { id: "sakura", colors: ThemeColors::from_rgb(0xffe5ef, 0xb13270).with_light(true) },
     ThemePreset { id: "iris", colors: ThemeColors::from_rgb(0xeee7ff, 0x7042b5).with_light(true) },
 ];
@@ -444,7 +445,7 @@ impl SegalPalette {
         let accent = to_oklch(colors.accent);
         // These presets keep a faint tint on near-white surfaces. Lift darker neutrals
         // before the contrast checks so field borders and text can still darken as needed.
-        let pastel = ALL_PRESETS.iter().any(|p| p.colors == colors && matches!(p.id, "caerum" | "sakura" | "iris"));
+        let pastel = ALL_PRESETS.iter().any(|p| p.colors == colors && matches!(p.id, "celeste" | "sakura" | "iris"));
         let base_chroma = base.chroma.min(if pastel { 0.012 } else { 0.03 });
         let neutral_lightness = |l: f64| if pastel { l + 0.016_f64.min((1.0 - l) * 0.5) } else { l };
 
@@ -811,7 +812,8 @@ mod tests {
             ("dark_plum", "wisteria"),
             ("lilac", "wisteria"),
             ("lagoon", "beryl"),
-            ("airmail", "caerum"),
+            ("midnight", "nocturnal"),
+            ("airmail", "celeste"),
             ("petal", "sakura"),
         ] {
             let preset = ALL_PRESETS.iter().find(|p| p.id == current).unwrap();
@@ -848,7 +850,7 @@ mod tests {
 
     #[test]
     fn pastel_presets_keep_their_primary_colors_on_near_white_canvases() {
-        for (id, primary) in [("caerum", 0x01699c), ("sakura", 0xa62767), ("iris", 0x7143b6)] {
+        for (id, primary) in [("celeste", 0x01699c), ("sakura", 0xa62767), ("iris", 0x7143b6)] {
             let palette = SegalTheme::for_setting(id, "#123456", "#abcdef").palette;
             assert_eq!(palette.primary, Color::hex(primary), "{id}");
             let c = palette.canvas;
@@ -866,8 +868,18 @@ mod tests {
         assert_eq!(
             names,
             [
-                "Graphite", "Beryl", "Midnight", "Forest", "Wisteria", "Rose", "Tabloid", "Papyrus", "Diurnal",
-                "Caerum", "Sakura", "Iris"
+                "Graphite",
+                "Beryl",
+                "Nocturnal",
+                "Forest",
+                "Wisteria",
+                "Rose",
+                "Tabloid",
+                "Papyrus",
+                "Diurnal",
+                "Celeste",
+                "Sakura",
+                "Iris"
             ]
         );
         assert_eq!(ThemePreset { id: "my_own", colors: ThemeColors::DEFAULT }.name(), "my_own");
@@ -1000,9 +1012,9 @@ mod tests {
 
     #[test]
     fn a_setting_names_its_colors_and_one_that_is_not_a_theme_is_the_default() {
-        let midnight = PRESETS[2].colors;
-        assert_eq!(PRESETS[2].id, "midnight");
-        assert_eq!(ThemeColors::for_setting("midnight", "#10272B", "#3fc8c2"), midnight);
+        let nocturnal = PRESETS[2].colors;
+        assert_eq!(PRESETS[2].id, "nocturnal");
+        assert_eq!(ThemeColors::for_setting("nocturnal", "#10272B", "#3fc8c2"), nocturnal);
         assert_eq!(
             ThemeColors::for_setting(CUSTOM_PRESET, "#10272B", "#3fc8c2"),
             ThemeColors::from_rgb(0x10272b, 0x3fc8c2)
@@ -1022,7 +1034,7 @@ mod tests {
             ("#10272b", "#3fc8c2 "),
         ] {
             assert_eq!(ThemeColors::for_setting(CUSTOM_PRESET, base, accent), ThemeColors::DEFAULT, "{base} {accent}");
-            assert_eq!(ThemeColors::for_setting("midnight", base, accent), ThemeColors::DEFAULT, "{base} {accent}");
+            assert_eq!(ThemeColors::for_setting("nocturnal", base, accent), ThemeColors::DEFAULT, "{base} {accent}");
             assert_eq!(ThemeColors::from_hex(base, accent), None);
         }
         let custom = ThemeColors::from_rgb(0x10272b, 0x3fc8c2);

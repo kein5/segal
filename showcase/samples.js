@@ -88,7 +88,7 @@ canvas:"#181a1a",rail:"#111213",surface:"#252627",surface_elevated:"#323333",dia
 [800,"#006d69","#111213"],
 [900,"#004f4c","#080909"],
 ]},
-{id:"midnight",name:"Midnight",light:false,roles:{
+{id:"nocturnal",name:"Nocturnal",light:false,roles:{
 canvas:"#19191b",rail:"#111213",surface:"#262728",surface_elevated:"#313234",dialog:"#313234",dialog_border:"#7b7c7d",border:"#3f4042",primary:"#5f97ea",primary_hover:"#80aef2",primary_active:"#558de0",on_primary:"#19191b",selected:"#144181",focus:"#bbd4f9",text:"#f3f3f3",secondary_text:"#c2c2c3",field_border:"#7b7c7d",description_text:"#9e9ea0",state_active:"#80aef2",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#e3edfc","#f3f3f3"],
 [100,"#cfe0f9","#c2c2c3"],
@@ -179,7 +179,7 @@ canvas:"#f0f1f4",rail:"#e7e8eb",surface:"#f8f8fb",surface_elevated:"#fdfeff",dia
 [800,"#1f226e","#19191b"],
 [900,"#131450","#0b0c0e"],
 ]},
-{id:"caerum",name:"Caerum",light:true,roles:{
+{id:"celeste",name:"Celeste",light:true,roles:{
 canvas:"#f0f9fe",rail:"#e6eff4",surface:"#f9fdfe",surface_elevated:"#feffff",dialog:"#feffff",dialog_border:"#737a7e",border:"#d0d9de",primary:"#01699c",primary_hover:"#1077ae",primary_active:"#015985",on_primary:"#feffff",selected:"#d1e9fb",focus:"#00334f",text:"#171e22",secondary_text:"#232a2e",field_border:"#737a7e",description_text:"#51585c",state_active:"#015985",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
 [50,"#e6f3fd","#feffff"],
 [100,"#d1e9fb","#f9fdfe"],

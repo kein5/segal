@@ -129,15 +129,15 @@ Choose from twelve presets or supply your own base and accent colors. Graphite i
 
 | Mode | Presets |
 | --- | --- |
-| Dark | Graphite, Beryl, Midnight, Forest, Wisteria, Rose |
-| Light | Tabloid, Papyrus, Diurnal, Caerum, Sakura, Iris |
+| Dark | Graphite, Beryl, Nocturnal, Forest, Wisteria, Rose |
+| Light | Tabloid, Papyrus, Diurnal, Celeste, Sakura, Iris |
 
 | Light preset | Background and accents |
 | --- | --- |
 | Tabloid | White with muted green surfaces and accents |
 | Papyrus | Yellowed paper with brown accents |
 | Diurnal | Cool white with indigo accents |
-| Caerum | Pale sky blue with blue accents |
+| Celeste | Pale sky blue with blue accents |
 | Sakura | Pale pink with rose accents |
 | Iris | Pale lavender with violet accents |
 
@@ -145,7 +145,7 @@ Use `ALL_PRESETS` for theme pickers. The original `PRESETS` array keeps its nine
 
 Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the IDs from `ALL_PRESETS`.
 `ThemeColors::for_setting` still reads `dark_plum` (Wisteria), `lagoon` (Beryl),
-`airmail` (Caerum) and `petal` (Sakura).
+`midnight` (Nocturnal), `airmail` (Celeste) and `petal` (Sakura).
 
 ## Color system
 

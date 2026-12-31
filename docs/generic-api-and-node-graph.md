@@ -61,11 +61,11 @@ Save one of two shapes. A preset follows the chosen mode. A custom theme
 inherits a specific palette and stores only changed fills. For example,
 
 ```json
-{"preset":"midnight","mode":"dark"}
+{"preset":"nocturnal","mode":"dark"}
 ```
 
 ```json
-{"custom":{"source":{"id":"midnight","variant":"dark"},"overrides":{"surface":"#20304a"}}}
+{"custom":{"source":{"id":"nocturnal","variant":"dark"},"overrides":{"surface":"#20304a"}}}
 ```
 
 The source ID and variant together identify the starting palette even
@@ -98,7 +98,7 @@ impl ThemeDelta {
     fn set(&mut self, role: Fill, rgb: [u8; 3]);
 }
 #[non_exhaustive]
-enum PresetId { Graphite, Beryl, Midnight, Forest, Wisteria, Rose }
+enum PresetId { Graphite, Beryl, Nocturnal, Forest, Wisteria, Rose }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
 
@@ -120,7 +120,7 @@ impl SegalTheme {
 ```
 
 PresetId and Mode implement Copy, Eq, Debug and Hash. Initially
-`ALL` maps in order to `graphite`, `beryl`, `midnight`, `forest`,
+`ALL` maps in order to `graphite`, `beryl`, `nocturnal`, `forest`,
 `wisteria`, `rose` from [the preset table](../src/themes.rs). Modes map to `dark`
 and `light`. Match exact strings only. Localize display names in the host.
 

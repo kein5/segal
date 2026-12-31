@@ -8,16 +8,16 @@
   const savedTheme = new URL(location).searchParams.get("theme");
   const requestedTheme = new Map([
     ["dark_plum","wisteria"], ["lilac","wisteria"], ["lagoon","beryl"],
-    ["airmail","caerum"], ["petal","sakura"]
+    ["midnight","nocturnal"], ["airmail","celeste"], ["petal","sakura"]
   ]).get(savedTheme) || savedTheme;
   // Match the canvas before the deferred theme catalog and translations arrive.
   if (!location.hash || location.hash === "#home") {
     const root = document.documentElement;
     const backgrounds = new Map([
-      ["graphite","#1e1e20"], ["beryl","#181a1a"], ["midnight","#19191b"],
+      ["graphite","#1e1e20"], ["beryl","#181a1a"], ["nocturnal","#19191b"],
       ["forest","#191a1a"], ["wisteria","#1a191b"], ["rose","#1a191a"],
       ["tabloid","#eef2f1"], ["papyrus","#f8f1db"], ["paper","#f0f1f4"],
-      ["caerum","#f0f9fe"], ["sakura","#fdf5f8"], ["iris","#f8f6fd"]
+      ["celeste","#f0f9fe"], ["sakura","#fdf5f8"], ["iris","#f8f6fd"]
     ]);
     root.style.setProperty("--canvas", backgrounds.get(requestedTheme) || backgrounds.get("graphite"));
     root.classList.add("booting");
