@@ -277,7 +277,8 @@ main:has(.rail) { display:grid; grid-template-columns:var(--size-rail) minmax(0,
   #search kbd { display:none }
 }
 @media(max-width:1040px) {
-  #menu { display:block; padding:4px 8px }
+  #menu { display:block; border:0; padding:5px 9px }
+  #menu:hover { background:var(--surface-elevated) }
   header nav { display:none; position:absolute; top:48px; left:0; right:0; background:var(--rail); padding:var(--space-small) }
   #menu[aria-expanded=true]+nav { display:grid; gap:0 }
 }
