@@ -117,10 +117,13 @@ function refreshBench() {
 function home() {
   const loading = main.querySelector(".home-shell .loading-frame");
   const title = t("homeTitle").replace("\n","");
+  const templateCount = document.documentElement.lang === "en"
+    ? `${templates.length} ${t("templates")}`
+    : `${t("templates")} × ${templates.length}`;
   const intro = t("homeIntro")
     .replace("{n}", components.length)
     .replace("{m}", themes.length)
-    .replace("{templates}", `<span>${t("templates")} × ${templates.length}</span>`);
+    .replace("{templates}", `<span>${templateCount}</span>`);
   const metrics = ["0.1 ms","0.2 ms","28 MB","3 MB"];
   const source = "https://docs.rs/crate/cpui/0.4.2/source/README.md";
   const metric = i => `<a href="${source}" data-frame="metrics" title="CPUI 0.4.2 · README"><strong>${metrics[i]}</strong> ${t("metric"+i)}</a>`;
