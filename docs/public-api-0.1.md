@@ -1,5 +1,18 @@
 # Segal 0.1.0 public API review
 
+## CPUI versions for the current checkout
+
+| Segal checkout | CPUI | Windows x86-64 (GNU) |
+| --- | --- | --- |
+| 0.5.1 | 0.4.1 | Workspace build, tests and native showcase build passed |
+| 0.5.1 | 0.4.2 | Workspace build, tests and native showcase build passed |
+
+Use the same CPUI version on both sides of the API boundary.
+The [published 0.5.1 crate](https://crates.io/crates/segal-cpui/0.5.1) requires CPUI 0.4.2.
+See the [test setup](../README.md#cpui-compatibility) for the renderer and icon versions.
+
+## Scope of the 0.1.0 inventory
+
 The 0.1.0 target is dark mode only with CPUI 0.4.2. This inventory covers
 [the CPUI upgrade in #211](https://github.com/kein5/segal/commit/ce983c8696684ac0087815c4ec2626f6a0d7bb95).
 The manifest at that revision still declares version 0.0.0.

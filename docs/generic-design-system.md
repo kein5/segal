@@ -158,7 +158,7 @@ Repeat these checks on the final merged revision before publishing 0.1.0.
 
    Compare the registry versions and checksums with the packaged lockfile.
    Check that `cpui`, `cpui-icons` and `cpui-render` all resolve to 0.4.2.
-   The direct CPUI pin alone allows newer icons and renderer patches.
+   The CPUI requirement alone allows newer icons and renderer patches.
    Run `cargo run --locked --config "patch.crates-io.segal-cpui.path='$SEGAL'"`.
    Only Segal comes from disk. Record a fresh resolution without a lockfile
    separately. It cannot establish what the pinned renderer displays.
@@ -182,9 +182,10 @@ records the 21 December approval for `cpui`, `cpui-icons` and `cpui-render` at 0
 [Decision 399, question 5](https://github.com/kein5/segal/pull/230#issuecomment-7835169655)
 waives the wait only for dependencies resolved by a fresh user install.
 
-The manifest pins `cpui = "=0.4.2"`. CPUI types cross public signatures.
-Document each SEGAL and CPUI pair. Test the next pair in a downstream app
-before changing the pin. Treat a pin change that excludes current callers as
+The manifest accepts CPUI 0.4.1 and 0.4.2. The lockfile selects 0.4.2.
+CPUI types cross public signatures. Document each SEGAL and CPUI pair.
+Test the next pair in a downstream app before changing the range.
+Treat a change that excludes current callers as
 breaking. Use patch releases for compatible fixes, a new minor for breaking
 changes before 1.0 and a new major afterward. Deprecate for at least one
 release and provide a migration example. Check every reachable public item,

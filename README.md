@@ -14,7 +14,7 @@ Try the [48 component examples] or compare animations in the [motion playground]
 
 ## Getting started
 
-Create a project with `cargo new segal-demo`. For Segal 0.5.1, use these dependencies in `segal-demo/Cargo.toml`.
+Create a project with `cargo new segal-demo`. For Segal 0.5.1 from crates.io, use these dependencies in `segal-demo/Cargo.toml`.
 
 ```toml
 [dependencies]
@@ -22,13 +22,14 @@ cpui = "=0.4.2"
 segal-cpui = "=0.5.1"
 ```
 
-To try the code before publication, clone the repository next to `segal-demo` and replace the Segal dependency with this line.
+To use this checkout, clone the repository next to `segal-demo` and replace the Segal dependency with this line.
 
 ```toml
 segal-cpui = { path = "../segal" }
 ```
 
-Keep CPUI at the pinned version because Segal uses CPUI types in its public API.
+Segal exposes CPUI types in its public API. Use the same CPUI version in your app and Segal.
+With the local checkout you can also set `cpui = "=0.4.1"`. The published 0.5.1 crate requires 0.4.2.
 
 Replace `src/main.rs` and run `cargo run` from `segal-demo`. Focus the checkbox and press Space to toggle it.
 
@@ -306,12 +307,21 @@ One spring cycle takes twice the normal duration. One ring cycle takes five time
 
 ## Tests
 
-Run the color, rendering and component behavior tests with the CPUI version pinned in [Cargo.toml].
+### CPUI compatibility
 
-[Cargo.toml]: https://github.com/kein5/segal/blob/main/Cargo.toml
+| Segal checkout | CPUI | Windows x86-64 (GNU) |
+| --- | --- | --- |
+| 0.5.1 | 0.4.1 | Workspace build, tests and native showcase build passed |
+| 0.5.1 | 0.4.2 | Workspace build, tests and native showcase build passed |
+
+Both runs used `cpui-icons` and `cpui-render` 0.4.2. The repository's [Cargo.lock] selects CPUI 0.4.2.
+
+[Cargo.lock]: https://github.com/kein5/segal/blob/main/Cargo.lock
+
+Run the color, rendering and component behavior tests with the locked dependencies.
 
 ```sh
-cargo test --locked
+cargo test --workspace --locked
 ```
 
 The [theme reference data] preserves the output of

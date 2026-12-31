@@ -1,4 +1,4 @@
-//! Segal is a design system for CPUI 0.4.2.
+//! Segal is a design system for CPUI 0.4.1 and 0.4.2.
 //!
 //! Apply the same theme to CPUI controls and Segal widgets.
 //!
