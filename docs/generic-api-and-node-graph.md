@@ -52,8 +52,8 @@ adjacent colors after compositing. These are gates for the prototype.
 ### Decision 1 (408 Q1, refined by 409 Q2). Presets and custom themes
 
 **Adding a preset needs no saved-data migration.** Store a stable string
-such as `wisteria`, never an enum position. When an ID changes, keep the old
-ID as a read alias. Wisteria still accepts `dark_plum`. Older readers display an
+such as `amethyst`, never an enum position. When an ID changes, keep the old
+ID as a read alias. Amethyst still accepts `dark_plum`. Older readers display an
 unknown ID as their default and retain the original ID. They never write
 the fallback to storage on load, close, system theme change or unrelated save.
 
@@ -98,7 +98,7 @@ impl ThemeDelta {
     fn set(&mut self, role: Fill, rgb: [u8; 3]);
 }
 #[non_exhaustive]
-enum PresetId { Graphite, Beryl, Nocturnal, Forest, Wisteria, Rose }
+enum PresetId { Graphite, Beryl, Nocturnal, Forest, Amethyst, Ruby }
 enum Mode { Dark, Light }
 struct UnsupportedMode(Mode);
 
@@ -121,7 +121,7 @@ impl SegalTheme {
 
 PresetId and Mode implement Copy, Eq, Debug and Hash. Initially
 `ALL` maps in order to `graphite`, `beryl`, `nocturnal`, `forest`,
-`wisteria`, `rose` from [the preset table](../src/themes.rs). Modes map to `dark`
+`amethyst`, `ruby` from [the preset table](../src/themes.rs). Modes map to `dark`
 and `light`. Match exact strings only. Localize display names in the host.
 
 **Rust compatibility is separate.** The [current lookup](../src/themes.rs)
@@ -139,8 +139,8 @@ Changing the legacy array length or breaking exhaustive matches requires
 a new minor before 1.0 or a new major afterward.
 
 Use the existing two-color derivation internally for dark presets. They
-always succeed. Graphite in Dark equals `default()`, and Wisteria in Dark equals
-`wisteria()`.
+always succeed. Graphite in Dark equals `default()`, and Amethyst in Dark equals
+`amethyst()`.
 For preset requests the sketch keeps `UnsupportedMode` with a `mode()`
 getter. Hide Light and return `Err(UnsupportedMode(Mode::Light))` on explicit
 Light requests until all launch presets pass together. Test both modes of
@@ -196,7 +196,7 @@ Never normalize on load, close, system changes or unrelated saves.
 | Missing or damaged legacy color | Graphite with notice | Keep the damaged record for recovery. |
 
 The legacy `base` is an RGB seed. It never identifies a preset. On the
-first explicit conversion, start from Wisteria/Dark, compare the old
+first explicit conversion, start from Amethyst/Dark, compare the old
 rendered palette's five editable fills to that source and keep only
 differences. Apply the edit, run the contrast checks and show any changes
 to inherited scales, derived ink or rejected fills before confirmation.

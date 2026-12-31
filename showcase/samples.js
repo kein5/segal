@@ -114,7 +114,7 @@ canvas:"#191a1a",rail:"#111212",surface:"#252626",surface_elevated:"#313232",dia
 [800,"#00703f","#111212"],
 [900,"#00512c","#080908"],
 ]},
-{id:"wisteria",name:"Wisteria",light:false,roles:{
+{id:"amethyst",name:"Amethyst",light:false,roles:{
 canvas:"#1a191b",rail:"#131213",surface:"#272628",surface_elevated:"#333234",dialog:"#333234",dialog_border:"#7c7b7d",border:"#414042",primary:"#a47af5",primary_hover:"#b797f8",primary_active:"#9a70ea",on_primary:"#1a191b",selected:"#4e2888",focus:"#d9c8fc",text:"#f3f3f4",secondary_text:"#c3c2c3",field_border:"#7c7b7d",description_text:"#9f9ea0",state_active:"#b797f8",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#eee8fe","#f3f3f4"],
 [100,"#e2d9fe","#c3c2c3"],
@@ -127,7 +127,7 @@ canvas:"#1a191b",rail:"#131213",surface:"#272628",surface_elevated:"#333234",dia
 [800,"#6644ad","#131213"],
 [900,"#4e2888","#09090a"],
 ]},
-{id:"rose",name:"Rose",light:false,roles:{
+{id:"ruby",name:"Ruby",light:false,roles:{
 canvas:"#1a191a",rail:"#131213",surface:"#272627",surface_elevated:"#343233",dialog:"#343233",dialog_border:"#7d7b7c",border:"#414041",primary:"#d66cac",primary_hover:"#e28dbe",primary_active:"#cb62a2",on_primary:"#1a191a",selected:"#6f1e53",focus:"#f2c2dc",text:"#f4f4f4",secondary_text:"#c3c2c3",field_border:"#7d7b7c",description_text:"#a09fa0",state_active:"#e28dbe",state_warning:"#d4a162",state_failed:"#e4938e",},colors:[
 [50,"#f9e6f0","#f4f4f4"],
 [100,"#f6d4e6","#c3c2c3"],
@@ -205,7 +205,7 @@ canvas:"#fdf5f8",rail:"#f3ebee",surface:"#fffbfc",surface_elevated:"#fffefe",dia
 [800,"#590132","#211c1e"],
 [900,"#3f0122","#130e10"],
 ]},
-{id:"iris",name:"Iris",light:true,roles:{
+{id:"wisteria",name:"Wisteria",light:true,roles:{
 canvas:"#f8f6fd",rail:"#efedf4",surface:"#fcfbfe",surface_elevated:"#fefeff",dialog:"#fefeff",dialog_border:"#79777e",border:"#d8d6dd",primary:"#7143b6",primary_hover:"#7e55c2",primary_active:"#6233a4",on_primary:"#fefeff",selected:"#e9e1fe",focus:"#3a1369",text:"#1e1c22",secondary_text:"#2b2930",field_border:"#79777e",description_text:"#57555c",state_active:"#6233a4",state_warning:"#8f5b00",state_failed:"#ae4040",},colors:[
 [50,"#f1ecff","#fefeff"],
 [100,"#e9e1fe","#fcfbfe"],

@@ -104,7 +104,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory target/site
 ```
 
 In [Components](http://127.0.0.1:8000/#components), drag the Slider thumb and
-switch to Wisteria. Check that the value stays put and the URL still ends in
+switch to Amethyst. Check that the value stays put and the URL still ends in
 `#components`. Press Esc from the slider, then Enter on its title to open
 [Slider](http://127.0.0.1:8000/#components/slider). Go back and type a name
 in the Input card. Compare its preview size with Command list.
