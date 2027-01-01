@@ -403,8 +403,10 @@ button.copy { display:grid; place-items:center; flex:none; width:var(--size-comp
   .body .grid:has(.tile) { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 .formats,.token-list,.token-groups { display:grid; gap:var(--space-small) }
-.formats { grid-template-columns:1fr 1fr }
-.formats button { justify-content:center; min-height:var(--size-compact); border:1px solid var(--field-border) }
+.formats { grid-template-columns:1fr 1fr; width:min(100%,146px); height:40px; gap:0 }
+.formats button { justify-content:center; padding:0; font-size:13px }
+.formats button[aria-selected=true] { font-weight:700; color:var(--ink) }
+.formats:not(.painted) button[aria-selected=true] { background:var(--selected); outline:1px solid var(--primary) }
 .token-groups { grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-medium) }
 .token-groups h2,.token-groups p { margin-bottom:8px }
 .token-groups section:nth-child(-n+3) { grid-column:1/-1 }

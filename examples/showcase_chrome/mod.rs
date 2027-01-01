@@ -169,6 +169,14 @@ impl App for Frame {
                     },
                 );
             }
+            "format-tabs" => {
+                // Equal blank labels reserve space for the browser's selectable text.
+                let labels = [(0, "              "), (1, "              ")];
+                let bar = tabs(ui, t, "Copy format", &mut self.active, &labels).rect();
+                for i in 0..2 {
+                    s.push(Rect { x: bar.x + i as f32 * bar.w / 2., w: bar.w / 2., ..bar });
+                }
+            }
             "segments" | "code-style" => {
                 // The workbench header already uses the regular segment track color.
                 let mut track = *t;
