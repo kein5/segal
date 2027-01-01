@@ -7,8 +7,7 @@
   // Resolve old bookmarks before both the first paint and the theme picker.
   const savedTheme = new URL(location).searchParams.get("theme");
   const requestedTheme = new Map([
-    ["dark_plum","indigo"], ["lilac","indigo"], ["rose","amber"], ["lagoon","burgundy"],
-    ["midnight","nocturnal"], ["airmail","celeste"], ["petal","sakura"]
+    ["dark_plum","indigo"], ["airmail","celeste"], ["petal","sakura"]
   ]).get(savedTheme) || savedTheme;
   // Match the first view before the deferred theme catalog and translations arrive.
   {

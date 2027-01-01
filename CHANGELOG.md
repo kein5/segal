@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (unreleased)
+
+- [Retired four theme IDs](https://github.com/kein5/segal/issues/328). Update settings and showcase links from `lilac` to `indigo`, `lagoon` to `burgundy`, `midnight` to `nocturnal` and `rose` to `amber`. The old IDs now select Graphite.
+
 ## 0.6.1 - 2027-01-01
 
 - Row action menus now stay open until you release the pointer. During drag previews, the selection highlight stays on its row.

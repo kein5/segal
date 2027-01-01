@@ -1,6 +1,5 @@
 //! The app's themes: a few presets and the user's own, each made of two colors.
 //!
-//! Renamed presets accept their former saved IDs. The old Rose ID selects Amber's orange palette.
 //! The base color sets the hue of backgrounds, greys and text. The accent color sets the hue
 //! of primary actions, selections and keyboard focus. Dark themes start each step
 //! from the Lilac scale (`DESIGN.md` "Colors"). Amber lifts its orange fills and Burgundy softens its wine red.
@@ -69,8 +68,8 @@ impl ThemeColors {
     }
 
     /// The colors of the theme a saved `THEME` setting names: its preset and the user's own two
-    /// colors. Renamed presets also accept their previous IDs, including `dark_plum`
-    /// for Indigo, `rose` for Amber, `lagoon` for Burgundy and `midnight` for Nocturnal.
+    /// colors. Use the IDs in [`ALL_PRESETS`]. The aliases `dark_plum`, `airmail` and `petal`
+    /// still select Indigo, Celeste and Sakura respectively.
     /// A preset this version does not know (one a newer version saved) is the default,
     /// and so is a setting whose own colors are not `#rrggbb`, whichever preset it names.
     ///
@@ -125,10 +124,7 @@ impl Default for ThemeColors {
 fn canonical_preset_id(id: &str) -> &str {
     match id {
         "Paper" | "diurnal" | "Diurnal" => DIURNAL_PRESET,
-        "dark_plum" | "lilac" => "indigo",
-        "rose" => "amber",
-        "lagoon" => "burgundy",
-        "midnight" => "nocturnal",
+        "dark_plum" => "indigo",
         "airmail" => "celeste",
         "petal" => "sakura",
         _ => id,
@@ -779,7 +775,13 @@ mod tests {
         assert_eq!(PRESETS.len(), expected.len() + 3);
         // The original export lists dark_plum first.
         for expected in &expected {
-            let id = canonical_preset_id(expected[1]);
+            // Only this historical export uses the retired preset names.
+            let id = match expected[1] {
+                "lagoon" => "burgundy",
+                "midnight" => "nocturnal",
+                "rose" => "amber",
+                id => canonical_preset_id(id),
+            };
             let preset = ALL_PRESETS.iter().find(|preset| preset.id == id).expect(id);
             let original = colors(expected[2], expected[3]);
             // Four published IDs now select new colors. Keep the reference export intact.
@@ -865,9 +867,9 @@ mod tests {
 
     #[test]
     #[allow(deprecated)]
-    fn explicit_lilac_colors_keep_their_palette_while_old_ids_select_indigo() {
+    fn explicit_lilac_colors_keep_their_palette() {
         let indigo = ALL_PRESETS.iter().find(|p| p.id == "indigo").unwrap();
-        assert_eq!(SegalTheme::for_setting("lilac", "#123456", "#abcdef"), SegalTheme::from_colors(indigo.colors));
+        assert_eq!(SegalTheme::for_setting("indigo", "#123456", "#abcdef"), SegalTheme::from_colors(indigo.colors));
         assert_ne!(SegalTheme::from_colors(indigo.colors), SegalTheme::lilac());
         assert_eq!(SegalPalette::from_colors(ThemeColors::LILAC), SegalPalette::lilac());
         assert_eq!(SegalTheme::for_setting(CUSTOM_PRESET, "#261633", "#A47AF5"), SegalTheme::lilac());
@@ -911,16 +913,24 @@ mod tests {
     }
 
     #[test]
-    fn former_ids_restore_the_renamed_presets_without_duplicate_picker_entries() {
-        for (old, current) in [
-            ("dark_plum", "indigo"),
-            ("lilac", "indigo"),
-            ("rose", "amber"),
-            ("lagoon", "burgundy"),
-            ("midnight", "nocturnal"),
-            ("airmail", "celeste"),
-            ("petal", "sakura"),
+    fn retired_ids_use_the_default_and_display_verbatim() {
+        for (old, current, name) in [
+            ("lilac", "indigo", "Indigo"),
+            ("lagoon", "burgundy", "Burgundy"),
+            ("midnight", "nocturnal", "Nocturnal"),
+            ("rose", "amber", "Amber"),
         ] {
+            let preset = ALL_PRESETS.iter().find(|p| p.id == current).unwrap();
+            assert_eq!(ThemeColors::for_setting(old, "#123456", "#abcdef"), ThemeColors::DEFAULT);
+            assert_eq!(ThemePreset { id: old, ..*preset }.name(), old);
+            assert_eq!(ThemeColors::for_setting(current, "#123456", "#abcdef"), preset.colors);
+            assert_eq!(preset.name(), name);
+        }
+    }
+
+    #[test]
+    fn former_ids_restore_the_renamed_presets_without_duplicate_picker_entries() {
+        for (old, current) in [("dark_plum", "indigo"), ("airmail", "celeste"), ("petal", "sakura")] {
             let preset = ALL_PRESETS.iter().find(|p| p.id == current).unwrap();
             assert!(!ALL_PRESETS.iter().any(|p| p.id == old));
             assert_eq!(ThemeColors::for_setting(old, "#123456", "#abcdef"), preset.colors, "{old}");
