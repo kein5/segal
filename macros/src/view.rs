@@ -456,6 +456,53 @@ impl EmitCtx {
             "status_alert" => self.emit_status_alert(el),
             "loading_readout" => self.emit_loading_readout(el),
             "text_link" => self.emit_text_link(el),
+            "setting_surface" => self.emit_control(el, &[]),
+            "setting_row_with_focus" => self.emit_control(el, &["label", "description", "control"]),
+            "setting_row_trailing" => self.emit_control(el, &["label", "description", "kind", "control", "under"]),
+            "setting_row_trailing_with_lead" => {
+                self.emit_control(el, &["label", "lead", "details", "kind", "control", "under"])
+            }
+            "compact_field_row" => self.emit_control(el, &["label", "description", "control"]),
+            "restart_offer" => self.emit_control(el, &["badge", "button", "description"]),
+            "status_banner" => self.emit_control(el, &["tone"]),
+            "state_chip" => self.emit_control(el, &["words", "tone"]),
+            "identifier_label_with_focus" => self.emit_control(el, &["key", "text", "font", "color"]),
+            "primary_action" => self.emit_control(el, &["label", "disabled"]),
+            "named_primary" => self.emit_control(el, &["label", "name", "disabled", "small"]),
+            "compact_notification_button" => self.emit_control(el, &["label", "unread", "open", "disabled"]),
+            "sidebar_action" => self.emit_control(el, &["entry", "tooltip"]),
+            "confirm_dialog" => self.emit_control(el, &["key", "dialog"]),
+            "toast" => self.emit_control(el, &["tone", "text"]),
+            "compact_toast" => self.emit_control(el, &["tone", "text"]),
+            "point_menu" => self.emit_control(el, &["state", "key", "items"]),
+            "command_list" => self.emit_control(el, &["state", "items", "labels"]),
+            "table" => self.emit_control(el, &["columns", "rows", "selected", "row"]),
+            "list_header" => self.emit_control(el, &["title", "count", "close"]),
+            "list_input" => self.emit_control(el, &["value", "label", "hint"]),
+            "item_list" => self.emit_control(el, &["state", "rows", "selected", "compact", "labels"]),
+            "status_card" => self.emit_control(el, &["state", "compact", "draw_icon"]),
+            "shortcut_hint" => self.emit_control(el, &["binding"]),
+            "action_row" => self.emit_control(el, &["navigation", "navigate", "actions", "act"]),
+            "history_message" => self.emit_control(el, &["speaker", "time", "text", "local"]),
+            "history_skeleton" => self.emit_control(el, &["label"]),
+            "preview_card" => self.emit_control(el, &["label", "preview_height", "preview", "caption"]),
+            "fading_tab_panel" => self.emit_control(el, &["bar", "label", "body"]),
+            "window_frame" => self.emit_control(el, &["config", "state"]),
+            "bottom_bar" => self.emit_control(el, &["label", "status", "actions"]),
+            "tool_panel" => self.emit_control(el, &["label", "axis", "tools"]),
+            "tool_panel_divider" => self.emit_control(el, &["axis"]),
+            "tool_strip" => self.emit_control(el, &["state", "tools"]),
+            "tool_island" => self.emit_control(el, &["tools"]),
+            "island_command" => self.emit_control(el, &["icon", "label", "labelled", "unavailable"]),
+            "node_card" => self.emit_control(el, &["state", "draw_icon", "settings"]),
+            "card_drawer_handle" => self.emit_control(el, &["card_width", "grown", "name", "detail", "keyboard"]),
+            "card_status_way" => {
+                self.emit_control(el, &["card_width", "settings", "mark", "words", "name", "detail", "keyboard"])
+            }
+            "card_settings_foot" => self.emit_control(el, &["layout", "card_width", "words", "name", "keyboard"]),
+            "card_setting_row" => self.emit_control(el, &["layout", "card_width", "label", "kind"]),
+            "card_stepper" => self.emit_control(el, &["show"]),
+            "card_value_row" => self.emit_control(el, &["layout", "card_width", "label", "value"]),
             "copy_button" => self.emit_control(el, &["label", "text"]),
             "rating" => self.emit_control(el, &["label", "value", "max"]),
             "progress_ring" => self.emit_control(el, &["tone", "label", "fraction"]),
@@ -1664,13 +1711,52 @@ impl EmitCtx {
     // Forward named arguments in the same order as the public Rust function.
     fn emit_control(&self, el: &ElementNode, params: &[&str]) -> Result<TokenStream, (Span, String)> {
         let tag = el.name.to_string();
-        ensure_no_children(el, &tag)?;
         let span = el.name.span();
+        let container =
+            matches!(tag.as_str(), "setting_surface" | "status_banner" | "window_frame" | "card_setting_row");
+        if !container {
+            ensure_no_children(el, &tag)?;
+        }
         let mut allowed = params.to_vec();
         allowed.push("on_response");
         let attrs = AttrMap::collect(el, &allowed)?;
-        let args = params.iter().map(|name| attrs.require(name, span)).collect::<Result<Vec<_>, _>>()?;
-        let call = self.call_segal_fn_expr(&tag, &args, span);
+        let mut args = params.iter().map(|name| attrs.require(name, span)).collect::<Result<Vec<_>, _>>()?;
+        if container {
+            args.push(self.emit_ui_closure(&el.children, span)?);
+        }
+        let path = match tag.as_str() {
+            "setting_surface" => "setting_surface::setting_surface".to_owned(),
+            "compact_notification_button" | "list_header" | "list_input" => format!("compact_controls::{tag}"),
+            "compact_toast" => "widgets::compact_toast".to_owned(),
+            "identifier_label_with_focus" => "compact_text::identifier_label_with_focus".to_owned(),
+            name if name.starts_with("card_") => format!("node_card::{tag}"),
+            _ => tag.clone(),
+        };
+        let ui = TokenStream::from(TokenTree::Ident(self.ui_ident.clone()));
+        let call = match tag.as_str() {
+            "point_menu" | "command_list" | "item_list" | "status_card" | "tool_strip" | "node_card" => {
+                let state = args.remove(0);
+                args.insert(0, emit_code("__segal_theme", span));
+                args.insert(0, ui);
+                let mut call = TokenStream::from(paren(state, span));
+                call.extend(method_call("show", comma_join(&args, span), span));
+                call
+            }
+            "identifier_label_with_focus"
+            | "primary_action"
+            | "named_primary"
+            | "toast"
+            | "compact_toast"
+            | "list_input"
+            | "card_settings_foot"
+            | "card_stepper" => {
+                args.insert(0, ui);
+                let mut call = emit_code(&format!("::segal_cpui::{path}"), span);
+                call.extend([paren(comma_join(&args, span), span)]);
+                call
+            }
+            _ => self.call_segal_fn_expr(&path, &args, span),
+        };
         Ok(wrap_response_hooks(call, None, attrs.opt_raw("on_response"), "clicked", span))
     }
 
