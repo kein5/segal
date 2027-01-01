@@ -740,7 +740,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         imperative: |ui, theme| {
             let button = ui.button("Archive").outline().response();
             tooltip(ui, theme, &button, "Move to archive (E)").side(cpui::Side::Top).children(|ui| {
-                ui.text("Move to archive").text_sm();
+                ui.text("Move to archive");
                 kbd(ui, theme, &["E"]);
             });
         },
@@ -750,7 +750,7 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
                 <button variant="outline" on_response={|resp| { button = Some(resp); }}>"Archive"</button>
                 if let Some(ref button) = button {
                     <tooltip target={button} text="Move to archive (E)" side={cpui::Side::Top}>
-                        <text class="text-sm">"Move to archive"</text>
+                        <text>"Move to archive"</text>
                         <kbd keys={&["E"]} />
                     </tooltip>
                 }
