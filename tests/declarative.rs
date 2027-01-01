@@ -799,3 +799,96 @@ fn cpui_05_controls_match_across_presets() {
     }
     assert_pixels_identical("CPUI 0.5", 400., 480., 340., imp, dec);
 }
+
+// These host-owned values need a real window or an application model.
+// Type-check the tags without opening a window during the offscreen tests.
+#[allow(dead_code, clippy::too_many_arguments)]
+fn application_components(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    config: TitleBarConfig<'_>,
+    bar: &cpui::Response,
+    title: &mut TitleBarState,
+    strip: ToolStrip,
+    entry: SidebarEntry<'_>,
+    question: ConfirmDialog<'_>,
+    commands: &mut CommandList<u32>,
+    labels: CommandLabels<'_>,
+    items: &mut ItemList<u32>,
+    words: ItemLabels<'_>,
+    status: &StatusCard<'_, u32>,
+    card: node_card::NodeCard<'_>,
+    layout: node_card::CardSettingsLayout,
+) {
+    view!(ui,theme,{
+        <window_frame config={config} state={title}>
+            <setting_surface>
+                <setting_row_with_focus label="A" description={None} control={|_|false}/>
+                <setting_row_trailing label="A" description={None} kind={TrailingControl::Switch} control={|_|false} under={|_|{}}/>
+                <setting_row_trailing_with_lead label="A" lead="B" details="C" kind={TrailingControl::Button} control={|_|false} under={|_|{}}/>
+                <compact_field_row label="A" description={None} control={|_|false}/>
+                <restart_offer badge="Update" button="Restart" description={None}/>
+            </setting_surface>
+        </window_frame>
+        <identifier_label_with_focus key="id" text="Name" font={cpui::Font::mono(13.)} color={theme.palette.text}/>
+        <named_primary label="Add" name="Add file" disabled={false} small={true}/>
+        <compact_notification_button label="Inbox" unread={false} open={false} disabled={false}/>
+        <sidebar_action entry={entry} tooltip="Edit"/>
+        <confirm_dialog key="question" dialog={question}/>
+        <toast tone={ToastTone::Info} text="Ready"/>
+        <compact_toast tone={ToastTone::Info} text="Saved"/>
+        <point_menu state={PointMenu::new((0.,0.))} key="menu" items={&[]}/>
+        <command_list state={commands} items={&[]} labels={labels}/>
+        <list_header title="Files" count="0" close="Close"/>
+        <list_input value={&mut String::new()} label="Name" hint="File"/>
+        <item_list state={items} rows={&[] as &[ItemRow<'_,u32,u32>]} selected={None} compact={false} labels={words}/>
+        <status_card state={status} compact={false} draw_icon={|_,_,_,_|{}}/>
+        <action_row navigation="Back" navigate={|_|{}} actions="Apply" act={|_|{}}/>
+        <history_message speaker="Sam" time="Now" text="Hi" local={true}/>
+        <history_skeleton label="Loading"/>
+        <preview_card label="Sample" preview_height={64.} preview={|_|{}} caption={|_|{}}/>
+        <fading_tab_panel bar={bar} label="Settings" body={|_,_|{}}/>
+        <bottom_bar label="Options" status={|_|{}} actions={|_|{}}/>
+        <tool_panel label="Tools" axis={ToolAxis::Vertical} tools={|_,_|{}}/>
+        <tool_panel_divider axis={ToolAxis::Vertical}/>
+        <tool_strip state={strip} tools={|_,_|{}}/>
+        <tool_island tools={|_,_|{}}/>
+        <island_command icon={IconName::Plus} label="Add" labelled={true} unavailable={None}/>
+        <node_card state={card} draw_icon={|_,_,_|{}} settings={|_,_,_|{}}/>
+        <card_drawer_handle card_width={200.} grown={0.} name="Port" detail={false} keyboard={false}/>
+        <card_status_way card_width={200.} settings={false} mark={ItemMark::Off} words="Off" name="Port" detail={false} keyboard={false}/>
+        <card_settings_foot layout={layout} card_width={200.} words="More" name="Port" keyboard={false}/>
+        <card_setting_row layout={layout} card_width={200.} label="Name" kind={node_card::CardField::Words}>
+            <text>"Port"</text>
+        </card_setting_row>
+        <card_stepper show={|ui|ui.button("+").response()}/>
+        <card_value_row layout={layout} card_width={200.} label="Port" value="1"/>
+    });
+}
+
+#[test]
+fn status_and_table_tags_match_across_presets() {
+    fn imp(ui: &mut Ui<'_>, t: &SegalTheme) {
+        status_banner(ui, t, ReadoutTone::Info, |ui| {
+            state_chip(ui, t, "Ready", ReadoutTone::Active);
+        });
+        shortcut_hint(ui, t, "Enter");
+        primary_action(ui, "Run", false);
+        table(ui, t, &[cpui::TableColumn::new("Job")], 1, &mut None, |row, _| {
+            row.text("Export");
+        });
+    }
+    fn dec(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut received = false;
+        view!(ui,t,{
+            <status_banner tone={ReadoutTone::Info}>
+                <state_chip words="Ready" tone={ReadoutTone::Active}/>
+            </status_banner>
+            <shortcut_hint binding="Enter"/>
+            <primary_action label="Run" disabled={false} on_response={|_|received=true}/>
+            <table columns={&[cpui::TableColumn::new("Job")]} rows={1} selected={&mut None} row={|row,_|{row.text("Export");}}/>
+        });
+        assert!(received);
+    }
+    assert_pixels_identical("status and table", 400., 360., 320., imp, dec);
+}

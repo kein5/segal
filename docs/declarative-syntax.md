@@ -340,3 +340,67 @@ view!(ui, theme, {
     <popconfirm trigger={&remove} dialog={question} on_response={|ok| confirmed = ok} />
 });
 ```
+
+## Additional component tags
+
+Pass each named argument as an attribute. For optional Rust values, pass
+`{None}` or `{Some(value)}`. A `state` attribute on a component with a
+`show` method supplies its receiver. Use `on_response` to capture the return
+value. A callback attribute such as `row` receives the same arguments as
+its Rust counterpart.
+
+```rust
+view!(ui, theme, {
+    <status_banner tone={ReadoutTone::Info}>
+        <text>"Waiting for a connection"</text>
+    </status_banner>
+    <table columns={&columns} rows={names.len()} selected={&mut selected}
+        row={|row, i| { row.text(names[i]); }} />
+});
+```
+
+| Tag | Required attributes and content |
+| --- | --- |
+| `setting_surface` |  + children |
+| `setting_row_with_focus` | `label`, `description`, `control` |
+| `setting_row_trailing` | `label`, `description`, `kind`, `control`, `under` |
+| `setting_row_trailing_with_lead` | `label`, `lead`, `details`, `kind`, `control`, `under` |
+| `compact_field_row` | `label`, `description`, `control` |
+| `restart_offer` | `badge`, `button`, `description` |
+| `status_banner` | `tone` + children |
+| `state_chip` | `words`, `tone` |
+| `identifier_label_with_focus` | `key`, `text`, `font`, `color` |
+| `primary_action` | `label`, `disabled` |
+| `named_primary` | `label`, `name`, `disabled`, `small` |
+| `compact_notification_button` | `label`, `unread`, `open`, `disabled` |
+| `sidebar_action` | `entry`, `tooltip` |
+| `confirm_dialog` | `key`, `dialog` |
+| `toast` | `tone`, `text` |
+| `compact_toast` | `tone`, `text` |
+| `point_menu` | `state`, `key`, `items` |
+| `command_list` | `state`, `items`, `labels` |
+| `table` | `columns`, `rows`, `selected`, `row` |
+| `list_header` | `title`, `count`, `close` |
+| `list_input` | `value`, `label`, `hint` |
+| `item_list` | `state`, `rows`, `selected`, `compact`, `labels` |
+| `status_card` | `state`, `compact`, `draw_icon` |
+| `shortcut_hint` | `binding` |
+| `action_row` | `navigation`, `navigate`, `actions`, `act` |
+| `history_message` | `speaker`, `time`, `text`, `local` |
+| `history_skeleton` | `label` |
+| `preview_card` | `label`, `preview_height`, `preview`, `caption` |
+| `fading_tab_panel` | `bar`, `label`, `body` |
+| `window_frame` | `config`, `state` + children |
+| `bottom_bar` | `label`, `status`, `actions` |
+| `tool_panel` | `label`, `axis`, `tools` |
+| `tool_panel_divider` | `axis` |
+| `tool_strip` | `state`, `tools` |
+| `tool_island` | `tools` |
+| `island_command` | `icon`, `label`, `labelled`, `unavailable` |
+| `node_card` | `state`, `draw_icon`, `settings` |
+| `card_drawer_handle` | `card_width`, `grown`, `name`, `detail`, `keyboard` |
+| `card_status_way` | `card_width`, `settings`, `mark`, `words`, `name`, `detail`, `keyboard` |
+| `card_settings_foot` | `layout`, `card_width`, `words`, `name`, `keyboard` |
+| `card_setting_row` | `layout`, `card_width`, `label`, `kind` + children |
+| `card_stepper` | `show` |
+| `card_value_row` | `layout`, `card_width`, `label`, `value` |
