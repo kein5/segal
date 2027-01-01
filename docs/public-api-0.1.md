@@ -63,6 +63,13 @@ order as `FontStrategy::discover_bundled_in`.
   and the saved preset strings accepted by `ThemeColors::for_setting`.
   Changing those fields or the meaning of saved values affects existing callers.
 
+## Saved theme IDs in 0.7.0
+
+Migrate `lilac` to `indigo`, `lagoon` to `burgundy`, `midnight` to `nocturnal` and
+`rose` to `amber`. For the four retired IDs, `ThemeColors::for_setting` returns
+the default Graphite palette and `ThemePreset::name` returns the ID verbatim.
+The `dark_plum` alias and the Lilac constructors still work.
+
 ## Reproduce the inventory
 
 In a clean checkout of `ce983c8696684ac0087815c4ec2626f6a0d7bb95`, run

@@ -23,7 +23,7 @@ for (const light of [false, true]) {
   picker.append(group);
 }
 
-if (themes.some(theme => theme.id === requestedTheme)) picker.value = requestedTheme;
+picker.value = themes.some(theme => theme.id === requestedTheme) ? requestedTheme : "graphite";
 
 let wasmModule = null;
 let wasmPromise = null;
