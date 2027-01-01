@@ -494,5 +494,10 @@
   "group.settings": "設定項目に名前やヒント、入力エラーを添えます。",
   "group.overlays": "今の画面を開いたまま、操作メニューや補足説明を表示します。",
   "group.workspace": "キャンバスでグラフを編集し、選んだノードの詳細を確認します。",
-  "nativeDemo": "ネイティブ版の実行方法"
+  "nativeDemo": "ネイティブ版の実行方法",
+  "tokenViews": "表示の切り替え",
+  "presetTokens": "プリセット",
+  "presetHelp": "ヘッダーで選んだプリセットのトークン一覧です。トークンを選んでコピーできます。",
+  "customBadge": "カスタムテーマ",
+  "customSandbox": "プリセットとは別の試用エリア"
 }

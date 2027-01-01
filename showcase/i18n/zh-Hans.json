@@ -494,5 +494,10 @@
   "group.settings": "为表单控件添加标签、提示和错误信息。",
   "group.overlays": "在当前页面显示菜单或帮助。",
   "group.workspace": "在画布上编辑图形，查看所选节点的详情。",
-  "nativeDemo": "运行原生示例"
+  "nativeDemo": "运行原生示例",
+  "tokenViews": "视图切换",
+  "presetTokens": "预设",
+  "presetHelp": "显示顶部所选预设主题的令牌。点击令牌即可复制。",
+  "customBadge": "自定义主题",
+  "customSandbox": "独立于顶部预设的试用区"
 }
