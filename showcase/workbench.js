@@ -150,6 +150,8 @@ function home() {
       <canvas width="960" height="600" data-id="template-${id}" data-name="${label}" data-preset="${preset?.id || ""}" role="img" aria-label="${label}"></canvas>
       <p class="wasm-fallback" hidden>${t("previewFailed")}</p></div>${label} ↗</a>`;
   };
+  const slider = components.find(row => row[0] === "slider");
+  const tag = sampleLine(slider);
   const buttons = components.find(row => row[0]==="buttons");
   // Rust's stringify! can break a tag or put several controls on one line.
   // Restore the row and closure boundaries before counting the display lines.
@@ -169,6 +171,19 @@ function home() {
         <a data-frame="button" href="#api">${t("api")} →</a>
       </div>
     </div>
+    <section class="starter tile">
+      <div><h2><a href="#components/slider">${t("quickStart")}</a></h2>
+        <p>${t("quickHelp")}</p></div>
+      <pre><code lang="en">${highlight("view!(ui, theme, {\n  " + tag.replace(" range=", "\n    range=") + "\n});")}</code></pre>
+      <div class="stage" data-id="slider" data-declarative="true" data-height="${slider[5]}">
+        <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
+      </div>
+    </section>
+    <div class="explore"><a class="inline" href="#motion">${t("tryMotion")} →</a>
+      <a class="inline" href="#tokens/custom">${t("customTheme")} →</a>
+      <div class="swatches">${swatches(theme.roles)}</div></div>
+    <p class="preview-note">${t("wasmSpeed")}
+      <a class="inline" href="https://github.com/kein5/segal/blob/main/examples/gallery.rs">${t("nativeDemo")} ↗</a></p>
     <section class="bench" data-frame="workbench" aria-label="SEGAL Live Workbench">
       <button data-slot data-window="min" aria-label="${t("minimize")}"></button>
       <button data-slot data-window="max" aria-label="${t("maximize")}"></button>
@@ -253,4 +268,5 @@ function home() {
   bindFrames();
   observePreviews();
   mountTemplate();
+  mountCatalog();
 }
