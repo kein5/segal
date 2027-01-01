@@ -139,8 +139,8 @@ pub use widgets::{
     focus_when_shown, fold, group, history_skeleton, idle_danger_theme, input, kbd, named_primary, on_raised,
     place_toasts, primary_action, progress, radio_group, scaled_switch, separator, settings_command, sidebar,
     sidebar_action, sidebar_compact_width, sidebar_entry, sidebar_group, sidebar_group_rule, sidebar_group_with_action,
-    sidebar_item, sidebar_width, skeleton, slider, spinner, spinner_with_pattern, tab_panel, table, tabs, textarea,
-    toast, tooltip, vertical_separator,
+    sidebar_item, sidebar_width, skeleton, slider, spinner, spinner_with_color, spinner_with_pattern, tab_panel, table,
+    tabs, textarea, toast, tooltip, vertical_separator,
 };
 pub use widgets::{EmptyKind, empty};
 pub use widgets::{FieldOptions, field};

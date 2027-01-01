@@ -161,7 +161,7 @@ view!(ui, theme, {
       ["<progress tone={tone} label=\"Sync\" />", "tone label value", "row.progress"],
       ["<step_meter label=\"Steps\" done=2 total=5 />", "label done total", "row.step_meter"],
       ["<skeleton label=\"Name\" shape={SkeletonShape::Line} />", "label shape", "row.skeleton"],
-      ["<spinner label=\"Loading\" size={SpinnerSize::Small} pattern={SpinnerPattern::Orbit} />", "label size pattern", "row.spinner"],
+      ["<spinner label=\"Loading\" size={SpinnerSize::Small} pattern={SpinnerPattern::Orbit} />", "label size pattern color", "row.spinner"],
       ["<avatar name=\"Sam\" size={AvatarSize::Medium} />", "name size image", "row.avatar"],
       ["<kbd keys={&[\"Ctrl\", \"K\"]} />", "keys", "row.kbd"],
       ["<context_menu target={&report}><menu_item label=\"Pin\" options={pin} /></context_menu>", "target", "row.context_menu"],

@@ -1629,7 +1629,7 @@ pub enum SpinnerPattern {
     Ring,
 }
 
-/// A named indeterminate indicator. Reduced motion holds the first frame.
+/// A named indeterminate indicator in the theme's primary color. Reduced motion holds the first frame.
 pub fn spinner(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, size: SpinnerSize) -> Response {
     spinner_with_pattern(ui, theme, label, size, SpinnerPattern::Spokes)
 }
@@ -1642,10 +1642,22 @@ pub fn spinner_with_pattern(
     size: SpinnerSize,
     pattern: SpinnerPattern,
 ) -> Response {
+    spinner_with_color(ui, theme, label, size, pattern, theme.palette.primary)
+}
+
+/// Override the primary color for one spinner. The pattern's fades multiply the supplied opacity.
+pub fn spinner_with_color(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    label: &str,
+    size: SpinnerSize,
+    pattern: SpinnerPattern,
+    color: Color,
+) -> Response {
     if !theme.motion.reduced && ui.theme().motion > 0. {
         ui.request_repaint();
     }
-    pattern.show_at(ui, theme, label, size, ui.elapsed())
+    pattern.show_at_with_color(ui, theme, label, size, ui.elapsed(), color)
 }
 
 impl SpinnerPattern {
@@ -1662,6 +1674,19 @@ impl SpinnerPattern {
         size: SpinnerSize,
         elapsed: std::time::Duration,
     ) -> Response {
+        self.show_at_with_color(ui, theme, label, size, elapsed, theme.palette.primary)
+    }
+
+    /// Draw one frame with a custom color on a caller-controlled timeline.
+    pub fn show_at_with_color(
+        self,
+        ui: &mut Ui<'_>,
+        theme: &SegalTheme,
+        label: &str,
+        size: SpinnerSize,
+        elapsed: std::time::Duration,
+        ink: Color,
+    ) -> Response {
         let side = scale(theme)
             * match size {
                 SpinnerSize::Small => 16.,
@@ -1674,22 +1699,21 @@ impl SpinnerPattern {
         let phase = (turn * steps).floor();
         ui.canvas(side, side).aria_role(Role::ProgressIndicator).aria_label(label).paint(|p| {
             let center = side / 2.;
-            let ink = theme.palette.text;
+            let faded = |opacity| ink.alpha(ink.a * opacity);
             let angle = std::f32::consts::TAU / steps;
             match self {
                 Self::Ring => {
                     use std::f32::consts::{FRAC_PI_2, TAU};
-                    let accent = theme.palette.primary;
                     let width = (side * 0.05).max(1.5);
                     let radius = (side - width) * 0.46;
                     let t = turn * TAU;
                     // The arc slows and shortens at the top. Both ends keep moving clockwise.
                     let middle = t - FRAC_PI_2 - 0.6 * t.sin();
                     let half = 0.18 + 0.36 * (1. - t.cos());
-                    p.circle((center, center), radius, width, accent.alpha(0.17));
+                    p.circle((center, center), radius, width, faded(0.17));
                     let mut arc = cpui::Path::new();
                     arc.arc((center, center), radius, middle - half, middle + half);
-                    p.stroke_path(&arc, cpui::StrokeStyle::new(width).cap(cpui::LineCap::Round), accent);
+                    p.stroke_path(&arc, cpui::StrokeStyle::new(width).cap(cpui::LineCap::Round), ink);
                 }
                 Self::Spokes | Self::Orbit => {
                     for i in 0..9 {
@@ -1697,11 +1721,11 @@ impl SpinnerPattern {
                         let at = |r: f32| (center + r * side * cos, center + r * side * sin);
                         let fade = 0.35 + 0.65 * i as f32 / 8.;
                         if self == Self::Spokes {
-                            p.line(at(0.26), at(0.44), side * 0.09, if theme.glass { ink.alpha(fade) } else { ink });
+                            p.line(at(0.26), at(0.44), side * 0.09, if theme.glass { faded(fade) } else { ink });
                         } else {
                             let (x, y) = at(0.36);
                             let r = side * (0.04 + 0.04 * fade);
-                            p.rounded(Rect::new(x - r, y - r, 2. * r, 2. * r), r, ink.alpha(fade));
+                            p.rounded(Rect::new(x - r, y - r, 2. * r, 2. * r), r, faded(fade));
                         }
                     }
                 }
@@ -1713,7 +1737,7 @@ impl SpinnerPattern {
                         let x = side * (i as f32 + 0.5) / count as f32;
                         let pulse = 0.5 + 0.5 * ((phase - i as f32 * steps / count as f32) * angle).cos();
                         let h = if dots { w } else { side * (0.28 + 0.48 * pulse) };
-                        p.rounded(Rect::new(x - w / 2., center - h / 2., w, h), w / 2., ink.alpha(0.4 + 0.6 * pulse));
+                        p.rounded(Rect::new(x - w / 2., center - h / 2., w, h), w / 2., faded(0.4 + 0.6 * pulse));
                     }
                 }
             }
@@ -4594,6 +4618,34 @@ mod tests {
                 contrast_ratio(crate::tint_over(t.muted_foreground.alpha(t.disabled_opacity), t.surface), t.surface)
                     >= 4.5
             );
+        }
+    }
+
+    #[test]
+    fn spinner_color_override_matches_a_local_primary_and_preserves_alpha() {
+        for pattern in SpinnerPattern::ALL {
+            let theme = SegalTheme::default().with_reduced_motion(true);
+            let mut b = Bench::new(
+                theme,
+                Sample((pattern, false), |ui, t, (pattern, custom)| {
+                    let color = Color::hex(0x0088ff).alpha(0.5);
+                    if *custom {
+                        crate::view!(ui, t, {
+                            <spinner label="Loading" size={SpinnerSize::Large} pattern={*pattern} color={color} />
+                            <spinner label="Working" size={SpinnerSize::Small} color={color} />
+                        });
+                    } else {
+                        let mut local = *t;
+                        local.palette.primary = color;
+                        spinner_with_pattern(ui, &local, "Loading", SpinnerSize::Large, *pattern);
+                        spinner(ui, &local, "Working", SpinnerSize::Small);
+                    }
+                }),
+            );
+            let expected = b.target.snapshot().pixels.to_vec();
+            b.app.0.1 = true;
+            b.frames(2);
+            assert!(expected == b.target.snapshot().pixels, "{pattern:?}");
         }
     }
 

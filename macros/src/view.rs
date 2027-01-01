@@ -1298,9 +1298,15 @@ impl EmitCtx {
 
     fn emit_spinner(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         ensure_no_children(el, "spinner")?;
-        let attrs = AttrMap::collect(el, &["label", "size", "pattern"])?;
+        let attrs = AttrMap::collect(el, &["label", "size", "pattern", "color"])?;
         let label = attrs.require("label", el.name.span())?;
         let size = attrs.require("size", el.name.span())?;
+        if let Some(color) = attrs.opt_raw("color") {
+            let pattern = attrs
+                .opt_raw("pattern")
+                .unwrap_or_else(|| emit_code("::segal_cpui::SpinnerPattern::Spokes", el.name.span()));
+            return Ok(self.call_segal_fn("spinner_with_color", &[label, size, pattern, color], el.name.span()));
+        }
         if let Some(pattern) = attrs.opt_raw("pattern") {
             return Ok(self.call_segal_fn("spinner_with_pattern", &[label, size, pattern], el.name.span()));
         }
