@@ -134,13 +134,11 @@ function refreshBench() {
 function home() {
   const loading = main.querySelector(".home-shell .loading-frame");
   const title = t("homeTitle").replace("\n","");
-  const templateCount = document.documentElement.lang === "en"
-    ? `${templates.length} ${t("templates")}`
-    : `${t("templates")} × ${templates.length}`;
   const intro = t("homeIntro")
     .replace("{n}", components.length)
     .replace("{m}", themes.length)
-    .replace("{templates}", `<span>${templateCount}</span>`);
+    .replace("{templates}", templates.length)
+    .replace(/ ([·・]) /g, "</span> $1 <span>");
   const metrics = ["0.1 ms","0.2 ms","28 MB","3 MB"];
   const source = "https://docs.rs/crate/cpui/0.5.0/source/README.md";
   const metric = i => `<a href="${source}" data-frame="metrics" title="CPUI 0.5.0 · README"><strong>${metrics[i]}</strong> ${t("metric"+i)}</a>`;
@@ -150,6 +148,8 @@ function home() {
       <canvas width="960" height="600" data-id="template-${id}" data-name="${label}" data-preset="${preset?.id || ""}" role="img" aria-label="${label}"></canvas>
       <p class="wasm-fallback" hidden>${t("previewFailed")}</p></div>${label} ↗</a>`;
   };
+  const slider = components.find(row => row[0] === "slider");
+  const tag = sampleLine(slider);
   const buttons = components.find(row => row[0]==="buttons");
   // Rust's stringify! can break a tag or put several controls on one line.
   // Restore the row and closure boundaries before counting the display lines.
@@ -163,12 +163,25 @@ function home() {
     <pre><code lang="en">${homeCode(source.trim())}</code></pre></div>`;
   document.title = "SEGAL · "+title;
   main.innerHTML = `<div class="intro">
-      <div><h1 tabindex="-1">${title}</h1><p>${intro}</p></div>
+      <div><h1 tabindex="-1">${title}</h1><p><span>${intro}</span></p></div>
       <div class="actions">
         <a data-frame="primary" href="#components">${t("browse")} →</a>
         <a data-frame="button" href="#api">${t("api")} →</a>
       </div>
     </div>
+    <section class="starter tile">
+      <div><h2><a href="#components/slider">${t("quickStart")}</a></h2>
+        <p>${t("quickHelp")}</p></div>
+      <pre><code lang="en">${highlight("view!(ui, theme, {\n  " + tag.replace(" range=", "\n    range=") + "\n});")}</code></pre>
+      <div class="stage" data-id="slider" data-declarative="true" data-height="${slider[5]}">
+        <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
+      </div>
+    </section>
+    <div class="explore"><a class="inline" href="#motion">${t("tryMotion")} →</a>
+      <a class="inline" href="#tokens/custom">${t("customTheme")} →</a>
+      <div class="swatches">${swatches(theme.roles)}</div></div>
+    <p class="preview-note">${t("wasmSpeed")}
+      <a class="inline" href="https://github.com/kein5/segal/blob/main/examples/gallery.rs">${t("nativeDemo")} ↗</a></p>
     <section class="bench" data-frame="workbench" aria-label="SEGAL Live Workbench">
       <button data-slot data-window="min" aria-label="${t("minimize")}"></button>
       <button data-slot data-window="max" aria-label="${t("maximize")}"></button>
@@ -253,4 +266,5 @@ function home() {
   bindFrames();
   observePreviews();
   mountTemplate();
+  mountCatalog();
 }

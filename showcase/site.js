@@ -222,7 +222,10 @@ function changeTheme() {
   observePreviews();
   updatePreviews();
   surfaces.clear();
-  if (main.querySelector(".bench")) refreshBench();
+  if (main.querySelector(".bench")) {
+    main.querySelector(".swatches").innerHTML = swatches(theme.roles);
+    refreshBench();
+  }
   bindFrames();
   if (main.querySelector(".token-groups")) palette();
 }
@@ -333,6 +336,8 @@ function templateGallery(id) {
     main.innerHTML = `<article class="detail template-detail">
       <a class="back" href="#templates">← ${t("templates")}</a>
       ${heading(title, t("about." + id))}
+      <div class="parts-links">${t("usedHere")} ${extracts[id][0].map(part =>
+        `<a class="inline" href="#components/${part}">${t("name." + part)}</a>`).join("")}</div>
       <div class="stage"><p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p></div>
       <div class="bar"><a class="inline" href="https://github.com/kein5/segal/blob/main/examples/templates/${id}.rs">${t("viewRust")} ↗</a>
         <button type="button">${t("resetTemplate")}</button></div></article>`;
@@ -381,8 +386,7 @@ function catalog() {
   const inGroup = (row, key) => key === "all" || row[6] === key;
   const groupLabel = key => key === "all" ? t("allComponents") : t(key);
   const previewHeight = 176; // 32 for the badges and 144 for a standard sample.
-  const order = ["buttons","badge","generic-badge","slider","tabs","waterfall","graph-canvas","table","search","working-field","theme-preview"];
-  const rows = [...order.map(id => components.find(row => row[0] === id)), ...components.filter(row => !order.includes(row[0]))];
+  const rows = groups.slice(1).flatMap(key => components.filter(row => inGroup(row, key)));
   const badge = label => `<span data-frame="surface">${label}</span>`;
   const macros = Object.keys(filters);
   const label = key => apiLabel(key) + " " + components.filter(filters[key]).length;
@@ -398,9 +402,12 @@ function catalog() {
         <div data-frame="search"><input type="search" aria-keyshortcuts="/" aria-label="${t("find")}" placeholder="${t("find")}"></div>
         ${segments("layoutMode",[t("gridMode"),t("listMode")],listMode ? 1 : 0)}
         <button id="reset" data-frame="button">${t("reset")}</button></div>
-      <div class="grid catalog">` + rows.map(row => {
-      const [id, , , imperative, declarative,height] = row;
-      return `<article class="tile ${id==="graph-canvas" ? "double" : ""}" data-frame="preview" data-active="${previewHeight}" style="--sample-height:${previewHeight}px">
+      <div class="grid catalog">` + rows.map((row, index) => {
+      const [id, , , imperative, declarative, height, key] = row;
+      const start = rows[index - 1]?.[6] !== key;
+      const intro = start ? `<div class="group-intro" data-group="${key}">
+        <h2>${groupLabel(key)}</h2><p>${t("group." + key)}</p></div>` : "";
+      return intro + `<article class="tile ${id==="graph-canvas" ? "double" : ""}" data-frame="preview" data-active="${previewHeight}" style="--sample-height:${previewHeight}px">
         <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}" data-height="${height}">
           <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
         </div>
@@ -429,8 +436,10 @@ function catalog() {
   function filter() {
     catalogSearch = input.value;
     const outside = [];
+    const visible = new Set();
     let count = 0;
     main.querySelector("h1").textContent = category === "all" ? t("components") : groupLabel(category);
+    main.querySelector(".heading p").textContent = category === "all" ? t("tryCards") : t("group." + category);
     const rail = main.querySelector(".category-rail");
     rail.dataset.active = groups.indexOf(category);
     rail.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed",button.dataset.key===category));
@@ -440,8 +449,13 @@ function catalog() {
       const row = rows[index];
       const match = filters[support](row) && matches(input.value, componentName(row), purposeOf(row), t("alias." + row[0]), english["alias." + row[0]], ...row.slice(0,5));
       tile.hidden = !match || !inGroup(row, category);
-      if (!tile.hidden) count++;
-      else if (input.value && match) outside.push(row);
+      if (!tile.hidden) {
+        count++;
+        visible.add(row[6]);
+      } else if (input.value && match) outside.push(row);
+    });
+    grid.querySelectorAll(".group-intro").forEach(intro => {
+      intro.hidden = category !== "all" || !visible.has(intro.dataset.group);
     });
     countLabel.textContent = count ? t("results") + " · " + count : t("none");
     others.hidden = !outside.length;
@@ -582,16 +596,76 @@ function tokenGroups() {
   return groups;
 }
 
+function swatches(roles) {
+  return ["surface", "primary", "text"].map(key =>
+    `<code><i style="background:${roles[key]}"></i>${key} ${roles[key]}</code>`).join("");
+}
+
+const custom = {base:"#202020", accent:"#9aa8f0", light:false};
+
+async function setupCustomTheme(panel) {
+  const mod = await loadWasm();
+  if (!panel.isConnected) return;
+  if (!mod) {
+    panel.querySelector("p").textContent = t(canUseWasm() ? "previewFailed" : "wasm");
+    return;
+  }
+  const demo = panel.querySelector(".color-demo");
+  const code = panel.querySelector("pre code");
+  function render() {
+    const {base, accent, light} = custom;
+    const [surface, primary, text, onPrimary] = mod.custom_palette(base, accent, light);
+    demo.style.background = surface;
+    demo.style.color = text;
+    demo.querySelector("span").style.background = primary;
+    demo.querySelector("span").style.color = onPrimary;
+    panel.querySelector(".swatches").innerHTML = swatches({surface, primary, text});
+    code.textContent = `use segal_cpui::{SegalTheme, ThemeColors};
+
+let colors = ThemeColors::from_rgb(0x${base.slice(1)}, 0x${accent.slice(1)})
+    .with_light(${light});
+let theme = SegalTheme::from_colors(colors);`;
+    bindCopy(panel.querySelector(".copy"), code);
+  }
+  for (const input of panel.querySelectorAll("input")) {
+    const key = input.name;
+    const prop = key === "light" ? "checked" : "value";
+    input[prop] = custom[key];
+    const update = () => {
+      custom[key] = input[prop];
+      if (prop === "value") input.nextElementSibling.textContent = input.value;
+    };
+    update();
+    input.oninput = () => { update(); render(); };
+  }
+  render();
+  panel.querySelector(".theme-editor").hidden = false;
+  // The editor expands above bookmarked token sections when WASM finishes loading.
+  const anchor = document.activeElement;
+  if (anchor?.matches(".token-groups section")) anchor.scrollIntoView();
+}
+
 function palette() {
   resetPreviewQueue();
   const groups = Object.entries(tokenGroups());
   const link = ([key, items]) => `<a href="#tokens/${key}">${t(key)}<small>${items.length}</small></a>`;
   workbench(`<input type="search" placeholder="${t("filterTokens")}" aria-label="${t("filterTokens")}">
+    <a href="#tokens/custom">${t("customTheme")}</a>
     <h3>${t("colors")}</h3>${groups.slice(0,3).map(link).join("")}
     <h3>${t("dimensions")}</h3>${groups.slice(3).map(link).join("")}
     <h3>${t("format")}</h3><div class="formats"><button data-format="utility">style!</button><button data-format="rust">Rust</button></div>`,
     heading(t("design") + " · " + theme.name, t("tokenIntro")) +
-    '<div class="token-groups">' + groups.map(([key, items]) =>
+    `<section id="tokens-custom">
+      <h2>${t("customTheme")}</h2><p>${t("customHelp")}</p>
+      <div class="theme-editor" hidden>
+        <div class="seeds">${["base","accent"].map(key =>
+          `<label>${t("seed." + key)} <input type="color" name="${key}"><code></code></label>`).join("")}
+          <label><input type="checkbox" name="light"> ${t("light")}</label></div>
+        <div class="color-demo"><strong>${t("template.settings")}</strong><span>${t("saveExample")}</span></div>
+        <div class="swatches"></div>
+        <div class="snippet"><div class="bar">${t("useTheme")}${copyIcon()}</div><pre><code lang="en"></code></pre></div>
+      </div>
+    </section><div class="token-groups">` + groups.map(([key, items]) =>
       `<section id="tokens-${key}"><h2>${t(key)}</h2>
       ${key === "brand" ? `<p>${t("deprecated")}</p>` : ""}
       <div class="token-list">${items.map(([utility, rust, value]) =>
@@ -599,7 +673,9 @@ function palette() {
           ${value.startsWith("#") ? `<i style="background:${value}"></i>` : ""}
           <code></code><small>${value}</small>${copyIcon()}</label>`).join("")}</div></section>`).join("") +
     '</div><p role="status"></p>', "format");
-  const input = main.querySelector("input");
+  const input = main.querySelector(".rail input");
+  const editor = main.querySelector("#tokens-custom");
+  setupCustomTheme(editor);
   input.value = tokenSearch;
   const status = main.querySelector('.token-groups + [role="status"]');
   function update() {
@@ -612,14 +688,17 @@ function palette() {
       token.hidden = !matches(tokenSearch, token.dataset.rust, token.dataset.utility, token.querySelector("small").textContent);
       bindCopy(token.querySelector(".copy"), code, t("copy") + " · " + code.textContent);
     });
-    main.querySelectorAll("section").forEach(section => section.hidden = !section.querySelector("[data-rust]:not([hidden])"));
-    status.textContent = main.querySelector("section:not([hidden])") ? "" : t("none");
+    editor.hidden = !!tokenSearch;
+    main.querySelector('.rail a[href="#tokens/custom"]').hidden = !!tokenSearch;
+    main.querySelectorAll(".token-groups section").forEach(section => section.hidden = !section.querySelector("[data-rust]:not([hidden])"));
+    status.textContent = main.querySelector(".token-groups section:not([hidden])") ? "" : t("none");
   }
   main.querySelectorAll("[data-format]").forEach(button => button.onclick = () => {
     copyFormat = button.dataset.format;
     update();
   });
   input.oninput = update;
+  if (location.hash === "#tokens/custom") input.value = "";
   update();
 }
 

@@ -79,6 +79,7 @@ function searchEntries() {
     ["#motion/Tabs", t("name.tabs"), "EaseOutQuint", t("motionTitle")],
     ["#motion/Spinner", t("name.spinner"), ...spinnerPatterns, t("motionTitle")],
     ...["Enter","Exit"].map(name => ["#motion/Alert" + name, t("name.alert"), t("motion." + name), t("motionTitle")]),
+    ["#tokens/custom", t("customTheme"), t("customHelp"), english.customTheme],
     ...Object.entries(tokenGroups()).flatMap(([key, items]) =>
       items.map(([utility, rust, value]) => ["#tokens/" + key, utility, rust, value, t(key)]))
   ];
