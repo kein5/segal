@@ -7,11 +7,12 @@
 
 Segal is a Rust library of themes, widgets and layouts for CPUI. Its settings rows stack when the window narrows.
 
-Browse [63 component examples] or compare animations in the [motion playground].
-In 50 examples you can switch between `view!` and function calls.
-The prompt, speech and microphone examples require the default `cpui-05` feature.
+Browse [74 component examples] or compare animations in the [motion playground].
+In 61 examples you can switch between `view!` and function calls.
+The default `cpui-05` feature enables ten examples that CPUI 0.4 lacks. These cover prompt and speech input,
+microphone selection, copying text, star ratings, statistics, timelines, labeled separators, progress rings and confirmation popups.
 
-[63 component examples]: https://kein5.github.io/segal/#components
+[74 component examples]: https://kein5.github.io/segal/#components
 [motion playground]: https://kein5.github.io/segal/#motion
 
 ## Getting started

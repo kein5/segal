@@ -132,6 +132,11 @@ view!(ui, theme, {
       ["<combobox label=\"Page\" placeholder=\"Choose\" value={&mut page} options={&pages} />", "label placeholder value options on_change", "row.combobox"],
       ["<named_choice label=\"Page\" value={&mut page} options={&options} />", "label value options hint disabled on_change", "row.named_choice"],
       ["<tabs label=\"Pages\" value={&mut page} items={&pages} />", "label value items on_change on_response", "row.tabs"],
+      ["<rating label=\"Delivery\" value={&mut stars} max={5} />", "label value max on_response", "purpose.rating"],
+      ["<calendar label=\"Appointment\" value={&mut day} options={options} />", "label value options on_response", "purpose.calendar"],
+      ["<calendar_range label=\"Trip\" value={&mut trip} options={options} />", "label value options on_response", "purpose.calendar-range"],
+      ["<date_picker label=\"Due date\" value={&mut day} placeholder=\"Choose a day\" options={options} />", "label value placeholder options on_response", "purpose.date-picker"],
+      ["<date_range_picker label=\"Report period\" value={&mut range} placeholder=\"Choose dates\" options={options} />", "label value placeholder options on_response", "purpose.date-range-picker"],
     ] },
     { subtitle: "commands" },
     { rows: [
@@ -148,6 +153,8 @@ view!(ui, theme, {
       ["<round_action icon={IconName::Plus} label=\"Add\" />", "icon label disabled on_click", "row.round_action"],
       ["<notification_button label=\"Inbox\" />", "label unread open disabled on_click", "row.notification_button"],
       ["<empty_search title=\"No results\" hint=\"Try again\" action=\"Clear\" />", "title hint action on_click", "row.empty_search"],
+      ["<copy_button label=\"Copy tracking number\" text=\"PKG-2048\" />", "label text on_response", "purpose.copy-button"],
+      ["<popconfirm trigger={&button} dialog={dialog} />", "trigger dialog on_response", "purpose.popconfirm"],
     ] },
   ],
   display: [
@@ -172,6 +179,10 @@ view!(ui, theme, {
       ["<identifier_label key=\"file\" text=\"out.wav\" font={cpui::Font::mono(13.)} />", "key text font color", "row.identifier_label"],
       ["<message_bubble speaker=\"Sam\" time=\"10:24\" text=\"Hi\" />", "speaker time text translations local", "row.message_bubble"],
       ["<waterfall label=\"Export\" lanes={&lanes} least=100 format={&|ms| format!(\"{ms} ms\")} />", "label lanes least format", "row.waterfall"],
+      ["<statistic label=\"Response time\" value=\"23\" unit={Some(\"ms\")} change={None} />", "label value unit change on_response", "purpose.statistic"],
+      ["<timeline events={|events| { events.item(\"Shipped\"); }} />", "events on_response", "purpose.timeline"],
+      ["<labeled_separator text=\"Shipping address\" />", "text on_response", "purpose.labeled-separator"],
+      ["<progress_ring tone={ReadoutTone::Active} label=\"Export\" fraction={Some(0.65)} />", "tone label fraction on_response", "purpose.progress-ring"],
     ] },
   ],
   classes: [
@@ -279,9 +290,11 @@ view!(ui, theme, {
 function apiEntries() {
   return Object.entries(sections).flatMap(([id, blocks]) => [
     ["#api/" + id, t(id), english[id], ...blocks.flatMap(b => [t(b.text), english[b.text], t(b.subtitle), b.code])],
-    ...blocks.flatMap(({rows = []}, index) => rows.map(([code, attrs, key], i) =>
-      ["#api/" + id + "/" + index + "-" + i,
-        code, attrs, t(key) || key, english[key], t("name." + key.slice(4)), t("alias." + key.slice(4))]))
+    ...blocks.flatMap(({rows = []}, index) => rows.map(([code, attrs, key], i) => {
+      const component = key.slice(key.indexOf(".") + 1);
+      return ["#api/" + id + "/" + index + "-" + i,
+        code, attrs, t(key) || key, english[key], t("name." + component), t("alias." + component)];
+    }))
   ]);
 }
 
