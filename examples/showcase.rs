@@ -144,9 +144,10 @@ impl App for Sample {
             });
             return;
         }
-        // Leave space below the trigger for the month grid inside the preview iframe.
+        // Leave space below the trigger when the viewport has room for the month grid.
         let stage = cpui::Style::column().fill();
-        let stage = if self.picker { stage.items_center().pt(16.) } else { stage.center() };
+        let stage =
+            if self.picker && ui.window_size().1 >= 240. { stage.items_center().pt(16.) } else { stage.center() };
         let stage = self.theme.panel_background(stage);
         ui.container(stage).children(|ui| {
             ui.column().w(width).items_center().children(|ui| draw(ui, &self.theme));

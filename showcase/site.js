@@ -389,6 +389,19 @@ function catalog() {
   const groupLabel = key => key === "all" ? t("allComponents") : t(key);
   const rows = groups.slice(1).flatMap(key => components.filter(row => inGroup(row, key)));
   const badge = label => `<span data-frame="surface">${label}</span>`;
+  // Bento size tiers: align heights per row and keep closed overlay triggers compact.
+  const tileSpec = {
+    calendar: { span: "half", preview: 336, fit: 304 },
+    "calendar-range": { span: "half", preview: 336, fit: 304 },
+    "date-picker": { preview: 176, fit: 144 },
+    "date-range-picker": { preview: 176, fit: 144 },
+    popconfirm: { preview: 176, fit: 144 },
+    sheet: { preview: 176, fit: 144 },
+    "node-card-settings": { preview: 256 },
+    "graph-canvas": { span: "wide", preview: 256 },
+    "tool-panel": { span: "half", preview: 256 },
+    "detail-panel": { span: "half", preview: 256 }
+  };
   const macros = Object.keys(filters);
   const label = key => apiLabel(key) + " " + components.filter(filters[key]).length;
   workbench(`<div class="category-rail" data-frame="categories" data-active="${groups.indexOf(category)}">
@@ -405,13 +418,14 @@ function catalog() {
         <button id="reset" data-frame="button">${t("reset")}</button></div>
       <div class="grid catalog">` + rows.map((row, index) => {
       const [id, , , imperative, declarative, height, key] = row;
-      // Keep the month grid and confirmation buttons large enough to operate.
-      const previewHeight = 32 + (["calendar", "calendar-range", "date-picker", "date-range-picker", "popconfirm"].includes(id) ? height : 144);
+      const spec = tileSpec[id] || {};
+      const previewHeight = spec.preview || 176;
+      const sampleHeight = spec.fit || height;
       const start = rows[index - 1]?.[6] !== key;
       const intro = start ? `<div class="group-intro" data-group="${key}">
         <h2>${groupLabel(key)}</h2><p>${t("group." + key)}</p></div>` : "";
-      return intro + `<article class="tile ${id==="graph-canvas" ? "double" : ""}" data-frame="preview" data-active="${previewHeight}" style="--sample-height:${previewHeight}px">
-        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}" data-height="${height}">
+      return intro + `<article class="tile${spec.span ? " " + spec.span : ""}" data-frame="preview" data-active="${previewHeight}" style="--sample-height:${previewHeight}px">
+        <div class="stage" data-id="${id}" data-declarative="${Boolean(declarative)}" data-height="${sampleHeight}">
           <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
         </div>
         <div class="badges">${badge(declarative ? "view!" : t("imperative"))}
