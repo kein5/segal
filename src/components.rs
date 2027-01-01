@@ -313,7 +313,31 @@ fn info_mark_tooltip(ui: &mut Ui<'_>, mark: Option<Response>, label: &Response, 
 /// info mark (`DESIGN.md`: "a heading's mark takes focus itself"), and as the info mark's
 /// accessible description even before hover or focus.
 pub fn section_header(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle: Option<&str>) {
-    ui.row().w_fill().items_center().children(|ui| match subtitle {
+    ui.row().w_fill().items_center().children(|ui| heading_label(ui, theme, title, subtitle));
+}
+
+/// A page title with optional help, an inline status and trailing actions.
+/// Pass an empty closure to omit the status. Actions wrap below the title
+/// when space is tight. Put a separator after any page-specific tabs.
+pub fn page_header(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    title: &str,
+    subtitle: Option<&str>,
+    status: impl FnOnce(&mut Ui<'_>),
+    actions: impl FnOnce(&mut Ui<'_>),
+) {
+    ui.flow().w_fill().items_center().justify_between().gap(theme.spacing.medium).children(|ui| {
+        ui.row().items_center().gap(theme.spacing.small).children(|ui| {
+            heading_label(ui, theme, title, subtitle);
+            status(ui);
+        });
+        ui.flow().items_center().gap(theme.spacing.small).children(actions);
+    });
+}
+
+fn heading_label(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle: Option<&str>) {
+    match subtitle {
         Some(sub) => {
             let mut info = None;
             let widget = TooltipLabel {
@@ -344,7 +368,7 @@ pub fn section_header(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.palette.text);
         }
-    });
+    }
 }
 
 pub use crate::setting_surface::setting_group;
