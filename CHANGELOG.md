@@ -1,8 +1,19 @@
 # Changelog
 
-## 0.7.0 (unreleased)
+## 0.7.0 - 2027-01-01
 
+### Upgrading from 0.6
+
+- `tooltip` now returns a builder. Existing calls that end in a semicolon still work. If a closure must return `()`, use `|ui| { tooltip(ui, theme, &button, "Archive"); }`. Set the side, alignment, delay or keyboard trigger on the builder, or supply custom content with `.children(...)`.
 - [Retired four theme IDs](https://github.com/kein5/segal/issues/328). Update settings and showcase links from `lilac` to `indigo`, `lagoon` to `burgundy`, `midnight` to `nocturnal` and `rose` to `amber`. The old IDs now select Graphite.
+
+### Controls and layouts
+
+- Pick a day or a range with `calendar`, `calendar_range`, `date_picker` and `date_range_picker`.
+- Use `page_header` for a title and actions that wrap on narrow screens, `card` for a panel with an internal heading and `vertical_separator` between panes. The templates show how to combine them.
+- The default CPUI 0.5.0 feature adds `copy_button`, `labeled_separator`, `popconfirm`, `progress_ring`, `rating`, `statistic` and `timeline`. It also adds `prompt_input`, `speech_input` and `mic_selector`. The host application handles consent, recording and delivery. CPUI 0.4.1 through 0.4.3 remain available with `cpui-04` and default features disabled.
+- Use 43 more existing controls in `view!`. The showcase now includes 74 examples, 61 with both function calls and declarative markup.
+- All five spinner patterns follow the theme primary color. Override it with `spinner_with_color` or the `color` attribute in `view!`. Sliders, checkboxes and radio buttons now share that accent. Keycaps, neutral badges, status actions, disabled send buttons and selected tool icons have clearer outlines.
 
 ## 0.6.1 - 2027-01-01
 
