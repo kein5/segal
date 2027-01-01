@@ -4719,6 +4719,122 @@ mod tests {
         assert!(!b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
     }
 
+    #[cfg(feature = "cpui-05")]
+    #[test]
+    fn chat_prompt_suggestions_edit_without_sending_and_stop_preserves_the_draft() {
+        use crate::{PromptAction, PromptInput, prompt_input};
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((String::new(), false, Vec::new()), |ui, t, (draft, sending, events)| {
+                let options = PromptInput {
+                    label: "Question",
+                    send: "Send",
+                    stop: "Stop",
+                    suggestions: &["Translate"],
+                    sending: *sending,
+                };
+                if let Some(action) = prompt_input(ui, t, draft, options) {
+                    *sending = action == PromptAction::Send;
+                    events.push(action);
+                }
+            }),
+        );
+        assert!(b.node(Role::Button, "Send").is_disabled());
+        b.click(Role::Button, "Translate");
+        assert_eq!(b.app.0.0, "Translate");
+        assert!(b.app.0.2.is_empty());
+        assert!(!b.has(Role::Button, "Translate"));
+        b.ctx.input.preedit = "ka".into();
+        b.frames(1);
+        assert!(b.node(Role::Button, "Send").is_disabled());
+        b.ctx.input.preedit.clear();
+        b.key(Key::Enter);
+        assert!(b.app.0.2.is_empty());
+        let text = b.app.0.0.clone();
+        b.click(Role::Button, "Send");
+        b.click(Role::Button, "Stop");
+        assert_eq!(b.app.0.2, [PromptAction::Send, PromptAction::Stop]);
+        assert_eq!(b.app.0.0, text);
+    }
+
+    #[cfg(feature = "cpui-05")]
+    #[test]
+    fn chat_speech_keeps_interim_text_separate_and_reports_preview_controls() {
+        use crate::{SpeechAction as A, SpeechLabels, SpeechState as S, speech_input};
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((S::Idle, Vec::new()), |ui, t, (state, events)| {
+                let labels = SpeechLabels {
+                    start: "Record",
+                    listening: "Listening",
+                    finish: "Finish",
+                    processing: "Transcribing",
+                    retry: "Retry",
+                    cancel: "Cancel",
+                    play: "Play",
+                    stop: "Stop",
+                    insert: "Insert",
+                };
+                if let Some(event) = speech_input(ui, t, *state, labels) {
+                    events.push(event);
+                }
+            }),
+        );
+        b.click(Role::Button, "Record");
+        b.app.0.0 = S::Listening("Partial");
+        b.frames(3);
+        assert!(!b.has(Role::Button, "Insert"));
+        b.click(Role::Button, "Finish");
+        b.app.0.0 = S::Processing;
+        b.frames(3);
+        b.click(Role::Button, "Cancel");
+        b.app.0.0 = S::Failed("No audio");
+        b.frames(3);
+        b.click(Role::Button, "Retry");
+        for (playing, button) in [(false, "Play"), (true, "Stop"), (false, "Insert")] {
+            b.app.0.0 = S::Review { transcript: "Ready", playing };
+            b.frames(3);
+            assert_eq!(b.node(Role::Button, "Insert").is_disabled(), playing);
+            b.click(Role::Button, button);
+        }
+        b.app.0.0 = S::Unavailable("Disconnected");
+        b.frames(3);
+        assert!(b.node(Role::Button, "Record").is_disabled());
+        assert_eq!(b.app.0.1, [A::Start, A::Finish, A::Cancel, A::Start, A::Play, A::Stop, A::Insert]);
+    }
+
+    #[cfg(feature = "cpui-05")]
+    #[test]
+    fn chat_mic_loss_never_selects_another_input_and_search_uses_device_ids() {
+        use crate::{MicStatus, Microphone, mic_selector};
+        let mic = |id: &str, name: &str| Microphone { id: id.into(), name: name.into() };
+        let devices = vec![mic("a", "Desk"), mic("b", "Headset")];
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((Some(devices[1].clone()), devices, MicStatus::Unselected), |ui, t, (selected, devices, status)| {
+                *status = mic_selector(ui, t, "Microphone", "Choose", "Disconnected", selected, devices);
+            }),
+        );
+        assert_eq!(b.app.0.2, MicStatus::Available);
+        let removed = b.app.0.1.pop().unwrap();
+        b.frames(3);
+        assert_eq!(b.app.0.2, MicStatus::Missing);
+        assert_eq!(b.app.0.0.as_ref(), Some(&removed));
+        b.app.0.1.push(mic("c", "USB"));
+        b.key(Key::Tab);
+        b.ctx.input.text.push_str("USB");
+        b.frames(2);
+        b.key(Key::Enter);
+        assert_eq!(b.app.0.0, Some(mic("c", "USB")));
+        b.app.0.1.clear();
+        b.frames(3);
+        assert_eq!(b.app.0.2, MicStatus::Missing);
+        b.app.0.1.push(mic("c", "Renamed"));
+        b.frames(3);
+        assert_eq!(b.app.0.0, Some(mic("c", "Renamed")));
+        assert_eq!(b.app.0.2, MicStatus::Available);
+    }
+
     #[test]
     fn calendar_skips_weekends_and_disabled_days_and_respects_the_end_date() {
         let day = |n| cpui::Date::new(2027, 1, n);

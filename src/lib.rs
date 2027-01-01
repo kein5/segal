@@ -43,6 +43,13 @@ pub extern crate cpui04 as cpui;
 #[cfg(feature = "cpui-05")]
 pub extern crate cpui05 as cpui;
 
+#[cfg(feature = "cpui-05")]
+mod chat_input;
+#[cfg(feature = "cpui-05")]
+pub use chat_input::{
+    MicStatus, Microphone, PromptAction, PromptInput, SpeechAction, SpeechLabels, SpeechState, mic_selector,
+    prompt_input, speech_input,
+};
 mod color;
 mod dates;
 pub use dates::{DateOptions, calendar, calendar_range, date_picker, date_range_picker};
