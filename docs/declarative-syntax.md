@@ -322,3 +322,21 @@ view!(ui, theme, {
     </tooltip>
 });
 ```
+
+## CPUI 0.5 controls
+
+These tags require the default `cpui-05` feature. Their attributes match the
+Rust arguments after `ui` and `theme`. Use `on_response` to receive the result,
+including the confirmation boolean from `popconfirm`.
+
+```rust
+view!(ui, theme, {
+    <copy_button label="Copy link" text={url} />
+    <rating label="Rating" value={&mut stars} max={5} />
+    <labeled_separator text="Performance" />
+    <statistic label="Latency" value="23" unit={Some("ms")} change={None} />
+    <progress_ring tone={ReadoutTone::Active} label="Export" fraction={Some(0.6)} />
+    <timeline events={|events| { events.item("Started"); events.item("Saved"); }} />
+    <popconfirm trigger={&remove} dialog={question} on_response={|ok| confirmed = ok} />
+});
+```
