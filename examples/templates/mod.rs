@@ -47,12 +47,6 @@ fn app_root(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&mut Ui<'_>))
     ui.column().fill().bg(theme.palette.canvas).children(body);
 }
 
-/// 1px vertical hairline divider between panes.
-fn v_divider(ui: &mut Ui<'_>, theme: &SegalTheme) {
-    let border = theme.palette.border;
-    ui.column().w(1.0).h_fill().bg(border).children(|_| {});
-}
-
 fn click(ctx: &mut Context, target: &mut Offscreen, app: &mut impl App, role: Role, label: &str) {
     let tree = ctx.accessibility();
     let bounds = tree
@@ -109,6 +103,26 @@ mod tests {
 
     fn has(ctx: &Context, text: &str) -> bool {
         ctx.accessibility().nodes.iter().any(|(_, n)| n.label() == Some(text) || n.value() == Some(text))
+    }
+
+    #[test]
+    fn settings_divider_fills_the_pane_at_each_display_scale() {
+        let theme = SegalTheme::default();
+        let c = theme.palette.border;
+        let [r, g, b] = [c.r, c.g, c.b].map(|v| (v * 255.).round() as u8);
+        let border = u32::from_be_bytes([255, r, g, b]);
+        for scale in [1., 2.] {
+            let mut app = Template::new("settings", theme).unwrap();
+            let mut ctx = Context::new(theme.to_cpui_theme());
+            let mut target =
+                Offscreen::with_fonts(LOGICAL_W, LOGICAL_H, scale, &super::super::fonts()).unwrap().with_threads(1);
+            ctx.frame(&mut target, &mut app);
+            let shot = target.snapshot();
+            let x = (sidebar_width(&theme) * scale) as usize;
+            for row in shot.pixels.chunks_exact(shot.width as usize) {
+                assert!(row[x..x + scale as usize].iter().all(|&px| px == border), "scale {scale}");
+            }
+        }
     }
 
     #[test]
