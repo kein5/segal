@@ -143,32 +143,23 @@ impl Screen for ListDetail {
                 vertical_separator(ui, theme);
 
                 ui.column().fill().bg(p.canvas).children(|ui| {
-                    ui.row()
-                        .w_fill()
-                        .px(32.0)
-                        .pt(24.0)
-                        .pb(16.0)
-                        .items_center()
-                        .justify_between()
-                        .gap(theme.spacing.medium)
-                        .children(|ui| {
-                            ui.row().items_center().gap(theme.spacing.small).children(|ui| {
-                                ui.text(
-                                    ["Design assets", "Meeting notes", "Archive 2025", "Audio stems"]
-                                        [self.selected.unwrap_or(1) - 1],
-                                )
-                                .text_size(theme.typography.heading)
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(p.text);
-                                status_badge(ui, theme, ReadoutTone::Active, "Synced");
-                            });
-                            ui.row().items_center().gap(theme.spacing.small).children(|ui| {
+                    ui.column().w_fill().px(32.).pt(24.).pb(16.).children(|ui| {
+                        let title = ["Design assets", "Meeting notes", "Archive 2025", "Audio stems"]
+                            [self.selected.unwrap_or(1) - 1];
+                        page_header(
+                            ui,
+                            theme,
+                            title,
+                            None,
+                            |ui| status_badge(ui, theme, ReadoutTone::Active, "Synced"),
+                            |ui| {
                                 if ui.button("Rules…").outline().small().clicked() {
                                     self.show_sheet = true;
                                 }
                                 ui.button("Sync").primary().small().icon(IconName::RotateCcw);
-                            });
-                        });
+                            },
+                        );
+                    });
 
                     ui.row().w_fill().px(32.0).pb(10.0).children(|ui| {
                         let tab_items = [(0usize, "Overview"), (1, "Activity")];

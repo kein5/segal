@@ -166,4 +166,47 @@ mod tests {
         click(&mut ctx, &mut target, &mut app, Role::Button, "Rules…");
         assert!(has(&ctx, "Sync rules"));
     }
+    #[test]
+    fn page_actions_wrap_and_keep_tab_order() {
+        struct Header(SegalTheme);
+        impl App for Header {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                page_header(
+                    ui,
+                    &self.0,
+                    "Profile settings",
+                    None,
+                    |_| {},
+                    |ui| {
+                        ui.button("Edit");
+                        ui.button("Save");
+                    },
+                );
+            }
+        }
+        for id in ["graphite", "paper"] {
+            let theme = SegalTheme::for_setting(id, "#123456", "#abcdef");
+            for width in [240., 720.] {
+                let mut app = Header(theme);
+                let mut ctx = Context::new(theme.to_cpui_theme());
+                ctx.set_window_focused(true);
+                let mut target =
+                    Offscreen::with_fonts(width, 160., 1., &super::super::fonts()).unwrap().with_threads(1);
+                ctx.frame(&mut target, &mut app);
+                let tree = ctx.accessibility();
+                let bounds =
+                    |name| tree.nodes.iter().find(|(_, n)| n.label() == Some(name)).unwrap().1.bounds().unwrap();
+                let title = bounds("Profile settings");
+                let edit = bounds("Edit");
+                assert_eq!(edit.y0 >= title.y1, width < 300.);
+                assert!(bounds("Save").x1 <= width as f64);
+                for label in ["Edit", "Save"] {
+                    ctx.input.keys.push(cpui::Key::Tab);
+                    ctx.frame(&mut target, &mut app);
+                    let tree = ctx.accessibility();
+                    assert!(tree.nodes.iter().any(|(id, n)| *id == tree.focus && n.label() == Some(label)));
+                }
+            }
+        }
+    }
 }

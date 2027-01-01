@@ -29,14 +29,13 @@ impl Screen for Dashboard {
         app_root(ui, theme, |ui| {
             ui.scroll().fill().bg(p.canvas).children(|ui| {
                 ui.column().w_fill().px(32.0).py(26.0).gap(20.0).children(|ui| {
-                    ui.row().w_fill().items_center().justify_between().gap(theme.spacing.medium).children(|ui| {
-                        section_header(
-                            ui,
-                            theme,
-                            "System overview",
-                            Some("Resource usage and recent pipeline timing."),
-                        );
-                        ui.row().items_center().gap(theme.spacing.small).children(|ui| {
+                    page_header(
+                        ui,
+                        theme,
+                        "System overview",
+                        Some("Resource usage and recent pipeline timing."),
+                        |_| {},
+                        |ui| {
                             let filter_btn = ui.button("Filter").small().outline().icon(IconName::List).response();
                             popover(ui, theme, &filter_btn, 224.0, |ui| {
                                 ui.column().w_fill().gap(10.0).children(|ui| {
@@ -58,8 +57,8 @@ impl Screen for Dashboard {
                                     [Segment::new(0usize, "15m"), Segment::new(1, "1h"), Segment::new(2, "24h")];
                                 segmented(ui, theme, "Time range", &mut self.range, &ranges, true);
                             });
-                        });
-                    });
+                        },
+                    );
 
                     ui.row().w_fill().gap(theme.spacing.medium).items_stretch().children(|ui| {
                         surface_card(ui, theme, |ui| {

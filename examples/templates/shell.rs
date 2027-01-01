@@ -50,22 +50,14 @@ impl Screen for AppShell {
                         vertical_separator(ui, theme);
 
                         ui.column().fill().bg(p.canvas).children(|ui| {
-                            ui.row()
-                                .w_fill()
-                                .px(28.0)
-                                .py(14.0)
-                                .items_center()
-                                .justify_between()
-                                .gap(theme.spacing.medium)
-                                .children(|ui| {
-                                    ui.row().items_center().gap(theme.spacing.small).children(|ui| {
-                                        ui.text("Studio session")
-                                            .text_size(theme.typography.title)
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(p.text);
-                                        state_chip(ui, theme, "Ready", ReadoutTone::Active);
-                                    });
-                                    ui.row().items_center().gap(theme.spacing.small).children(|ui| {
+                            ui.column().w_fill().px(28.).py(14.).children(|ui| {
+                                page_header(
+                                    ui,
+                                    theme,
+                                    "Studio session",
+                                    None,
+                                    |ui| state_chip(ui, theme, "Ready", ReadoutTone::Active),
+                                    |ui| {
                                         let menu_trigger = ui
                                             .button("Actions")
                                             .small()
@@ -112,8 +104,9 @@ impl Screen for AppShell {
                                             &mut self.monitor_live,
                                             ToggleOptions { icon: Some(IconName::Play), ..Default::default() },
                                         );
-                                    });
-                                });
+                                    },
+                                );
+                            });
                             separator(ui, theme);
 
                             ui.column().fill().justify_center().px(28.).py(theme.spacing.medium).children(|ui| {
