@@ -13,11 +13,13 @@ const KEY_INSET: f32 = 7.0;
 /// The actual binding supplied by the host, for example "Ctrl K" or "⌘K".
 pub fn shortcut_hint(ui: &mut Ui<'_>, theme: &SegalTheme, binding: &str) {
     let scale = crate::widgets::scale(theme);
+    let p = theme.control_palette();
     ui.row()
         .px(KEY_INSET * scale)
         .py(2.0 * scale)
         .rounded(theme.radii.small)
-        .bg(theme.control_palette().surface)
+        .bg(p.surface)
+        .border(1., p.border)
         .children(|ui| {
             ui.text(binding).text_size(theme.typography.description).text_color(theme.palette.secondary_text);
         });
@@ -141,13 +143,12 @@ pub fn round_action(ui: &mut Ui<'_>, icon: IconName, name: &str, disabled: bool)
     let mut scoped = Theme { radius: t.control_height / 2.0, ..t };
     if disabled {
         scoped.disabled_opacity = 1.0;
-        scoped.accent = t.secondary;
-        scoped.accent_hover = t.secondary;
-        scoped.accent_active = t.secondary;
-        scoped.accent_foreground = t.muted_foreground;
+        scoped.surface = t.secondary;
+        scoped.foreground = t.muted_foreground;
     }
     ui.with_theme(scoped, |ui| {
-        ui.button(name).primary().icon(icon).icon_only().tooltip(name).disabled(disabled).response()
+        let button = ui.button(name).icon(icon).icon_only().tooltip(name).disabled(disabled);
+        if disabled { button.outline() } else { button.primary() }.response()
     })
 }
 

@@ -1167,6 +1167,7 @@ pub fn badge(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, style: BadgeStyle
         .min_h(21.)
         .bg(fill)
         .rounded(theme.radii.group)
+        .when(style == BadgeStyle::Neutral, |row| row.border(1., p.border))
         .when(style == BadgeStyle::Outline, |row| row.border(1., p.field_border))
         .pl(pad)
         .pr(if remove.is_some() { 0. } else { pad })

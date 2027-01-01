@@ -1465,7 +1465,7 @@ pub fn slider<N: cpui::Num>(
 ) -> Response {
     let p = theme.control_palette();
     let scoped =
-        Theme { muted: p.track, accent: p.text, border_strong: p.secondary_text, surface: p.surface, ..ui.theme() };
+        Theme { muted: p.track, accent: p.primary, border_strong: p.secondary_text, surface: p.surface, ..ui.theme() };
     ui.with_theme(scoped, |ui| {
         let control = ui.slider(value, range).aria_label(label).disabled(disabled);
         match step {
@@ -1480,8 +1480,8 @@ fn choice_theme(base: Theme, theme: &SegalTheme) -> Theme {
     let p = theme.control_palette();
     Theme {
         foreground: p.text,
-        accent: p.text,
-        accent_foreground: p.surface,
+        accent: p.primary,
+        accent_foreground: p.on_primary,
         border_strong: p.secondary_text,
         disabled_opacity: 0.72,
         ..base

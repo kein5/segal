@@ -1015,6 +1015,9 @@ impl<Id: Copy, Icon: Copy> StatusCard<'_, Id, Icon> {
                 t.control_height = 44. * s;
                 if self.destructive {
                     t = danger_theme(&t, theme);
+                } else {
+                    t.surface = c.surface_elevated;
+                    t.border_strong = c.field_border;
                 }
                 ui.key("segal.status.action", |ui| {
                     ui.with_theme(t, |ui| {
@@ -1022,7 +1025,7 @@ impl<Id: Copy, Icon: Copy> StatusCard<'_, Id, Icon> {
                             .button(if compact { "" } else { self.label })
                             .icon(self.action_icon)
                             .aria_label(self.label)
-                            .when(self.destructive, |b| b.outline())
+                            .outline()
                             .when(compact, |b| b.tooltip(self.label))
                             .w_fill();
                         button.clicked().then_some(self.action)
