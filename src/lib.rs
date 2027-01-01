@@ -92,7 +92,7 @@ pub use compact_controls::{IconTools, notification_button, percent_slider};
 pub use compact_text::{centered_line_top, identifier_label, middle_ellipsis, sentence_prefix};
 pub use components::{
     BadgeStyle, NARROW_BREAKPOINT, ReadoutTone, RowDescription, RowInteraction, SETTING_CONTENT_MAX_WIDTH_BASE,
-    TrailingControl, badge, compact_field_row, lead_description, loading_readout, page_header, restart_offer,
+    TrailingControl, badge, card, compact_field_row, lead_description, loading_readout, page_header, restart_offer,
     section_header, setting_content_max_width, setting_group, setting_group_with_hint, setting_row,
     setting_row_label_width, setting_row_trailing, setting_row_trailing_with_lead, setting_row_with_focus,
     setting_row_with_lead, setting_toggle_row, setting_toggle_row_with_lead, state_chip, status_alert, status_badge,

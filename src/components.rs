@@ -371,6 +371,40 @@ fn heading_label(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle: Opt
     }
 }
 
+/// A themed surface with an internal heading and a body. An optional
+/// fixed width lets a card share a row with a flexible sibling.
+pub fn card(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    title: &str,
+    width: Option<f32>,
+    trailing: impl FnOnce(&mut Ui<'_>),
+    body: impl FnOnce(&mut Ui<'_>),
+) {
+    let style = cpui::Style::column()
+        .p(theme.spacing.medium)
+        .gap(theme.spacing.small)
+        .bg(theme.palette.surface)
+        .border(1., theme.palette.border)
+        .rounded(theme.radii.group);
+    let style = match width {
+        Some(w) => style.w(w),
+        None => style.w_fill(),
+    };
+    theme.control_group(ui, style, |ui| {
+        ui.flow().w_fill().items_center().justify_between().gap(theme.spacing.small).children(|ui| {
+            ui.text(title)
+                .aria_role(Role::Heading)
+                .aria_label(title)
+                .text_size(theme.typography.subheading)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(theme.palette.text);
+            trailing(ui);
+        });
+        body(ui);
+    });
+}
+
 pub use crate::setting_surface::setting_group;
 
 /// [`setting_group`] with an optional hint tucked behind a focusable info mark beside the group

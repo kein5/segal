@@ -93,15 +93,13 @@ impl Screen for SetupDialog {
                         });
                     } else {
                         ui.column().w_fill().gap(14.0).children(|ui| {
-                            ui.column()
-                                .w_fill()
-                                .bg(p.surface)
-                                .border(1.0, p.border)
-                                .rounded(theme.radii.group)
-                                .px(theme.spacing.medium)
-                                .py(theme.spacing.small)
-                                .gap(theme.spacing.small)
-                                .children(|ui| {
+                            card(
+                                ui,
+                                theme,
+                                "Readiness",
+                                None,
+                                |_| {},
+                                |ui| {
                                     readiness_row(
                                         ui,
                                         theme,
@@ -121,7 +119,8 @@ impl Screen for SetupDialog {
                                         "Optional",
                                         Some("Review"),
                                     );
-                                });
+                                },
+                            );
 
                             status_readout(
                                 ui,

@@ -167,6 +167,26 @@ mod tests {
         assert!(has(&ctx, "Sync rules"));
     }
     #[test]
+    fn cards_keep_their_headings_in_both_themes() {
+        for preset in ["graphite", "paper"] {
+            let theme = SegalTheme::for_setting(preset, "#123456", "#abcdef");
+            for (id, titles) in [
+                ("review", &["Readiness"][..]),
+                ("dashboard", &["Memory", "Compute", "Pipeline", "Pipeline timing", "Workers"][..]),
+            ] {
+                let (ctx, _, _) = stage(id, theme).unwrap();
+                let tree = ctx.accessibility();
+                for title in titles {
+                    assert!(
+                        tree.nodes.iter().any(|(_, n)| n.role() == Role::Heading && n.label() == Some(*title)),
+                        "{preset} {title}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn page_actions_wrap_and_keep_tab_order() {
         struct Header(SegalTheme);
         impl App for Header {
