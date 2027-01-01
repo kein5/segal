@@ -2351,6 +2351,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn choice_fills_and_selected_tool_edges_use_the_control_accent() {
+        samples(|spec| {
+            if !matches!(spec.id, "slider" | "checkbox" | "radio-group" | "icon-controls") {
+                return;
+            }
+            for preset in ALL_PRESETS {
+                for glass in [false, true] {
+                    let theme = showcase_theme(preset.colors).with_glass(glass);
+                    let accent = theme.to_cpui_theme().accent;
+                    let [r, g, b] = [accent.r, accent.g, accent.b].map(|v| (v * 255.).round() as u8);
+                    let (_, _, pixels) = render_snapshot(theme, spec.id, spec.imperative, false);
+                    assert!(
+                        pixels.contains(&u32::from_be_bytes([255, r, g, b])),
+                        "{} {} glass={glass}",
+                        spec.id,
+                        preset.id
+                    );
+                }
+            }
+        });
+    }
+
+    #[test]
     fn spinner_cycle_uses_each_presets_primary_for_every_pattern() {
         for preset in ALL_PRESETS {
             let theme = showcase_theme(preset.colors).with_reduced_motion(true);

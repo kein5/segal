@@ -153,12 +153,20 @@ impl IconTools {
         label: &str,
         on: &mut bool,
     ) -> Response {
+        let selected = *on;
         let colors = toggle_colors(ui, theme);
         // Stretch to the same square as a command. Keep one shared tooltip:
         // icon_only would show a second hint while another command is hovered.
         let (response, anchor) = ui.column().w(colors.control_height_sm).children_with_response(|ui| {
             ui.with_theme(colors, |ui| {
-                ui.toggle(on, "").self_stretch().icon(icon).small().disabled(self.locked).aria_label(label).response()
+                ui.toggle(on, "")
+                    .when(selected, |t| t.outline())
+                    .self_stretch()
+                    .icon(icon)
+                    .small()
+                    .disabled(self.locked)
+                    .aria_label(label)
+                    .response()
             })
         });
         self.record(anchor, response, label, None)
@@ -174,6 +182,7 @@ impl IconTools {
         label: &str,
         on: &mut bool,
     ) -> Response {
+        let selected = *on;
         let colors = toggle_colors(ui, theme);
         let (side, size) = (colors.control_height_sm, colors.font_size_sm + 2.);
         let at = (side - size) / 2.;
@@ -181,7 +190,13 @@ impl IconTools {
         let (response, anchor) = ui.stack().w(side).h(side).children_with_response(|ui| {
             let response = ui.with_theme(colors, |ui| {
                 ui.column().w_fill().children(|ui| {
-                    ui.toggle(on, "").self_stretch().small().disabled(self.locked).aria_label(label).response()
+                    ui.toggle(on, "")
+                        .when(selected, |t| t.outline())
+                        .self_stretch()
+                        .small()
+                        .disabled(self.locked)
+                        .aria_label(label)
+                        .response()
                 })
             });
             ui.canvas(side, side).pointer_events_none().paint(|p| icon(p, Rect::new(at, at, size, size), ink));
@@ -237,7 +252,14 @@ fn size_within(mut size: f32, room: f32, width: impl Fn(f32) -> f32) -> f32 {
 /// The colors of a toggle among commands: its icon has one color, and its ground says what it is.
 fn toggle_colors(ui: &Ui<'_>, theme: &SegalTheme) -> Theme {
     let p = theme.control_palette();
-    Theme { secondary: p.selected, muted: p.secondary_hover, muted_foreground: p.text, spacing: 0., ..ui.theme() }
+    Theme {
+        border_strong: p.primary,
+        secondary: p.selected,
+        muted: p.secondary_hover,
+        muted_foreground: p.text,
+        spacing: 0.,
+        ..ui.theme()
+    }
 }
 
 /// Show a percentage and a linear slider in the width allocated by the caller.
