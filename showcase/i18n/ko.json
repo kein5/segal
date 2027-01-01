@@ -527,5 +527,10 @@
   "group.settings": "설정 항목에 이름과 도움말, 입력 오류를 표시합니다.",
   "group.overlays": "현재 화면에서 메뉴나 도움말을 엽니다.",
   "group.workspace": "캔버스에서 그래프를 편집하고 선택한 노드의 정보를 확인합니다.",
-  "nativeDemo": "네이티브 예제 실행 방법"
+  "nativeDemo": "네이티브 예제 실행 방법",
+  "tokenViews": "보기 전환",
+  "presetTokens": "프리셋",
+  "presetHelp": "상단에서 고른 프리셋 테마의 토큰입니다. 토큰을 눌러 복사하세요.",
+  "customBadge": "사용자 테마",
+  "customSandbox": "프리셋과 별도인 미리 보기"
 }

@@ -224,6 +224,8 @@ function changeTheme() {
   surfaces.clear();
   if (main.querySelector(".bench")) {
     main.querySelector(".swatches").innerHTML = swatches(theme.roles);
+    const activeTheme = main.querySelector(".active-theme-name");
+    if (activeTheme) activeTheme.textContent = theme.name;
     refreshBench();
   }
   bindFrames();
@@ -648,10 +650,18 @@ let theme = SegalTheme::from_colors(colors);`;
 
 function palette() {
   resetPreviewQueue();
+  let customView = location.hash === "#tokens/custom";
   const groups = Object.entries(tokenGroups());
   const link = ([key, items]) => `<a href="#tokens/${key}">${t(key)}<small>${items.length}</small></a>`;
-  workbench(`<input type="search" placeholder="${t("filterTokens")}" aria-label="${t("filterTokens")}">
-    <a href="#tokens/custom">${t("customTheme")}</a>
+  const modeNav = `<nav class="token-mode" aria-label="${t("tokenViews")}">
+    <a href="#tokens"${customView ? "" : ' aria-current="page"'}><span class="preset-dot" aria-hidden="true"></span><span>${t("presetTokens")}</span><small>${theme.name}</small></a>
+    <a href="#tokens/custom"${customView ? ' aria-current="page"' : ""}>${t("customTheme")}</a>
+  </nav>`;
+  workbench(`<div class="rail-views">
+      <a href="#tokens"${customView ? "" : ' aria-current="page"'}><span class="rail-view-label"><span class="preset-dot" aria-hidden="true"></span>${t("presetTokens")}</span><small>${theme.name}</small></a>
+      <a href="#tokens/custom"${customView ? ' aria-current="page"' : ""}>${t("customTheme")}</a>
+    </div>
+    <input type="search" placeholder="${t("filterTokens")}" aria-label="${t("filterTokens")}">
     <h3>${t("colors")}</h3>${groups.slice(0,3).map(link).join("")}
     <h3>${t("dimensions")}</h3>${groups.slice(3).map(link).join("")}
     <h3 id="format-label">${t("format")}</h3>
@@ -659,15 +669,24 @@ function palette() {
       <button data-slot role="tab" aria-controls="token-panel" id="format-utility" data-format="utility">style!</button>
       <button data-slot role="tab" aria-controls="token-panel" id="format-rust" data-format="rust">Rust</button>
     </div>`,
-    heading(t("design") + " · " + theme.name, t("tokenIntro")) +
-    `<section id="tokens-custom">
-      <h2>${t("customTheme")}</h2><p>${t("customHelp")}</p>
+    heading(t("design"), customView ? t("customSandbox") : t("presetHelp"), modeNav) +
+    `<section id="tokens-custom" class="custom-workspace">
+      <div class="custom-workspace-head">
+        <div>
+          <span class="workspace-badge">${t("customBadge")}</span>
+          <h2>${t("customTheme")}</h2>
+          <p>${t("customHelp")}</p>
+        </div>
+        <a class="inline" href="#tokens">${t("presetTokens")} · ${theme.name} →</a>
+      </div>
       <div class="theme-editor" hidden>
-        <div class="seeds">${["base","accent"].map(key =>
-          `<label>${t("seed." + key)} <input type="color" name="${key}"><code></code></label>`).join("")}
-          <label><input type="checkbox" name="light"> ${t("light")}</label></div>
-        <div class="color-demo"><strong>${t("template.settings")}</strong><span>${t("saveExample")}</span></div>
-        <div class="swatches"></div>
+        <div class="custom-preview-col">
+          <div class="seeds">${["base","accent"].map(key =>
+            `<label>${t("seed." + key)} <input type="color" name="${key}"><code></code></label>`).join("")}
+            <label><input type="checkbox" name="light"> ${t("light")}</label></div>
+          <div class="color-demo"><strong>${t("template.settings")}</strong><span>${t("saveExample")}</span></div>
+          <div class="swatches"></div>
+        </div>
         <div class="snippet"><div class="bar">${t("useTheme")}${copyIcon()}</div><pre><code lang="en"></code></pre></div>
       </div>
     </section><div class="token-groups" id="token-panel" role="tabpanel">` + groups.map(([key, items]) =>
@@ -680,11 +699,35 @@ function palette() {
     '</div><p role="status"></p>', "format");
   const input = main.querySelector(".rail input");
   const editor = main.querySelector("#tokens-custom");
+  const tokenPanel = main.querySelector(".token-groups");
+  const rail = main.querySelector(".rail");
+  const summary = main.querySelector(".heading p");
   const formats = main.querySelector(".formats");
   const tabs = [...formats.querySelectorAll("[data-format]")];
   setupCustomTheme(editor);
   input.value = tokenSearch;
   const status = main.querySelector('.token-groups + [role="status"]');
+  function syncView() {
+    if (tokenSearch && customView) {
+      customView = false;
+      history.replaceState(history.state, "", "#tokens");
+    }
+    editor.hidden = !customView;
+    tokenPanel.hidden = customView;
+    status.hidden = customView;
+    rail.classList.toggle("custom-active", customView);
+    summary.textContent = customView ? t("customSandbox") : t("presetHelp");
+    for (const nav of main.querySelectorAll(".token-mode, .rail-views")) {
+      const [presetLink, customLink] = nav.querySelectorAll("a");
+      if (customView) {
+        presetLink.removeAttribute("aria-current");
+        customLink.setAttribute("aria-current", "page");
+      } else {
+        presetLink.setAttribute("aria-current", "page");
+        customLink.removeAttribute("aria-current");
+      }
+    }
+  }
   function update() {
     tokenSearch = input.value;
     tabs.forEach((button, index) => {
@@ -701,10 +744,9 @@ function palette() {
       token.hidden = !matches(tokenSearch, token.dataset.rust, token.dataset.utility, token.querySelector("small").textContent);
       bindCopy(token.querySelector(".copy"), code, t("copy") + " · " + code.textContent);
     });
-    editor.hidden = !!tokenSearch;
-    main.querySelector('.rail a[href="#tokens/custom"]').hidden = !!tokenSearch;
+    syncView();
     main.querySelectorAll(".token-groups section").forEach(section => section.hidden = !section.querySelector("[data-rust]:not([hidden])"));
-    status.textContent = main.querySelector(".token-groups section:not([hidden])") ? "" : t("none");
+    status.textContent = customView || main.querySelector(".token-groups section:not([hidden])") ? "" : t("none");
   }
   tabs.forEach(button => button.onclick = () => {
     copyFormat = button.dataset.format;

@@ -169,19 +169,6 @@ function home() {
         <a data-frame="button" href="#api">${t("api")} →</a>
       </div>
     </div>
-    <section class="starter tile">
-      <div><h2><a href="#components/slider">${t("quickStart")}</a></h2>
-        <p>${t("quickHelp")}</p></div>
-      <pre><code lang="en">${highlight("view!(ui, theme, {\n  " + tag.replace(" range=", "\n    range=") + "\n});")}</code></pre>
-      <div class="stage" data-id="slider" data-declarative="true" data-height="${slider[5]}">
-        <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
-      </div>
-    </section>
-    <div class="explore"><a class="inline" href="#motion">${t("tryMotion")} →</a>
-      <a class="inline" href="#tokens/custom">${t("customTheme")} →</a>
-      <div class="swatches">${swatches(theme.roles)}</div></div>
-    <p class="preview-note">${t("wasmSpeed")}
-      <a class="inline" href="https://github.com/kein5/segal/blob/main/examples/gallery.rs">${t("nativeDemo")} ↗</a></p>
     <section class="bench" data-frame="workbench" aria-label="SEGAL Live Workbench">
       <button data-slot data-window="min" aria-label="${t("minimize")}"></button>
       <button data-slot data-window="max" aria-label="${t("maximize")}"></button>
@@ -204,6 +191,33 @@ function home() {
       </div>
     </section>
     <button hidden data-frame="button" class="reopen">SEGAL Live Workbench</button>
+    <p class="preview-note">${t("wasmSpeed")}
+      <a class="inline" href="https://github.com/kein5/segal/blob/main/examples/gallery.rs">${t("nativeDemo")} ↗</a></p>
+    <section class="home-try">
+      <div class="starter tile">
+        <div><h2><a href="#components/slider">${t("quickStart")}</a></h2>
+          <p>${t("quickHelp")}</p></div>
+        <pre><code lang="en">${highlight("view!(ui, theme, {\n  " + tag.replace(" range=", "\n    range=") + "\n});")}</code></pre>
+        <div class="stage" data-id="slider" data-declarative="true" data-height="${slider[5]}">
+          <p class="wasm-fallback" hidden>${t(canUseWasm() ? "previewFailed" : "wasm")}</p>
+        </div>
+      </div>
+      <div class="explore">
+        <div class="explore-card explore-theme">
+          <div class="explore-head">
+            <span class="explore-title"><span class="preset-dot" aria-hidden="true"></span>${t("theme")} · <strong class="active-theme-name">${theme.name}</strong></span>
+            <a class="inline" href="#tokens/custom">${t("customTheme")} →</a>
+          </div>
+          <div class="swatches">${swatches(theme.roles)}</div>
+        </div>
+        <div class="explore-card explore-motion">
+          <div class="explore-head">
+            <a class="inline" href="#motion">${t("tryMotion")} →</a>
+          </div>
+          <p>${t("motionIntro")}</p>
+        </div>
+      </div>
+    </section>
     <section class="evidence" data-frame="grid" data-choice="2">
       <article data-slot><h2>${t("compareCode")}</h2><div>${listing("view!",declarative)}${listing("style! + "+t("imperative"),imperative)}</div></article>
       <article data-slot><h2>${t("compareThemes")}</h2><div>${["forest","tabloid"].map(id=>comparison("dashboard",themes.find(item=>item.id===id))).join("")}</div></article>

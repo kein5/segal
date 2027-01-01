@@ -527,5 +527,10 @@
   "group.settings": "Pair form controls with labels, hints and validation errors.",
   "group.overlays": "Show commands or help without leaving the current view.",
   "group.workspace": "Edit a graph and inspect selected nodes on a canvas.",
-  "nativeDemo": "Run the native gallery"
+  "nativeDemo": "Run the native gallery",
+  "tokenViews": "Token views",
+  "presetTokens": "Presets",
+  "presetHelp": "Tokens for the preset selected in the header. Select a token to copy it.",
+  "customBadge": "Custom theme",
+  "customSandbox": "Separate from header presets"
 }

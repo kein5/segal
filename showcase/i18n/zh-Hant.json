@@ -527,5 +527,10 @@
   "group.settings": "為表單控制項加上標籤、提示和錯誤訊息。",
   "group.overlays": "在目前畫面顯示選單或說明。",
   "group.workspace": "在畫布上編輯圖形，查看所選節點的詳細資料。",
-  "nativeDemo": "執行原生範例"
+  "nativeDemo": "執行原生範例",
+  "tokenViews": "檢視切換",
+  "presetTokens": "預設",
+  "presetHelp": "顯示頂部所選預設主題的變數。點選變數即可複製。",
+  "customBadge": "自訂主題",
+  "customSandbox": "獨立於頂部預設的試用區"
 }
