@@ -766,3 +766,36 @@ fn raw_scale_utilities_still_lower_when_deprecation_warning_is_allowed() {
     });
     assert_eq!(imp, dec);
 }
+
+#[cfg(feature = "cpui-05")]
+#[test]
+fn cpui_05_controls_match_across_presets() {
+    fn question() -> ConfirmDialog<'static> {
+        ConfirmDialog { title: "Remove?", description: None, cancel: "Cancel", confirm: "Remove", destructive: true }
+    }
+    fn imp(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let button = copy_button(ui, t, "Copy", "Hello");
+        popconfirm(ui, t, &button, question());
+        rating(ui, t, "Rating", &mut 3, 5);
+        labeled_separator(ui, t, "Results");
+        statistic(ui, t, "Latency", "23", Some("ms"), Some(("-5", cpui::Tone::Success)));
+        progress_ring(ui, t, ReadoutTone::Active, "Export", Some(0.6));
+        timeline(ui, t, |events| {
+            events.item("Started");
+            events.item("Done").description("Saved");
+        });
+    }
+    fn dec(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut button = None;
+        view!(ui,t,{
+            <copy_button label="Copy" text="Hello" on_response={|r|button=Some(r)}/>
+            if let Some(ref button)=button { <popconfirm trigger={button} dialog={question()}/> }
+            <rating label="Rating" value={&mut 3} max={5}/>
+            <labeled_separator text="Results"/>
+            <statistic label="Latency" value="23" unit={Some("ms")} change={Some(("-5",cpui::Tone::Success))}/>
+            <progress_ring tone={ReadoutTone::Active} label="Export" fraction={Some(0.6)}/>
+            <timeline events={|events|{events.item("Started");events.item("Done").description("Saved");}}/>
+        });
+    }
+    assert_pixels_identical("CPUI 0.5", 400., 480., 340., imp, dec);
+}

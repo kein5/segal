@@ -1371,7 +1371,7 @@ pub fn history_skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str) {
 
 /// The theme CPUI's progress bar is drawn with: the bars' groove, and the value in the tone's
 /// color.
-fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme {
+pub(crate) fn progress_theme(base: &Theme, theme: &SegalTheme, tone: ReadoutTone) -> Theme {
     Theme { muted: theme.control_palette().track, accent: progress_fill(theme, tone), ..*base }
 }
 

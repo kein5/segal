@@ -52,6 +52,8 @@ pub mod conversation;
 pub mod declarative;
 pub mod fonts;
 pub mod graph_canvas;
+#[cfg(feature = "cpui-05")]
+mod indicators;
 pub mod item_list;
 pub mod motion;
 pub mod named_choice;
@@ -71,6 +73,8 @@ pub mod tokens;
 pub mod tool_strip;
 pub mod waterfall;
 pub mod widgets;
+#[cfg(feature = "cpui-05")]
+pub use indicators::{copy_button, labeled_separator, popconfirm, progress_ring, rating, statistic, timeline};
 pub mod working_field;
 pub mod workspace;
 
