@@ -404,3 +404,21 @@ view!(ui, theme, {
 | `card_setting_row` | `layout`, `card_width`, `label`, `kind` + children |
 | `card_stepper` | `show` |
 | `card_value_row` | `layout`, `card_width`, `label`, `value` |
+
+## Dates
+
+Keep the selection in an `Option<cpui::Date>` for a single day or an
+`Option<(cpui::Date, cpui::Date)>` for a range. Calendars stay on screen.
+Pickers open from a button. All four controls accept inclusive bounds,
+disabled dates and disabled weekdays. CPUI 0.5 also supports ISO week
+numbers through `DateOptions::week_numbers`.
+
+```rust
+let options = DateOptions { disabled_weekdays: &[5, 6], ..Default::default() };
+view!(ui, theme, {
+    <calendar label="Arrival" value={&mut day} options={options} />
+    <calendar_range label="Trip" value={&mut trip} options={options} />
+    <date_picker label="Arrival" value={&mut day} placeholder="Choose a day" options={options} />
+    <date_range_picker label="Trip" value={&mut trip} placeholder="Choose dates" options={options} />
+});
+```

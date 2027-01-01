@@ -44,6 +44,8 @@ pub extern crate cpui04 as cpui;
 pub extern crate cpui05 as cpui;
 
 mod color;
+mod dates;
+pub use dates::{DateOptions, calendar, calendar_range, date_picker, date_range_picker};
 pub mod command_list;
 pub mod compact_controls;
 pub mod compact_text;

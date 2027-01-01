@@ -892,3 +892,34 @@ fn status_and_table_tags_match_across_presets() {
     }
     assert_pixels_identical("status and table", 400., 360., 320., imp, dec);
 }
+
+#[test]
+fn date_controls_match_across_presets() {
+    fn options() -> DateOptions<'static> {
+        DateOptions {
+            min: cpui::Date::new(2027, 1, 1),
+            max: cpui::Date::new(2027, 2, 28),
+            disabled_weekdays: &[5, 6],
+            ..Default::default()
+        }
+    }
+    fn imp(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut date = cpui::Date::new(2027, 1, 5);
+        let mut range = date.zip(cpui::Date::new(2027, 1, 8));
+        calendar(ui, t, "Start", &mut date, options());
+        calendar_range(ui, t, "Trip", &mut range, options());
+        date_picker(ui, t, "Arrival", &mut None, "Choose a day", options());
+        date_range_picker(ui, t, "Stay", &mut range, "Choose dates", options());
+    }
+    fn dec(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut date = cpui::Date::new(2027, 1, 5);
+        let mut range = date.zip(cpui::Date::new(2027, 1, 8));
+        view!(ui,t,{
+            <calendar label="Start" value={&mut date} options={options()}/>
+            <calendar_range label="Trip" value={&mut range} options={options()}/>
+            <date_picker label="Arrival" value={&mut None} placeholder="Choose a day" options={options()}/>
+            <date_range_picker label="Stay" value={&mut range} placeholder="Choose dates" options={options()}/>
+        });
+    }
+    assert_pixels_identical("dates", 420., 850., 380., imp, dec);
+}
