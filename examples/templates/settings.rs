@@ -54,7 +54,7 @@ impl Settings {
                     });
                 });
 
-                v_divider(ui, theme);
+                vertical_separator(ui, theme);
 
                 ui.scroll().fill().bg(p.canvas).children(|ui| {
                     ui.column().w_fill().px(40.0).py(28.0).items_center().children(|ui| {
