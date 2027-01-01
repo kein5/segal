@@ -121,7 +121,7 @@
   "deprecated": "直接指定品牌色或中性色的类已弃用。切换深浅模式时，这些颜色不会变。",
   "motionIntro": "拖动时间轴即可暂停",
   "homeTitle": "面向 CPUI 的设计系统",
-  "homeIntro": "组件 × {n} · 主题 × {m} · {templates}",
+  "homeIntro": "{n} 个组件 · {m} 个主题 · {templates} 个模板",
   "usage": "在 App::ui 中使用，theme 的类型为 &SegalTheme。",
   "name.buttons": "按钮",
   "purpose.buttons": "执行操作",

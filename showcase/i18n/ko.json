@@ -121,7 +121,7 @@
   "deprecated": "브랜드색이나 중립색을 직접 지정하는 클래스는 사용을 권장하지 않습니다. 모드를 바꿔도 색이 그대로 유지됩니다.",
   "motionIntro": "시간축을 끌면 멈춥니다",
   "homeTitle": "CPUI 디자인 시스템",
-  "homeIntro": "컴포넌트 × {n} · 테마 × {m} · {templates}",
+  "homeIntro": "{n}개의 컴포넌트 · {m}개의 테마 · {templates}개의 템플릿",
   "usage": "App::ui에서 theme에 &SegalTheme을 전달합니다.",
   "name.buttons": "버튼",
   "purpose.buttons": "작업 실행",

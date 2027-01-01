@@ -134,13 +134,11 @@ function refreshBench() {
 function home() {
   const loading = main.querySelector(".home-shell .loading-frame");
   const title = t("homeTitle").replace("\n","");
-  const templateCount = document.documentElement.lang === "en"
-    ? `${templates.length} ${t("templates")}`
-    : `${t("templates")} × ${templates.length}`;
   const intro = t("homeIntro")
     .replace("{n}", components.length)
     .replace("{m}", themes.length)
-    .replace("{templates}", `<span>${templateCount}</span>`);
+    .replace("{templates}", templates.length)
+    .replace(/ ([·・]) /g, "</span> $1 <span>");
   const metrics = ["0.1 ms","0.2 ms","28 MB","3 MB"];
   const source = "https://docs.rs/crate/cpui/0.5.0/source/README.md";
   const metric = i => `<a href="${source}" data-frame="metrics" title="CPUI 0.5.0 · README"><strong>${metrics[i]}</strong> ${t("metric"+i)}</a>`;
@@ -165,7 +163,7 @@ function home() {
     <pre><code lang="en">${homeCode(source.trim())}</code></pre></div>`;
   document.title = "SEGAL · "+title;
   main.innerHTML = `<div class="intro">
-      <div><h1 tabindex="-1">${title}</h1><p>${intro}</p></div>
+      <div><h1 tabindex="-1">${title}</h1><p><span>${intro}</span></p></div>
       <div class="actions">
         <a data-frame="primary" href="#components">${t("browse")} →</a>
         <a data-frame="button" href="#api">${t("api")} →</a>

@@ -121,7 +121,7 @@
   "deprecated": "ブランド色と無彩色を直接指定するクラスは非推奨です。ライトとダークを切り替えても色は変わりません。",
   "motionIntro": "時間軸をドラッグして一時停止",
   "homeTitle": "CPUI のための\nデザインシステム",
-  "homeIntro": "コンポーネント × {n}・テーマ × {m}・{templates}",
+  "homeIntro": "{n} コンポーネント ・ {m} テーマ ・ {templates} テンプレート",
   "usage": "App::ui で使う例です。theme の型は &SegalTheme です。",
   "name.buttons": "ボタン",
   "purpose.buttons": "文字やアイコンで操作",
