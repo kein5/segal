@@ -118,6 +118,9 @@ view!(ui, theme, {
     { text: "guide.inputs.1" },
     { rows: [
       ["<input label=\"Name\" value={&mut name} />", "label value mode on_change", "row.input"],
+      ["<prompt_input draft={&mut draft} options={options} />", "draft options on_response", "row.prompt_input"],
+      ["<speech_input state={state} labels={labels} />", "state labels on_response", "row.speech_input"],
+      ["<mic_selector label=\"Mic\" placeholder=\"Choose\" missing=\"Offline\" selected={&mut mic} devices={&devices} />", "label placeholder missing selected devices on_response", "row.mic_selector"],
       ["<textarea label=\"Notes\" value={&mut name} rows=4 />", "label value rows mode on_change", "row.textarea"],
       ["<search_field value={&mut name} label=\"Find\" />", "value label shortcut on_change", "row.search_field"],
       ["<checkbox label=\"All\" value={&mut muted} />", "label value mixed disabled on_change", "row.checkbox"],

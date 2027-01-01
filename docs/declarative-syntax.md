@@ -133,7 +133,7 @@ bound `theme` automatically, following shadcn/ui composition patterns:
   `<empty_search />`, `<text_link />`, `<tooltip />`, `<identifier_label />`,
   `<theme_preview_card />`, `<waterfall />`
 - Controls and inputs: `<slider />`, `<percent_slider />`, `<number_field />`,
-  `<input />`, `<textarea />`, `<checkbox />`,
+  `<input />`, `<textarea />`, `<prompt_input />`, `<speech_input />`, `<mic_selector />`, `<checkbox />`,
   `<switch />` (`disabled`, `name`, `description`, `at_row_end`, `on_change`, or `options`),
   `<radio_group />`, `<combobox />`, `<settings_command />`, `<named_choice />`,
   `<working_field>`, `<search_field />`, `<tabs />`, `<danger_button />`,
@@ -422,3 +422,39 @@ view!(ui, theme, {
     <date_range_picker label="Trip" value={&mut trip} placeholder="Choose dates" options={options} />
 });
 ```
+
+## Chat and voice input
+
+These three controls require the default `cpui-05` feature. Recording requests
+go through the host's existing consent flow before capture starts.
+The host owns the draft, list of microphones and recording session. Give each
+microphone a stable ID so that reordering or renaming a device preserves the
+selection. Pass the current list every frame. On `MicStatus::Missing`, stop
+capture and ask for a replacement. Reconnecting a device never starts recording.
+
+```rust
+let options = PromptInput {
+    label: "Message", send: "Send", stop: "Stop",
+    suggestions: &["Summarize", "Translate"], sending,
+};
+view!(ui, theme, {
+    <mic_selector label="Microphone" placeholder="Choose a microphone"
+        missing="Disconnected" selected={&mut selected} devices={&devices}
+        on_response={|status| mic_status = status} />
+    <speech_input state={speech} labels={labels} on_response={|event| audio = event} />
+    <prompt_input draft={&mut draft} options={options} on_response={|event| request = event} />
+});
+```
+
+Suggestions fill an empty draft and focus the editor. Enter adds a line.
+The send button stays disabled during IME composition and for blank text.
+Keep the draft while sending and clear it only after delivery succeeds.
+`PromptAction::Stop` asks the host to cancel the request.
+
+A press on Record returns `SpeechAction::Start`. Show tentative words with
+`SpeechState::Listening`. On Finish, stop capture and switch to Processing
+until the recognizer returns a final transcript. Review offers Play and Stop
+for a short clip. Insert lets the host put the final text in the draft for
+editing. On Cancel, stop playback or capture and discard late results for
+that session. Use Failed for a retryable error and Unavailable when no input
+device can be used. The showcase simulates these controls without audio.
