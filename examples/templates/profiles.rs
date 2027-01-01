@@ -140,7 +140,7 @@ impl Screen for ListDetail {
                     });
                 });
 
-                v_divider(ui, theme);
+                vertical_separator(ui, theme);
 
                 ui.column().fill().bg(p.canvas).children(|ui| {
                     ui.column().w_fill().px(32.).pt(24.).pb(16.).children(|ui| {

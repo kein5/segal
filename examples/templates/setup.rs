@@ -28,7 +28,7 @@ impl Screen for SetupDialog {
                         sidebar_item(ui, theme, &mut self.bg_nav, 2, "Settings", Some(IconName::Settings));
                     });
                 });
-                v_divider(ui, theme);
+                vertical_separator(ui, theme);
                 ui.column().fill().bg(p.canvas).center().children(|ui| {
                     if ui.button("Initial setup").outline().clicked() {
                         self.step = 1;

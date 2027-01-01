@@ -47,7 +47,7 @@ impl Screen for AppShell {
                                 sidebar_item(ui, theme, &mut self.nav, 12, "Settings", Some(IconName::Settings));
                             });
                         });
-                        v_divider(ui, theme);
+                        vertical_separator(ui, theme);
 
                         ui.column().fill().bg(p.canvas).children(|ui| {
                             ui.column().w_fill().px(28.).py(14.).children(|ui| {

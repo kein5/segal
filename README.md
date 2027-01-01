@@ -149,9 +149,10 @@ Use `ALL_PRESETS` for theme pickers. `PRESETS` keeps its nine-entry length. Save
 Indigo replaces Lilac, Burgundy replaces Lagoon and Amber replaces Rose.
 The `SegalTheme::lilac()` and `SegalPalette::lilac()` constructors keep the original purple palette.
 Diurnal keeps Paper’s colors and saved ID (`paper`). For new settings, use the IDs from `ALL_PRESETS`.
-`ThemeColors::for_setting` still reads `dark_plum` and `lilac` (Indigo), `rose` (Amber),
-`lagoon` (Burgundy), `midnight` (Nocturnal), `airmail` (Celeste) and `petal` (Sakura).
-[Segal 0.7.0 will retire four IDs](https://github.com/kein5/segal/issues/328). Update saved settings and links that use `lilac`, `lagoon`, `midnight` or `rose` while 0.6.1 still accepts them.
+Before upgrading to 0.7.0, change saved settings and showcase links from `lilac` to `indigo`,
+`lagoon` to `burgundy`, `midnight` to `nocturnal` and `rose` to `amber`.
+[These four IDs](https://github.com/kein5/segal/issues/328) now fall back to Graphite.
+`dark_plum`, `airmail` and `petal` still select Indigo, Celeste and Sakura.
 
 ### Optional Liquid Glass theme effect
 
