@@ -503,6 +503,8 @@ impl EmitCtx {
             "card_setting_row" => self.emit_control(el, &["layout", "card_width", "label", "kind"]),
             "card_stepper" => self.emit_control(el, &["show"]),
             "card_value_row" => self.emit_control(el, &["layout", "card_width", "label", "value"]),
+            "calendar" | "calendar_range" => self.emit_control(el, &["label", "value", "options"]),
+            "date_picker" | "date_range_picker" => self.emit_control(el, &["label", "value", "placeholder", "options"]),
             "copy_button" => self.emit_control(el, &["label", "text"]),
             "rating" => self.emit_control(el, &["label", "value", "max"]),
             "progress_ring" => self.emit_control(el, &["tone", "label", "fraction"]),

@@ -4720,6 +4720,34 @@ mod tests {
     }
 
     #[test]
+    fn calendar_skips_weekends_and_disabled_days_and_respects_the_end_date() {
+        let day = |n| cpui::Date::new(2027, 1, n);
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample(day(8), |ui, t, value| {
+                let holidays = [cpui::Date::new(2027, 1, 11).unwrap()];
+                let options = crate::DateOptions {
+                    max: cpui::Date::new(2027, 1, 12),
+                    disabled_dates: &holidays,
+                    disabled_weekdays: &[5, 6],
+                    ..Default::default()
+                };
+                crate::calendar(ui, t, "Arrival", value, options);
+            }),
+        );
+        // Tab past the previous and next month buttons to the grid.
+        for _ in 0..3 {
+            b.key(Key::Tab);
+        }
+        b.key(Key::Right);
+        assert_eq!(b.app.0, day(12));
+        b.key(Key::Right);
+        assert_eq!(b.app.0, day(12));
+        b.key(Key::Left);
+        assert_eq!(b.app.0, day(8));
+    }
+
+    #[test]
     fn tooltip_uses_control_focus_without_waiting_for_hover() {
         let mut b = Bench::new(
             SegalTheme::default(),
