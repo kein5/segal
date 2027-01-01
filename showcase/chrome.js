@@ -54,7 +54,7 @@ function frameTransition(host,canvas,active) {
   if (!canvas || reduced || !Number.isInteger(before) || before === +active ||
       canvas.width !== host.clientWidth || canvas.height !== host.clientHeight) return;
   const selector = {workbench:"[data-template]",categories:"[data-axis=category]",
-    segments:"button","code-style":"button"}[host.dataset.frame];
+    segments:"button","code-style":"button","format-tabs":"button"}[host.dataset.frame];
   if (!selector) return;
   const buttons = host.querySelectorAll(selector);
   const from = running || buttons[before]?.getBoundingClientRect();
@@ -172,7 +172,8 @@ function selectSegment(group,index) {
 // One real tag (or an imperative call) from the same source as the detail page.
 function sampleLine([id,,,rust,view]) {
   const tags = view?.match(/<[a-z_]\w*(?:\s[^>]*?)?\s*\/?>/gs) || [];
-  const tag = tags.find(tag => !/^<(col|row|stack|text)\b/.test(tag));
+  const tag = tags.find(tag => tag.startsWith("<" + id.replaceAll("-", "_") + " ")) ||
+    tags.find(tag => !/^<(col|row|stack|text)\b/.test(tag));
   if (tag) return tag.replace(/\s+/g," ");
   const calls = {
     items:"list.show::<()>", "status-card":"card.show", table:"table", "node-card-settings":"card.show",

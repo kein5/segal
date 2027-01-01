@@ -385,7 +385,6 @@ function catalog() {
   const apiLabel = key => ({declarative:"view!", style:"style!"})[key] || t(key);
   const inGroup = (row, key) => key === "all" || row[6] === key;
   const groupLabel = key => key === "all" ? t("allComponents") : t(key);
-  const previewHeight = 176; // 32 for the badges and 144 for a standard sample.
   const rows = groups.slice(1).flatMap(key => components.filter(row => inGroup(row, key)));
   const badge = label => `<span data-frame="surface">${label}</span>`;
   const macros = Object.keys(filters);
@@ -404,6 +403,8 @@ function catalog() {
         <button id="reset" data-frame="button">${t("reset")}</button></div>
       <div class="grid catalog">` + rows.map((row, index) => {
       const [id, , , imperative, declarative, height, key] = row;
+      // Keep the month grid and confirmation buttons large enough to operate.
+      const previewHeight = 32 + (["calendar", "calendar-range", "date-picker", "date-range-picker", "popconfirm"].includes(id) ? height : 144);
       const start = rows[index - 1]?.[6] !== key;
       const intro = start ? `<div class="group-intro" data-group="${key}">
         <h2>${groupLabel(key)}</h2><p>${t("group." + key)}</p></div>` : "";
@@ -653,7 +654,11 @@ function palette() {
     <a href="#tokens/custom">${t("customTheme")}</a>
     <h3>${t("colors")}</h3>${groups.slice(0,3).map(link).join("")}
     <h3>${t("dimensions")}</h3>${groups.slice(3).map(link).join("")}
-    <h3>${t("format")}</h3><div class="formats"><button data-format="utility">style!</button><button data-format="rust">Rust</button></div>`,
+    <h3 id="format-label">${t("format")}</h3>
+    <div class="formats" data-frame="format-tabs" role="tablist" aria-labelledby="format-label">
+      <button data-slot role="tab" aria-controls="token-panel" id="format-utility" data-format="utility">style!</button>
+      <button data-slot role="tab" aria-controls="token-panel" id="format-rust" data-format="rust">Rust</button>
+    </div>`,
     heading(t("design") + " · " + theme.name, t("tokenIntro")) +
     `<section id="tokens-custom">
       <h2>${t("customTheme")}</h2><p>${t("customHelp")}</p>
@@ -665,7 +670,7 @@ function palette() {
         <div class="swatches"></div>
         <div class="snippet"><div class="bar">${t("useTheme")}${copyIcon()}</div><pre><code lang="en"></code></pre></div>
       </div>
-    </section><div class="token-groups">` + groups.map(([key, items]) =>
+    </section><div class="token-groups" id="token-panel" role="tabpanel">` + groups.map(([key, items]) =>
       `<section id="tokens-${key}"><h2>${t(key)}</h2>
       ${key === "brand" ? `<p>${t("deprecated")}</p>` : ""}
       <div class="token-list">${items.map(([utility, rust, value]) =>
@@ -675,13 +680,21 @@ function palette() {
     '</div><p role="status"></p>', "format");
   const input = main.querySelector(".rail input");
   const editor = main.querySelector("#tokens-custom");
+  const formats = main.querySelector(".formats");
+  const tabs = [...formats.querySelectorAll("[data-format]")];
   setupCustomTheme(editor);
   input.value = tokenSearch;
   const status = main.querySelector('.token-groups + [role="status"]');
   function update() {
     tokenSearch = input.value;
-    main.querySelectorAll("[data-format]").forEach(button =>
-      button.setAttribute("aria-pressed", button.dataset.format === copyFormat));
+    tabs.forEach((button, index) => {
+      const selected = button.dataset.format === copyFormat;
+      button.setAttribute("aria-selected", selected);
+      button.tabIndex = selected ? 0 : -1;
+      if (selected) formats.dataset.active = index;
+    });
+    main.querySelector("#token-panel").setAttribute("aria-labelledby", "format-" + copyFormat);
+    paintFrame(formats);
     main.querySelectorAll("[data-rust]").forEach(token => {
       const code = token.querySelector("code");
       code.innerHTML = highlight(token.dataset[copyFormat], copyFormat === "utility");
@@ -693,13 +706,23 @@ function palette() {
     main.querySelectorAll(".token-groups section").forEach(section => section.hidden = !section.querySelector("[data-rust]:not([hidden])"));
     status.textContent = main.querySelector(".token-groups section:not([hidden])") ? "" : t("none");
   }
-  main.querySelectorAll("[data-format]").forEach(button => button.onclick = () => {
+  tabs.forEach(button => button.onclick = () => {
     copyFormat = button.dataset.format;
     update();
   });
+  formats.onkeydown = event => {
+    const index = tabs.indexOf(event.target);
+    const next = {ArrowLeft:index - 1, ArrowRight:index + 1, Home:0, End:tabs.length - 1}[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    tab.focus();
+    tab.click();
+  };
   input.oninput = update;
   if (location.hash === "#tokens/custom") input.value = "";
   update();
+  bindFrames();
 }
 
 preference.onchange = event => {
@@ -725,10 +748,8 @@ function motionExamples() {
       ${stage}<div class="values">${label}</div></section>`;
   const tabs = `<div class="stage" aria-busy="true"><div class="tab-sample" aria-hidden="true">
     <span>view!</span><span>${t("imperative")}</span></div></div>`;
-  const alert = t("name.alert");
   const spinner = t("name.spinner");
   return example("Tabs",t("name.tabs"),tabs,"EaseOutQuint") +
-    ["Enter","Exit"].map(name => example("Alert"+name,alert+" · "+name,preview("alert",alert),t("motion."+name))).join("") +
     example("Spinner",spinner,preview("spinner-cycle",spinner,56),spinnerPatterns.join(" · "));
 }
 
@@ -776,9 +797,6 @@ function presets() {
   }));
   const tabs = main.querySelector("#motion-Tabs .tab-sample");
   const spinner = main.querySelector("#motion-Spinner canvas");
-  const alerts = ["Enter","Exit"].map(name => ({
-    section:main.querySelector("#motion-Alert"+name), index:motion.findIndex(row => row[0] === name)
-  }));
   const curves = [...main.querySelectorAll(".curve")].map((section,i) => ({
     name:curveNames[i], line:section.querySelector("polyline"), dot:section.querySelector("circle"),
     pill:section.querySelector("rect"), time:section.querySelector("small")
@@ -790,7 +808,6 @@ function presets() {
     clock.textContent = Math.round(ms) + " ms";
     if (!wasmModule) return;
     const samples = wasmModule.sample_motion(reduced, ms);
-    for (const {section,index} of alerts) section.querySelector("canvas").style.opacity = samples[index*3];
     spinner.phase = reduced ? 0 : (ms % 1000) / 1000;
     const step = spinner.frames && Math.floor(spinner.phase * spinner.frames.length);
     if (spinner.frames && spinner.step !== step) {
@@ -847,7 +864,6 @@ function presets() {
     for (const {time} of curves) time.textContent = timing;
     main.querySelector("#motion-Tabs small").textContent = timing;
     main.querySelector("#motion-Spinner small").textContent = reduced ? t("off") : "1000 ms · " + t("Repeat");
-    for (const {section,index} of alerts) section.querySelector("small").textContent = specs[index][0] + " ms";
     elapsed = reset ? (reduced ? duration / 2 : 0) : Math.min(elapsed, duration);
     cards.forEach(({canvas, time}, i) => {
       const [ms, playback] = specs[i];
