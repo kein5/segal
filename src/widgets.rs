@@ -1752,74 +1752,169 @@ pub fn skeleton(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, shape: Skeleto
     });
 }
 
-/// Attach an immediate hint. CPUI owns visibility, Escape, accessibility and the fade.
-pub fn tooltip(ui: &mut Ui<'_>, theme: &SegalTheme, target: &Response, text: impl Display) {
-    // CPUI's outer layer has fixed padding. Keep it transparent and draw the bubble inside.
-    let scoped = Theme {
-        tooltip: clear(theme.palette.text),
-        tooltip_foreground: theme.palette.canvas,
-        motion: ui.theme().motion.min(theme.motion.effective_fast()),
-        ..ui.theme()
-    };
-    ui.with_theme(scoped, |ui| {
-        let active = target.hovered() || target.focused();
-        let dismiss = target.clicked() || ui.key_pressed(cpui::Key::Escape);
-        let entering = ui.local_mut(
-            ("tip-motion", target.id()),
-            || false,
-            |closed| {
-                *closed = active && (*closed || dismiss);
-                active && !*closed && !target.pressed()
-            },
-        );
-        let progress = ui.animate(("tip-scale", target.id()), if entering { 1. } else { 0. });
-        ui.tooltip_with(target, &text)
-            .side(cpui::Side::Top)
-            .align(cpui::Align::Center)
-            .delay(std::time::Duration::ZERO)
-            .children(|ui| {
+/// Draws on drop unless [`Tooltip::children`] supplies custom content.
+pub struct Tooltip<'u, 'a> {
+    ui: Option<&'u mut Ui<'a>>,
+    theme: SegalTheme,
+    target: Response,
+    text: String,
+    side: cpui::Side,
+    align: cpui::Align,
+    delay: std::time::Duration,
+    focus: Option<Response>,
+}
+/// Attach an immediate hint above the target.
+pub fn tooltip<'u, 'a>(
+    ui: &'u mut Ui<'a>,
+    theme: &SegalTheme,
+    target: &Response,
+    text: impl Display,
+) -> Tooltip<'u, 'a> {
+    Tooltip {
+        ui: Some(ui),
+        theme: *theme,
+        target: *target,
+        text: text.to_string(),
+        side: cpui::Side::Top,
+        align: cpui::Align::Center,
+        delay: std::time::Duration::ZERO,
+        focus: None,
+    }
+}
+impl Drop for Tooltip<'_, '_> {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            self.draw(None::<fn(&mut Ui<'_>)>);
+        }
+    }
+}
+impl<'a> Tooltip<'_, 'a> {
+    pub fn side(mut self, side: cpui::Side) -> Self {
+        self.side = side;
+        self
+    }
+    pub fn align(mut self, align: cpui::Align) -> Self {
+        self.align = align;
+        self
+    }
+    /// Only pointer hover waits.
+    pub fn delay(mut self, delay: std::time::Duration) -> Self {
+        self.delay = delay;
+        self
+    }
+    /// Use a separate control for keyboard focus.
+    pub fn focus_trigger(mut self, control: &Response) -> Self {
+        self.focus = Some(*control);
+        self
+    }
+    /// Replace the visible content and keep the original text for screen readers.
+    pub fn children(mut self, body: impl FnOnce(&mut Ui<'a>)) {
+        self.draw(Some(body));
+    }
+    fn draw(&mut self, body: Option<impl FnOnce(&mut Ui<'a>)>) {
+        let Some(ui) = self.ui.take() else { return };
+        let (theme, target, text) = (&self.theme, &self.target, &self.text);
+        let horizontal = matches!(self.side, cpui::Side::Left | cpui::Side::Right);
+        // CPUI's outer layer has fixed padding. Keep it transparent and draw the bubble inside.
+        let scoped = Theme {
+            tooltip: clear(theme.palette.text),
+            tooltip_foreground: theme.palette.canvas,
+            motion: ui.theme().motion.min(theme.motion.effective_fast()),
+            ..ui.theme()
+        };
+        ui.with_theme(scoped, |ui| {
+            let active = target.hovered() || self.focus.as_ref().unwrap_or(target).focused();
+            let dismiss =
+                target.clicked() || self.focus.is_some_and(|r| r.clicked()) || ui.key_pressed(cpui::Key::Escape);
+            let entering = ui.local_mut(
+                ("tip-motion", target.id()),
+                || false,
+                |closed| {
+                    *closed = active && (*closed || dismiss);
+                    active && !*closed && !target.pressed()
+                },
+            );
+            let progress = ui.animate(("tip-scale", target.id()), if entering { 1. } else { 0. });
+            let mut hint = ui.tooltip_with(target, text).side(self.side).align(self.align).delay(self.delay);
+            if let Some(control) = &self.focus {
+                hint = hint.focus_trigger(control);
+            }
+            hint.children(|ui| {
                 let scale = 0.95 + 0.05 * progress;
                 let pad = (theme.spacing.small + theme.spacing.xsmall) * scale;
                 let radius = (theme.radii.small + theme.radii.control) * 0.5 * scale;
                 let size = scoped.font_size_sm * scale;
                 let anchor = target.rect();
                 let slide = if entering { theme.spacing.small * (1. - progress) } else { 0. };
-                let below = ui.local("below", || false);
+                let below = ui.local("after", || matches!(self.side, cpui::Side::Bottom | cpui::Side::Right));
                 let offset = if below { -slide } else { slide };
-                let arrow = ui.container(Style::stack().offset(0, offset)).children(|ui| {
-                    ui.column().py(pad / 2.).children(|ui| {
-                        ui.column().px(pad).py(pad / 2.).bg(theme.palette.text).rounded(radius).children(|ui| {
-                            ui.text(text).text_size(size).line_height(size * 4. / 3.).text_color(theme.palette.canvas);
-                        });
+                let arrow = ui
+                    .container(
+                        Style::stack()
+                            .offset(if horizontal { offset } else { 0. }, if horizontal { 0. } else { offset }),
+                    )
+                    .children(|ui| {
+                        ui.column()
+                            .py(if horizontal { 0. } else { pad / 2. })
+                            .px(if horizontal { pad / 2. } else { 0. })
+                            .children(|ui| {
+                                ui.column().px(pad).py(pad / 2.).bg(theme.palette.text).rounded(radius).children(
+                                    |ui| {
+                                        if let Some(body) = body {
+                                            ui.with_theme(Theme { foreground: theme.palette.canvas, ..scoped }, body);
+                                        } else {
+                                            ui.text(text)
+                                                .text_size(size)
+                                                .line_height(size * 4. / 3.)
+                                                .text_color(theme.palette.canvas);
+                                        }
+                                    },
+                                );
+                            });
+                        ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|p| {
+                            tooltip_arrow(p, anchor, horizontal, pad, radius, theme.palette.text);
+                        })
                     });
-                    ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|p| {
-                        tooltip_arrow(p, anchor, pad, radius, theme.palette.text);
-                    })
-                });
-                ui.local_mut("below", || false, |below| *below = arrow.rect().y >= anchor.bottom());
+                ui.local_mut(
+                    "after",
+                    || false,
+                    |after| *after = if horizontal { arrow.rect().x > anchor.x } else { arrow.rect().y > anchor.y },
+                );
             });
-    });
+        });
+    }
 }
-
 // The canvas covers the bubble and a half-pad strip on each side for the rounded tip.
-fn tooltip_arrow(p: &mut cpui::Painter<'_>, anchor: Rect, pad: f32, radius: f32, fill: Color) {
+fn tooltip_arrow(p: &mut cpui::Painter<'_>, anchor: Rect, horizontal: bool, pad: f32, radius: f32, fill: Color) {
     let r = p.response().rect();
     let (w, h) = p.size();
     if w <= 0. || h <= 0. {
         return;
     }
     // Follow the actual placement after CPUI flips or clamps a wrapped hint.
-    let down = r.y < anchor.y;
+    let (w, h, center, down) = if horizontal {
+        (h, w, anchor.y + anchor.h / 2. - r.y, r.x < anchor.x)
+    } else {
+        (w, h, anchor.x + anchor.w / 2. - r.x, r.y < anchor.y)
+    };
     let edge = if down { h - pad / 2. } else { pad / 2. };
     let d = if down { pad / 2. } else { -pad / 2. };
     let inset = (radius + d.abs()).min(w / 2.);
-    let x = (anchor.x + anchor.w / 2. - r.x).clamp(inset, w - inset);
+    let x = center.clamp(inset, w - inset);
     let mut path = cpui::Path::new();
-    path.move_to(x - pad / 2., edge)
-        .line_to(x - pad / 8., edge + d * 0.75)
-        .quad_to(x, edge + d, x + pad / 8., edge + d * 0.75)
-        .line_to(x + pad / 2., edge)
-        .close();
+    if horizontal {
+        path.move_to(edge, x - pad / 2.)
+            .line_to(edge + d * 0.75, x - pad / 8.)
+            .quad_to(edge + d, x, edge + d * 0.75, x + pad / 8.)
+            .line_to(edge, x + pad / 2.)
+            .close();
+    } else {
+        path.move_to(x - pad / 2., edge)
+            .line_to(x - pad / 8., edge + d * 0.75)
+            .quad_to(x, edge + d, x + pad / 8., edge + d * 0.75)
+            .line_to(x + pad / 2., edge)
+            .close();
+    }
     p.fill_path(&path, cpui::FillRule::NonZero, fill);
 }
 
@@ -4622,6 +4717,36 @@ mod tests {
         b.ctx.input.pointer = None;
         b.frames(2);
         assert!(!b.ctx.accessibility().nodes.iter().any(|(_, n)| n.role() == Role::Tooltip));
+    }
+
+    #[test]
+    fn tooltip_uses_control_focus_without_waiting_for_hover() {
+        let mut b = Bench::new(
+            SegalTheme::default(),
+            Sample((), |ui, t, _| {
+                ui.column().fill().center().children(|ui| {
+                    let label = ui.text("Destination").response();
+                    let button = ui.button("Archive").response();
+                    tooltip(ui, &t.with_reduced_motion(true), &label, "Archive (E)")
+                        .side(cpui::Side::Right)
+                        .align(cpui::Align::Start)
+                        .delay(std::time::Duration::from_secs(30))
+                        .focus_trigger(&button)
+                        .children(|ui| {
+                            ui.text("Move to archive");
+                            kbd(ui, t, &["E"]);
+                        });
+                });
+            }),
+        );
+        let visible = |b: &Bench<Sample<()>>, text: &str| {
+            b.ctx.accessibility().nodes.iter().any(|(_, n)| n.value() == Some(text))
+        };
+        assert!(!visible(&b, "Move to archive"));
+        b.key(Key::Tab);
+        assert!(visible(&b, "Move to archive") && visible(&b, "E"));
+        b.key(Key::Escape);
+        assert!(!visible(&b, "Move to archive"));
     }
 
     #[test]

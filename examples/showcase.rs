@@ -739,14 +739,20 @@ fn samples(mut register: impl FnMut(SampleSpec<'_>)) {
         "Explain a control on hover or keyboard focus.",
         imperative: |ui, theme| {
             let button = ui.button("Archive").outline().response();
-            tooltip(ui, theme, &button, "Move to archive");
+            tooltip(ui, theme, &button, "Move to archive (E)").side(cpui::Side::Top).children(|ui| {
+                ui.text("Move to archive");
+                kbd(ui, theme, &["E"]);
+            });
         },
         declarative: |ui, theme| {
             let mut button = None;
             view!(ui, theme, {
                 <button variant="outline" on_response={|resp| { button = Some(resp); }}>"Archive"</button>
                 if let Some(ref button) = button {
-                    <tooltip target={button} text="Move to archive" />
+                    <tooltip target={button} text="Move to archive (E)" side={cpui::Side::Top}>
+                        <text>"Move to archive"</text>
+                        <kbd keys={&["E"]} />
+                    </tooltip>
                 }
             });
         },

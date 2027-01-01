@@ -1655,12 +1655,21 @@ impl EmitCtx {
     }
 
     fn emit_tooltip(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
-        ensure_no_children(el, "tooltip")?;
         let span = el.name.span();
-        let attrs = AttrMap::collect(el, &["target", "text"])?;
+        let attrs = AttrMap::collect(el, &["target", "text", "side", "align", "delay", "focus_trigger"])?;
         let target = attrs.require("target", span)?;
         let text = attrs.require("text", span)?;
-        Ok(self.call_segal_fn("tooltip", &[target, text], span))
+        let mut call = self.call_segal_fn_expr("tooltip", &[target, text], span);
+        for name in ["side", "align", "delay", "focus_trigger"] {
+            if let Some(value) = attrs.opt_raw(name) {
+                call.extend(method_call(name, value, span));
+            }
+        }
+        if !el.children.is_empty() {
+            call.extend(method_call("children", self.emit_ui_closure(&el.children, span)?, span));
+        }
+        call.extend(emit_code(";", span));
+        Ok(call)
     }
 
     fn emit_identifier_label(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {

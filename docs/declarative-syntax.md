@@ -298,3 +298,27 @@ option A:
 4. **Phased ASTAROT adoption (Q4 = A)**: Declarative API work stays in
    `kein5/segal`. ASTAROT adopts `view!` screen by screen after its `segal-cpui`
    source switch, keeping dependency switches separate from screen rewrites.
+
+## Migrating tooltips from 0.6
+
+A statement such as `tooltip(ui, theme, &button, "Archive");` still works.
+The builder draws when dropped. If a closure must return `()`, change
+`|ui| tooltip(ui, theme, &button, "Archive")` to
+`|ui| { tooltip(ui, theme, &button, "Archive"); }`.
+
+Use `.side(...)`, `.align(...)`, `.delay(...)` and `.focus_trigger(&button)`
+to configure the hint. The default is centered above the target with no delay.
+Keyboard focus skips the hover delay. With `.children(|ui| { ... })`, the
+original text describes the hint to screen readers.
+
+```rust
+view!(ui, theme, {
+    <tooltip target={&label} text="Archive this message (E)" focus_trigger={&button}
+        side={cpui::Side::Right} align={cpui::Align::Start}
+        delay={std::time::Duration::from_millis(300)}>
+        <text>"Archive this message"</text>
+        <text>"Find it later in All mail."</text>
+        <kbd keys={&["E"]} />
+    </tooltip>
+});
+```
