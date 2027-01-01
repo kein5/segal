@@ -145,12 +145,15 @@ bound `theme` automatically, following shadcn/ui composition patterns:
 
 A spinner requires `label` and `size`. Omit `pattern` for Spokes or choose a
 pattern explicitly, as in the [spinner example](https://kein5.github.io/segal/#components/spinner).
+All five patterns use `theme.palette.primary`. Set `color` to override it for one
+spinner. In Rust, use `spinner_with_color` or `SpinnerPattern::show_at_with_color`
+for a frame on your own timeline.
 
 ```rust
 use segal_cpui::{SpinnerPattern, SpinnerSize, view};
 
 view!(ui, theme, {
-    <spinner label="Loading" size={SpinnerSize::Small} pattern={SpinnerPattern::Ring} />
+    <spinner label="Loading" size={SpinnerSize::Small} pattern={SpinnerPattern::Ring} color={theme.palette.text} />
 });
 ```
 

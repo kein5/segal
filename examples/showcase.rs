@@ -2350,6 +2350,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn spinner_cycle_uses_each_presets_primary_for_every_pattern() {
+        for preset in ALL_PRESETS {
+            let theme = showcase_theme(preset.colors).with_reduced_motion(true);
+            let pixels = spinner_frames(theme);
+            let (rows, remainder) = pixels.as_chunks::<600>();
+            assert!(remainder.is_empty());
+            let c = theme.palette.primary;
+            let [r, g, b] = [c.r, c.g, c.b].map(|v| (v * 255.).round() as u8);
+            let primary = u32::from_be_bytes([255, r, g, b]);
+            let stride = 2. * (36. + theme.spacing.medium);
+            for (index, pattern) in SpinnerPattern::ALL.iter().enumerate() {
+                let x = (300. + (index as f32 - 2.) * stride).round() as usize;
+                assert!(rows.iter().any(|row| row[x - 36..x + 36].contains(&primary)), "{} {pattern:?}", preset.id);
+            }
+        }
+    }
+
+    #[test]
     fn spinner_timeline_changes_only_with_motion_enabled() {
         for reduced in [false, true] {
             let pixels = spinner_frames(SegalTheme::default().with_reduced_motion(reduced));
