@@ -1,6 +1,6 @@
 [package]
 name = "segal-cpui-macros"
-version = "0.6.1"
+version = "0.7.0"
 description = "Compile-time declarative view and utility macros for segal-cpui"
 edition = "2024"
 license = "MIT"
