@@ -213,7 +213,6 @@ fn render_snapshot(theme: SegalTheme, id: &str, draw: Draw, reduced: bool) -> (u
     (shot.width, shot.height, shot.pixels.clone())
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 fn hex(c: cpui::Color) -> String {
     let [r, g, b] = [c.r, c.g, c.b].map(|v| (v * 255.).round() as u8);
     format!("#{r:02x}{g:02x}{b:02x}")
@@ -2159,6 +2158,13 @@ mod web {
     fn theme(id: &str, reduced: bool) -> Result<SegalTheme, JsValue> {
         let preset = ALL_PRESETS.iter().find(|p| p.id == id).ok_or("Unknown theme")?;
         Ok(showcase_theme(preset.colors).with_reduced_motion(reduced))
+    }
+
+    #[wasm_bindgen]
+    pub fn custom_palette(base: &str, accent: &str, light: bool) -> Result<Vec<String>, JsValue> {
+        let colors = ThemeColors::from_hex(base, accent).ok_or("Invalid color")?.with_light(light);
+        let p = SegalTheme::from_colors(colors).palette;
+        Ok([p.surface, p.primary, p.text, p.on_primary].into_iter().map(hex).collect())
     }
 
     // Use the same samples for selection keyframes and the motion catalog.

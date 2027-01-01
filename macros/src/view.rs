@@ -456,6 +456,13 @@ impl EmitCtx {
             "status_alert" => self.emit_status_alert(el),
             "loading_readout" => self.emit_loading_readout(el),
             "text_link" => self.emit_text_link(el),
+            "copy_button" => self.emit_control(el, &["label", "text"]),
+            "rating" => self.emit_control(el, &["label", "value", "max"]),
+            "progress_ring" => self.emit_control(el, &["tone", "label", "fraction"]),
+            "statistic" => self.emit_control(el, &["label", "value", "unit", "change"]),
+            "timeline" => self.emit_control(el, &["events"]),
+            "labeled_separator" => self.emit_control(el, &["text"]),
+            "popconfirm" => self.emit_control(el, &["trigger", "dialog"]),
             "tooltip" => self.emit_tooltip(el),
             "identifier_label" => self.emit_identifier_label(el),
             "kbd" => self.emit_kbd(el),
@@ -1652,6 +1659,19 @@ impl EmitCtx {
         out.extend(method_call("show", show_args, span));
         out.extend(emit_code(";", span));
         Ok(TokenStream::from_iter(out))
+    }
+
+    // Forward named arguments in the same order as the public Rust function.
+    fn emit_control(&self, el: &ElementNode, params: &[&str]) -> Result<TokenStream, (Span, String)> {
+        let tag = el.name.to_string();
+        ensure_no_children(el, &tag)?;
+        let span = el.name.span();
+        let mut allowed = params.to_vec();
+        allowed.push("on_response");
+        let attrs = AttrMap::collect(el, &allowed)?;
+        let args = params.iter().map(|name| attrs.require(name, span)).collect::<Result<Vec<_>, _>>()?;
+        let call = self.call_segal_fn_expr(&tag, &args, span);
+        Ok(wrap_response_hooks(call, None, attrs.opt_raw("on_response"), "clicked", span))
     }
 
     fn emit_tooltip(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
