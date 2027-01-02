@@ -2,7 +2,7 @@
 
 ## CPUI compatibility
 
-Segal 0.7.0 defaults to CPUI 0.5.0. For CPUI 0.4.1 through 0.4.3, disable
+Segal 0.7.1 defaults to CPUI 0.5.0. For CPUI 0.4.1 through 0.4.3, disable
 default features and enable `cpui-04`. See the [dependency examples](../README.md#getting-started).
 
 ### Checks on the 0.5.1 checkout
