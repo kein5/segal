@@ -512,8 +512,14 @@ mod tests {
             // Shorter fonts leave extra space above and below the centered heading.
             let centered = (f64::from(row_height(&s.2.theme)) - heading.height()) / 2.0;
             assert_eq!(two_lines.y0 - heading.y1, centered.max(f64::from(space.small)));
-            // The detail uses the same type size as the heading.
-            assert_eq!(two_lines.height() - one_line.height(), heading.height() + f64::from(space.xsmall));
+
+            // The heading and detail can round to different heights at fractional scales.
+            // Measure the gap on the same entry with and without spacing.
+            s.2.theme.spacing.xsmall = 0.0;
+            s.frame();
+            let without_gap = s.node("Resize").unwrap().bounds().unwrap();
+            assert!(without_gap.height() > one_line.height());
+            assert_eq!(two_lines.height() - without_gap.height(), f64::from(space.xsmall));
         }
     }
 
