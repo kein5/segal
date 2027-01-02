@@ -119,8 +119,9 @@ These are the checks in the [test workflow] and the [Pages workflow].
 | --- | --- | --- |
 | Linux (Ubuntu) | Rust tests, showcase data generation and guide screenshot comparisons | Live X11 and Wayland windows, hardware rendering |
 | Windows | Rust builds and tests | Window display, interaction and IME input |
+| macOS (arm64) | Rust builds and tests | Intel Macs, window display, interaction and IME input |
 | Web | Showcase build for `wasm32-unknown-unknown` | Browser compatibility and interaction |
-| macOS, iOS and Android | None in these workflows | Build, display and interaction |
+| iOS and Android | None in these workflows | Build, display and interaction |
 
 See the [build instructions] to run the catalog locally.
 
