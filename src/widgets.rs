@@ -505,6 +505,9 @@ fn fold_theme(base: &Theme, theme: &SegalTheme) -> Theme {
 ///
 /// Returns what `body` returns, or `None` while closed. The height follows the theme's motion,
 /// and changes at once under reduced motion.
+///
+/// To place a focusable info icon directly after `title` with a tooltip hint, use
+/// [`fold_with_hint`].
 pub fn fold<R>(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
@@ -512,16 +515,71 @@ pub fn fold<R>(
     open: &mut bool,
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> Option<R> {
+    fold_with_hint(ui, theme, title, None, open, body)
+}
+
+/// A [`fold`] with an optional hint tucked behind a focusable info icon placed directly after
+/// `title` (matching [`crate::setting_group_with_hint`]).
+///
+/// When `hint` is `None`, renders identically to [`fold`]. When `hint` is `Some(words)`, the
+/// info icon sits immediately beside `title`, exposes `words` via [`tooltip`] on hover or
+/// keyboard focus, and stays clear of the trailing chevron even on narrow windows.
+pub fn fold_with_hint<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    title: &str,
+    hint: Option<&str>,
+    open: &mut bool,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
     let outer = ui.theme();
     let scoped = fold_theme(&outer, theme);
     let mut section = open.then_some(0);
     let result = ui.column().w_fill().bg(theme.control_palette().surface).rounded(theme.radii.group).children(|ui| {
-        ui.with_theme(scoped, |ui| {
+        let bar_w = ui.available_width();
+        let result = ui.with_theme(scoped, |ui| {
             // What stands in the fold keeps the look it has anywhere else.
             ui.accordion()
                 .value(&mut section)
                 .children(|sections| sections.item(title).children(|ui| ui.with_theme(outer, body)))
-        })
+        });
+        if let Some(words) = hint {
+            // Place the info mark immediately after the title text (matching TooltipLabel)
+            // while keeping clear of CPUI's trailing 10 px chevron and 8 px gap/padding.
+            let icon_size = (theme.typography.description + 2.0).max(12.0);
+            let icon_gap = theme.spacing.xsmall + 2.0;
+            let hit = icon_size.max(24.0);
+            let pad = (hit - icon_size) * 0.5;
+            let font = cpui::Font::ui(scoped.font_size).weight(FontWeight::MEDIUM);
+            let title_w = ui.font_system().measure(font, title).ceil();
+            let desired_left = (ITEM_PADDING + title_w + icon_gap - pad).max(ITEM_PADDING);
+            let icon_left = if bar_w > 0.0 {
+                let max_left = (bar_w - ITEM_PADDING - 10.0 - 8.0 - hit).max(ITEM_PADDING);
+                desired_left.min(max_left)
+            } else {
+                desired_left
+            };
+            let icon_top = 4.0 + ((scoped.row_height - hit) * 0.5).max(0.0);
+            let icon_color = theme.palette.description_text;
+            let mark = ui.row().absolute().left(icon_left).top(icon_top).children(|ui| {
+                ui.canvas(hit, hit)
+                    .rounded(hit * 0.5)
+                    .focusable()
+                    .aria_role(Role::Button)
+                    .aria_label(title)
+                    .aria_description(words)
+                    .paint(|p| {
+                        let color = if p.response().focused() || p.response().hovered() {
+                            p.theme().foreground
+                        } else {
+                            icon_color
+                        };
+                        p.icon(IconName::Info, Rect::new(pad, pad, icon_size, icon_size), color);
+                    })
+            });
+            tooltip(ui, theme, &mark, words).window_delay().side(cpui::Side::Bottom).align(cpui::Align::Start);
+        }
+        result
     });
     *open = section == Some(0);
     if *open { result } else { None }
@@ -1012,6 +1070,51 @@ fn dialog_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     }
 }
 
+/// Width presets for [`dialog_with`].
+///
+/// Preset widths scale with the theme's UI scaling; [`Self::Custom`] uses the supplied logical
+/// pixel width directly. On CPUI 0.4, dialog width is fixed by CPUI and this setting has no
+/// effect.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum DialogSize {
+    /// Compact dialog for confirmations, consent or short inputs (420 logical px at 100%).
+    Small,
+    /// Standard dialog width matching CPUI's default (512 logical px at 100%).
+    #[default]
+    Medium,
+    /// Wide dialog for viewing details, logs or multi-section content (680 logical px at 100%).
+    Large,
+    /// Explicit width in logical pixels (clamped by CPUI to the window width).
+    Custom(f32),
+}
+
+impl DialogSize {
+    /// Target dialog width in logical pixels for `theme`.
+    pub fn width(self, theme: &SegalTheme) -> f32 {
+        match self {
+            Self::Small => (420.0 * scale(theme)).round(),
+            Self::Medium => (512.0 * scale(theme)).round(),
+            Self::Large => (680.0 * scale(theme)).round(),
+            Self::Custom(width) => width.max(1.0),
+        }
+    }
+}
+
+/// Configuration for [`dialog_with`].
+///
+/// Supports two modal patterns:
+/// - Viewing modal: `close_button: true` (top-right close button inline with the title).
+/// - Confirmation, consent or input modal: `close_button: false` with end-aligned actions inside
+///   [`dialog_footer`].
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct DialogOptions<'a> {
+    pub size: DialogSize,
+    /// Show a top-right close button inline with the title. Clicking it closes the dialog.
+    pub close_button: bool,
+    /// Accessible name and tooltip for the close button. Defaults to CPUI's locale `close`.
+    pub close_label: Option<&'a str>,
+}
+
 /// A modal dialog over the window, shown while the dialog `key` is open
 /// ([`Ui::open_dialog`], [`Ui::close_dialog`]). `title` heads it and names it for assistive
 /// technology. Returns what `body` returns, or `None` while closed.
@@ -1019,6 +1122,9 @@ fn dialog_theme(base: &Theme, theme: &SegalTheme) -> Theme {
 /// The keyboard stays inside while it is open. Escape or a press on the dimmed window closes it,
 /// and the focus goes back to the widget that had it. CPUI does not move the focus into the
 /// dialog by itself: give its first control to [`focus_when_shown`].
+///
+/// For size presets or a top-right close button, use [`dialog_with`]. Pair confirmation, consent
+/// or input dialogs with [`dialog_footer`].
 pub fn dialog<R>(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
@@ -1026,14 +1132,79 @@ pub fn dialog<R>(
     title: &str,
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> Option<R> {
+    dialog_with(ui, theme, key, title, DialogOptions::default(), body)
+}
+
+/// A [`dialog`] with size and close-button options.
+pub fn dialog_with<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    key: impl Hash,
+    title: &str,
+    options: DialogOptions<'_>,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
     let outer = ui.theme();
     let scoped = dialog_theme(&outer, theme);
+    let close_label = options.close_label.unwrap_or(ui.locale().close);
+    let mut close_clicked = false;
     // The panel is the dialog's; what stands in it keeps the look it has anywhere else.
-    ui.with_theme(scoped, |ui| {
-        let dialog = ui.dialog(key).title(title);
+    let result = ui.with_theme(scoped, |ui| {
+        let dialog = ui.dialog(&key).title(title);
         #[cfg(feature = "cpui-05")]
-        let dialog = dialog.panel(|style| theme.panel_background(style).bg(scoped.surface));
-        dialog.children(|ui| ui.with_theme(outer, on_raised(theme, body)))
+        let dialog = {
+            let dialog = if options.size != DialogSize::Medium || theme.ui_scaling_percent != 100 {
+                dialog.w(options.size.width(theme))
+            } else {
+                dialog
+            };
+            dialog.panel(|style| theme.panel_background(style).bg(scoped.surface))
+        };
+        dialog.children(|ui| {
+            ui.with_theme(
+                outer,
+                on_raised(theme, |ui| {
+                    let result = body(ui);
+                    if options.close_button {
+                        let pad = scoped.spacing * 2.5;
+                        let title_h = theme.typography.title * 1.4;
+                        let close_top = (pad + (title_h - outer.control_height_sm) * 0.5).max(theme.spacing.small);
+                        let close_theme = Theme { spacing: 0.0, ..ui.theme() };
+                        let btn = ui.row().absolute().top(close_top).right(pad).children(|ui| {
+                            ui.with_theme(close_theme, |ui| {
+                                ui.button("")
+                                    .w(close_theme.control_height_sm)
+                                    .small()
+                                    .ghost()
+                                    .icon(IconName::Close)
+                                    .aria_label(close_label)
+                                    .response()
+                            })
+                        });
+                        tooltip(ui, theme, &btn, close_label).window_delay();
+                        if btn.clicked() {
+                            close_clicked = true;
+                        }
+                    }
+                    result
+                }),
+            )
+        })
+    });
+    if close_clicked {
+        ui.close_dialog(&key);
+    }
+    result
+}
+
+/// A separator and end-aligned action row for [`dialog`] and [`dialog_with`].
+///
+/// Places actions horizontally on the right (wrapping cleanly on narrow windows) for
+/// confirmation, consent and input modals.
+pub fn dialog_footer<R>(ui: &mut Ui<'_>, theme: &SegalTheme, body: impl FnOnce(&mut Ui<'_>) -> R) -> R {
+    ui.column().w_fill().gap(theme.spacing.medium).children(|ui| {
+        separator(ui, theme);
+        ui.flow().w_fill().justify_end().items_center().gap(theme.spacing.small).children(body)
     })
 }
 
@@ -1519,8 +1690,14 @@ pub fn radio_group<V: PartialEq + Clone, T: Display>(
     })
 }
 
+/// Gap CPUI keeps between a checkbox square and its label, in logical px.
+const CHECKBOX_GAP: f32 = 8.0;
+
 /// Use one boolean per item. Derive the parent's mixed state from the children.
 /// Activating a mixed parent checks it. Apply the new value when the response changes.
+///
+/// Long labels wrap within the available width while keeping the checkbox square aligned with
+/// the first line and the entire label clickable.
 pub fn checkbox(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
@@ -1529,9 +1706,49 @@ pub fn checkbox(
     mixed: bool,
     disabled: bool,
 ) -> Response {
-    ui.with_theme(choice_theme(ui.theme(), theme), |ui| {
-        ui.checkbox(checked, label).indeterminate(mixed).disabled(disabled).response()
-    })
+    let scoped = choice_theme(ui.theme(), theme);
+    let box_size = scoped.font_size + 2.0;
+    let available = ui.available_width();
+    let text_room = (available - box_size - CHECKBOX_GAP).max(0.0);
+    let font = cpui::Font::ui(scoped.font_size);
+    let natural = if label.is_empty() { 0.0 } else { ui.font_system().measure(font, label).ceil() };
+    if label.is_empty() || available <= 0.0 || text_room <= 0.0 || natural <= text_room {
+        return ui
+            .with_theme(scoped, |ui| ui.checkbox(checked, label).indeterminate(mixed).disabled(disabled).response());
+    }
+    let text_color = if disabled {
+        scoped.foreground.alpha(scoped.foreground.a * scoped.disabled_opacity)
+    } else {
+        scoped.foreground
+    };
+    let (mut response, row) = ui.with_theme(scoped, |ui| {
+        ui.row().w_fill().items_start().gap(CHECKBOX_GAP).children_with_response(|ui| {
+            // CPUI's empty-label checkbox already centers its square inside one line height
+            // and includes its trailing 8 px gap; cancel the trailing gap so the outer row's
+            // gap matches single-line checkboxes.
+            let check = ui.row().mr(-CHECKBOX_GAP).children(|ui| {
+                ui.checkbox(checked, "").indeterminate(mixed).disabled(disabled).aria_label(label).response()
+            });
+            ui.text(label).w(text_room).text_size(scoped.font_size).text_color(text_color);
+            check
+        })
+    });
+    if !disabled && row.hovered() {
+        ui.set_cursor(cpui::CursorIcon::Pointer);
+    }
+    let let_go = row.released() || response.released();
+    let across = let_go && !response.clicked() && (row.hovered() || response.hovered());
+    let clicked = (row.clicked() && !response.clicked()) || across;
+    let frame = ui.elapsed();
+    let tap = (clicked && ui.input().pressed).then_some(frame);
+    let pending = ui.local_mut(("segal.checkbox.tap", response.id()), || None, |old| std::mem::replace(old, tap));
+    if !disabled && (pending == Some(frame) || (clicked && !ui.input().pressed)) {
+        *checked = mixed || !*checked;
+        response.mark_changed();
+        ui.focus(&response);
+        ui.request_repaint();
+    }
+    response
 }
 
 /// Display one keycap per entry, in shortcut order. This registers no key bindings.
@@ -1786,7 +2003,7 @@ pub struct Tooltip<'u, 'a> {
     text: String,
     side: cpui::Side,
     align: cpui::Align,
-    delay: std::time::Duration,
+    delay: Option<std::time::Duration>,
     focus: Option<Response>,
 }
 /// Attach an immediate hint above the target.
@@ -1803,7 +2020,7 @@ pub fn tooltip<'u, 'a>(
         text: text.to_string(),
         side: cpui::Side::Top,
         align: cpui::Align::Center,
-        delay: std::time::Duration::ZERO,
+        delay: Some(std::time::Duration::ZERO),
         focus: None,
     }
 }
@@ -1825,7 +2042,12 @@ impl<'a> Tooltip<'_, 'a> {
     }
     /// Only pointer hover waits.
     pub fn delay(mut self, delay: std::time::Duration) -> Self {
-        self.delay = delay;
+        self.delay = Some(delay);
+        self
+    }
+    /// Use CPUI's window hover delay and warm window instead of overriding it.
+    pub(crate) fn window_delay(mut self) -> Self {
+        self.delay = None;
         self
     }
     /// Use a separate control for keyboard focus.
@@ -1861,7 +2083,10 @@ impl<'a> Tooltip<'_, 'a> {
                 },
             );
             let progress = ui.animate(("tip-scale", target.id()), if entering { 1. } else { 0. });
-            let mut hint = ui.tooltip_with(target, text).side(self.side).align(self.align).delay(self.delay);
+            let mut hint = ui.tooltip_with(target, text).side(self.side).align(self.align);
+            if let Some(delay) = self.delay {
+                hint = hint.delay(delay);
+            }
             if let Some(control) = &self.focus {
                 hint = hint.focus_trigger(control);
             }
@@ -1909,6 +2134,59 @@ impl<'a> Tooltip<'_, 'a> {
             });
         });
     }
+}
+
+/// Renders an inverted, arrowed tooltip bubble anchored to `anchor` for keyboard-focus hints
+/// (matching [`tooltip`]), constrained to `max_width` when supplied.
+pub(crate) fn paint_focus_tooltip(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    anchor: Rect,
+    text: &str,
+    max_width: Option<f32>,
+    above: bool,
+) {
+    if anchor.w <= 0.0 || anchor.h <= 0.0 {
+        return;
+    }
+    let pad = theme.spacing.small + theme.spacing.xsmall;
+    let radius = (theme.radii.small + theme.radii.control) * 0.5;
+    let size = ui.theme().font_size_sm;
+    let place = if above {
+        cpui::Place::Anchored { anchor, side: cpui::Side::Top, align: cpui::Align::Start }
+    } else {
+        cpui::Place::Below(anchor)
+    };
+    let constrained_text_w = max_width.and_then(|limit| {
+        let inner = (limit - pad * 2.0).max(0.0);
+        let natural = ui.font_system().measure(cpui::Font::ui(size), text).ceil();
+        (natural > inner).then_some(inner)
+    });
+    let mut overlay = ui.overlay(place);
+    if let Some(limit) = max_width {
+        overlay = overlay.max_w(limit);
+    }
+    overlay.children(|ui| {
+        ui.stack().children(|ui| {
+            ui.column().py(pad / 2.).children(|ui| {
+                ui.column().px(pad).py(pad / 2.).bg(theme.palette.text).rounded(radius).children(|ui| {
+                    let mut tip = ui
+                        .text(text)
+                        .text_size(size)
+                        .line_height(size * 4. / 3.)
+                        .text_color(theme.palette.canvas)
+                        .aria_role(Role::Tooltip);
+                    if let Some(w) = constrained_text_w {
+                        tip = tip.w(w);
+                    }
+                    drop(tip);
+                });
+            });
+            ui.canvas(Sizing::FILL, Sizing::FILL).pointer_events_none().paint(|p| {
+                tooltip_arrow(p, anchor, false, pad, radius, theme.palette.text);
+            });
+        });
+    });
 }
 // The canvas covers the bubble and a half-pad strip on each side for the rounded tip.
 fn tooltip_arrow(p: &mut cpui::Painter<'_>, anchor: Rect, horizontal: bool, pad: f32, radius: f32, fill: Color) {
@@ -5116,5 +5394,236 @@ mod tests {
             ctx.frame(&mut target, &mut app);
             assert_eq!(app.1, 1);
         }
+    }
+
+    #[test]
+    fn dialog_with_supports_sizes_close_button_and_dialog_footer() {
+        let base = SegalTheme::default().with_reduced_motion(true);
+        assert_eq!(DialogSize::Small.width(&base), 420.0);
+        assert_eq!(DialogSize::Medium.width(&base), 512.0);
+        assert_eq!(DialogSize::Large.width(&base), 680.0);
+        assert_eq!(DialogSize::Custom(360.0).width(&base), 360.0);
+        let scaled = base.with_ui_scaling(150);
+        assert_eq!(DialogSize::Small.width(&scaled), 630.0);
+        assert_eq!(DialogSize::Custom(360.0).width(&scaled), 360.0);
+
+        struct DialogApp {
+            theme: SegalTheme,
+            options: DialogOptions<'static>,
+            open_now: bool,
+            with_footer: bool,
+        }
+        impl App for DialogApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                if std::mem::take(&mut self.open_now) {
+                    ui.open_dialog("modal");
+                }
+                ui.button("Trigger");
+                dialog_with(ui, &self.theme, "modal", "Modal title", self.options, |ui| {
+                    ui.text("Body copy inside the dialog.");
+                    if self.with_footer {
+                        dialog_footer(ui, &self.theme, |ui| {
+                            ui.button("Cancel").outline();
+                            ui.button("Confirm").primary();
+                        });
+                    }
+                });
+            }
+        }
+
+        // Viewing modal: close_button = true renders a top-right close button that closes the dialog.
+        let mut viewer = Bench::new(
+            base,
+            DialogApp {
+                theme: base,
+                options: DialogOptions {
+                    size: DialogSize::Large,
+                    close_button: true,
+                    close_label: Some("Dismiss modal"),
+                },
+                open_now: true,
+                with_footer: false,
+            },
+        );
+        let panel = rect_of(&viewer.node(Role::Dialog, "Modal title"));
+        let close = rect_of(&viewer.node(Role::Button, "Dismiss modal"));
+        assert!(close.x > panel.x + panel.w * 0.5, "close button sits on the right: {close:?} in {panel:?}");
+        assert!(close.y >= panel.y && close.y < panel.y + panel.h * 0.5, "close button sits near the top: {close:?}");
+        assert!(
+            close.x + close.w <= panel.x + panel.w + 0.5,
+            "close button stays inside panel: {close:?} in {panel:?}"
+        );
+        #[cfg(feature = "cpui-05")]
+        assert!((panel.w - 668.0).abs() <= 16.0 || panel.w >= 640.0, "large dialog uses wide panel: {panel:?}");
+
+        viewer.click(Role::Button, "Dismiss modal");
+        assert!(!viewer.has(Role::Dialog, "Modal title"), "clicking close button closes the dialog");
+
+        // Confirmation/consent/input modal: close_button = false + right-aligned horizontal footer.
+        let confirm = Bench::new(
+            base,
+            DialogApp {
+                theme: base,
+                options: DialogOptions { size: DialogSize::Small, close_button: false, close_label: None },
+                open_now: true,
+                with_footer: true,
+            },
+        );
+        let panel = rect_of(&confirm.node(Role::Dialog, "Modal title"));
+        #[cfg(feature = "cpui-05")]
+        assert!((panel.w - 420.0).abs() <= 2.0, "small dialog width matches 420 px: {panel:?}");
+        assert!(!confirm.has(Role::Button, "Dismiss modal"));
+        assert!(!confirm.has(Role::Button, "Close"));
+        let cancel = rect_of(&confirm.node(Role::Button, "Cancel"));
+        let ok = rect_of(&confirm.node(Role::Button, "Confirm"));
+        assert!((cancel.y - ok.y).abs() <= 1.0, "footer buttons sit on one row: {cancel:?} {ok:?}");
+        assert!(ok.x > cancel.x + cancel.w, "confirm button follows cancel: {cancel:?} {ok:?}");
+        assert!(ok.x + ok.w > panel.x + panel.w * 0.5, "footer buttons are right-aligned: {ok:?} in {panel:?}");
+    }
+
+    #[test]
+    fn checkbox_wraps_long_labels_and_toggles_from_anywhere_on_the_row() {
+        const CONSENT: &str =
+            "I agree to send anonymized diagnostic telemetry so failures can be diagnosed and resolved faster.";
+
+        struct ConsentApp {
+            theme: SegalTheme,
+            agreed: bool,
+            disabled: bool,
+            changes: usize,
+        }
+        impl App for ConsentApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(220.0).p(8.0).children(|ui| {
+                    if checkbox(ui, &self.theme, CONSENT, &mut self.agreed, false, self.disabled).changed() {
+                        self.changes += 1;
+                    }
+                });
+            }
+        }
+
+        let theme = SegalTheme::default().with_reduced_motion(true);
+        let mut bench = Bench::new(theme, ConsentApp { theme, agreed: false, disabled: false, changes: 0 });
+        let box_rect = rect_of(&bench.node(Role::CheckBox, CONSENT));
+        let label_rect = rect_of(
+            &bench
+                .ctx
+                .accessibility()
+                .nodes
+                .into_iter()
+                .find(|(_, n)| n.role() == Role::Label && n.value() == Some(CONSENT))
+                .expect("wrapped checkbox label")
+                .1,
+        );
+        assert!(label_rect.x + label_rect.w <= 220.5, "wrapped label stays inside container: {label_rect:?}");
+        assert!(
+            label_rect.h > 2.0 * theme.typography.body,
+            "long consent label wraps across multiple lines: {label_rect:?}"
+        );
+        assert!(
+            (box_rect.y - label_rect.y).abs() <= 4.0,
+            "checkbox aligns with the first line: box={box_rect:?}, label={label_rect:?}"
+        );
+
+        // Clicking near the bottom of the wrapped label toggles once.
+        bench.click_at(label_rect.x + 24.0, label_rect.y + label_rect.h - 4.0);
+        assert!(bench.app.agreed);
+        assert_eq!(bench.app.changes, 1);
+
+        // Clicking the checkbox square itself toggles once (no double toggle).
+        bench.click_at(box_rect.x + 6.0, box_rect.y + 6.0);
+        assert!(!bench.app.agreed);
+        assert_eq!(bench.app.changes, 2);
+
+        // Single-frame tap on the label toggles once.
+        bench.tap_at(label_rect.x + 24.0, label_rect.y + label_rect.h - 4.0);
+        assert!(bench.app.agreed);
+        assert_eq!(bench.app.changes, 3);
+
+        // Disabled wrapped checkbox ignores clicks on both label and box.
+        bench.app.disabled = true;
+        bench.frames(2);
+        bench.click_at(label_rect.x + 24.0, label_rect.y + label_rect.h - 4.0);
+        bench.click_at(box_rect.x + 6.0, box_rect.y + 6.0);
+        assert!(bench.app.agreed);
+        assert_eq!(bench.app.changes, 3);
+    }
+
+    #[test]
+    fn fold_with_hint_places_info_icon_after_title_and_opens_tooltip() {
+        const TITLE: &str = "Advanced";
+        const HINT: &str = "Options for custom endpoints and timeouts.";
+
+        struct FoldHintApp {
+            theme: SegalTheme,
+            open: bool,
+        }
+        impl App for FoldHintApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(480.0).p(16.0).children(|ui| {
+                    fold_with_hint(ui, &self.theme, TITLE, Some(HINT), &mut self.open, |ui| {
+                        ui.button("Reset");
+                    });
+                });
+            }
+        }
+
+        let theme = SegalTheme::default().with_reduced_motion(true);
+        let mut bench = Bench::new(theme, FoldHintApp { theme, open: false });
+
+        let tree = bench.ctx.accessibility();
+        let fold_btn = &tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(TITLE) && n.is_expanded().is_some())
+            .expect("fold toggle button")
+            .1;
+        let info_btn = &tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(TITLE) && n.description() == Some(HINT))
+            .expect("fold hint info button")
+            .1;
+        let bar_rect = rect_of(fold_btn);
+        let info_rect = rect_of(info_btn);
+
+        // Info icon sits directly after the short title (left half of the wide bar), not at the far right.
+        assert!(info_rect.x > bar_rect.x + 32.0, "info icon follows title: {info_rect:?} in {bar_rect:?}");
+        assert!(
+            info_rect.x + info_rect.w < bar_rect.x + bar_rect.w * 0.5,
+            "info icon stays close to title rather than drifting to the chevron: {info_rect:?} in {bar_rect:?}"
+        );
+        assert!(info_rect.y >= bar_rect.y && info_rect.y + info_rect.h <= bar_rect.y + bar_rect.h + 0.5);
+
+        // Clicking the info icon does not toggle the fold.
+        bench.click_at(info_rect.x + info_rect.w * 0.5, info_rect.y + info_rect.h * 0.5);
+        assert!(!bench.app.open, "clicking info icon must not expand the fold");
+
+        // Clicking the title area expands the fold.
+        bench.click_at(bar_rect.x + 16.0, bar_rect.y + bar_rect.h * 0.5);
+        assert!(bench.app.open, "clicking the fold bar expands it");
+
+        // Focusing the info icon opens the inverted arrowed tooltip with HINT; Escape closes it.
+        bench.app.open = false;
+        bench.frames(2);
+        for _ in 0..8 {
+            let tree = bench.ctx.accessibility();
+            if tree
+                .nodes
+                .iter()
+                .any(|(id, n)| *id == tree.focus && n.role() == Role::Button && n.description() == Some(HINT))
+            {
+                break;
+            }
+            bench.key(Key::Tab);
+        }
+        let has_tip = |b: &Bench<FoldHintApp>| {
+            let tree = b.ctx.accessibility();
+            tree.nodes.iter().any(|(_, n)| n.role() == Role::Tooltip)
+                && tree.nodes.iter().any(|(_, n)| n.value() == Some(HINT))
+        };
+        assert!(has_tip(&bench), "focusing fold info icon opens tooltip");
+        bench.key(Key::Escape);
+        assert!(!has_tip(&bench), "Escape closes fold info tooltip");
     }
 }

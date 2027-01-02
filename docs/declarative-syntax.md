@@ -125,8 +125,9 @@ bound `theme` automatically, following shadcn/ui composition patterns:
   `<setting_row>` (with optional `lead` + `details`), `<setting_toggle_row>`
   (shorthand `value={&mut bool}` or custom control child, with optional `lead` + `details`),
   `<property_row>`, `<sidebar>`, `<sidebar_group>`, `<sidebar_group_rule>`,
-  `<sidebar_item />`, `<sidebar_entry />`, `<tab_panel>`, `<dialog>`, `<fold>`,
-  `<message_scroller>`, `<graph_canvas>`, `<detail_panel>`
+  `<sidebar_item />`, `<sidebar_entry />`, `<tab_panel>`,
+  `<dialog>` (optional `size`, `close_button`, `close_label`, or `options`), `<dialog_footer>`,
+  `<fold>` (optional `hint`), `<message_scroller>`, `<graph_canvas>`, `<detail_panel>`
 - Feedback and display: `<badge />`, `<status_badge />`, `<status_readout />`, `<status_alert />`,
   `<loading_readout />`, `<message_bubble />`, `<separator />`, `<vertical_separator />`, `<kbd />`,
   `<skeleton />`, `<spinner />`, `<avatar />`, `<progress />`, `<step_meter />`,

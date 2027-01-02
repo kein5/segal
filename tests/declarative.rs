@@ -923,3 +923,81 @@ fn date_controls_match_across_presets() {
     }
     assert_pixels_identical("dates", 420., 850., 380., imp, dec);
 }
+
+#[test]
+fn dialog_options_and_footer_match_imperative_pixels_across_presets() {
+    fn imp_viewer(ui: &mut Ui<'_>, t: &SegalTheme) {
+        ui.open_dialog("viewer");
+        dialog_with(
+            ui,
+            t,
+            "viewer",
+            "Details",
+            DialogOptions { size: DialogSize::Large, close_button: true, close_label: Some("Dismiss") },
+            |ui| {
+                ui.text("Read-only inspection content.");
+            },
+        );
+    }
+    fn dec_viewer(ui: &mut Ui<'_>, t: &SegalTheme) {
+        ui.open_dialog("viewer");
+        view!(ui, t, {
+            <dialog key="viewer" title="Details" size={DialogSize::Large} close_button close_label="Dismiss">
+                <text>"Read-only inspection content."</text>
+            </dialog>
+        });
+    }
+    assert_pixels_identical("dialog-viewer", 760., 360., 700., imp_viewer, dec_viewer);
+
+    fn imp_confirm(ui: &mut Ui<'_>, t: &SegalTheme) {
+        ui.open_dialog("confirm");
+        dialog_with(
+            ui,
+            t,
+            "confirm",
+            "Confirm action",
+            DialogOptions { size: DialogSize::Small, close_button: false, close_label: None },
+            |ui| {
+                ui.text("Apply this change now?");
+                dialog_footer(ui, t, |ui| {
+                    ui.button("Cancel").outline();
+                    ui.button("Apply").primary();
+                });
+            },
+        );
+    }
+    fn dec_confirm(ui: &mut Ui<'_>, t: &SegalTheme) {
+        ui.open_dialog("confirm");
+        view!(ui, t, {
+            <dialog key="confirm" title="Confirm action" size={DialogSize::Small}>
+                <text>"Apply this change now?"</text>
+                <dialog_footer>
+                    <button outline>"Cancel"</button>
+                    <button primary>"Apply"</button>
+                </dialog_footer>
+            </dialog>
+        });
+    }
+    assert_pixels_identical("dialog-confirm", 600., 360., 520., imp_confirm, dec_confirm);
+}
+
+#[test]
+fn fold_with_hint_matches_imperative_pixels_across_presets() {
+    fn imp(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut open = ui.local("open", || false);
+        fold_with_hint(ui, t, "Advanced", Some("Extra network options"), &mut open, |ui| {
+            ui.text("Timeout: 30s");
+        });
+        ui.local_mut("open", || false, |kept| *kept = open);
+    }
+    fn dec(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut open = ui.local("open", || false);
+        view!(ui, t, {
+            <fold title="Advanced" hint="Extra network options" open={&mut open}>
+                <text>"Timeout: 30s"</text>
+            </fold>
+        });
+        ui.local_mut("open", || false, |kept| *kept = open);
+    }
+    assert_pixels_identical("fold-with-hint", 360., 120., 320., imp, dec);
+}

@@ -7,7 +7,7 @@
 //!   keep spacing, borders, and narrow-width stacking consistent across applications.
 
 use cpui::accesskit::Role;
-use cpui::{Align, Color, Font, FontWeight, IconName, Place, Rect, Response, Side, Theme, Ui, Widget};
+use cpui::{Align, Color, Font, FontWeight, IconName, Rect, Response, Side, Theme, Ui, Widget};
 
 pub use crate::tokens::ReadoutTone;
 use crate::tokens::SegalTheme;
@@ -154,38 +154,24 @@ pub fn trailing_row_label_width(
     }
 }
 
-/// Shows a tooltip bubble anchored to `anchor` when triggered by keyboard focus.
+/// Shows an inverted, arrowed tooltip bubble (matching [`crate::tooltip`]) anchored to `anchor`
+/// when triggered by keyboard focus.
 ///
 /// Only a settings row's control opens it, for the row's label: CPUI's own tooltip opens on the
 /// keyboard focus of the widget it is on only, and below it only.
 ///
-/// Mirrors CPUI's built-in hover tooltip styling (`Theme::tooltip` / `tooltip_foreground`) and
-/// exposes `Role::Tooltip` to AccessKit so keyboard users get the same explanation as pointer hover.
-/// Opens above the anchor in stacked narrow layouts (`DESIGN.md`: does not cover the control below).
-fn show_focus_tooltip(ui: &mut Ui<'_>, anchor: Rect, text: &str, max_width: Option<f32>, above: bool) {
-    if anchor.w <= 0.0 || anchor.h <= 0.0 {
-        return;
-    }
-    let t = ui.theme();
-    let place =
-        if above { Place::Anchored { anchor, side: Side::Top, align: Align::Start } } else { Place::Below(anchor) };
-    const PAD_X: f32 = 8.0;
-    let constrained_text_w = max_width.and_then(|limit| {
-        let inner = (limit - PAD_X * 2.0).max(0.0);
-        let natural = ui.font_system().measure(Font::ui(t.font_size_sm), text).ceil();
-        (natural > inner).then_some(inner)
-    });
-    let mut overlay = ui.overlay(place).px(PAD_X).py(4.0).bg(t.tooltip).rounded(t.radius_sm);
-    if let Some(limit) = max_width {
-        overlay = overlay.max_w(limit);
-    }
-    overlay.children(|ui| {
-        let mut tip = ui.text(text).text_sm().text_color(t.tooltip_foreground).aria_role(Role::Tooltip);
-        if let Some(w) = constrained_text_w {
-            tip = tip.w(w);
-        }
-        drop(tip);
-    });
+/// Exposes `Role::Tooltip` to AccessKit so keyboard users get the same explanation as pointer
+/// hover. Opens above the anchor in stacked narrow layouts (`DESIGN.md`: does not cover the
+/// control below).
+fn show_focus_tooltip(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    anchor: Rect,
+    text: &str,
+    max_width: Option<f32>,
+    above: bool,
+) {
+    crate::widgets::paint_focus_tooltip(ui, theme, anchor, text, max_width, above);
 }
 
 /// The width a label's text is given so that it wraps inside its place, or `None` while it fits
@@ -298,25 +284,28 @@ impl Widget for TooltipLabel<'_> {
     }
 }
 
-/// Gives a label's info mark CPUI's tooltip, which opens while the mark has the keyboard focus,
-/// unless the pointer rests on the label, whose own tooltip says the same. It is declared also
-/// while the mark has no focus: CPUI then lets the tooltip open again after Escape closed it.
-fn info_mark_tooltip(ui: &mut Ui<'_>, mark: Option<Response>, label: &Response, text: &str) {
+/// Gives a label's info mark Segal's standard arrowed tooltip, which opens while the mark has
+/// keyboard focus, unless the pointer rests on the label, whose own tooltip says the same. It is
+/// declared also while the mark has no focus: CPUI then lets the tooltip open again after Escape
+/// closed it.
+fn info_mark_tooltip(ui: &mut Ui<'_>, theme: &SegalTheme, mark: Option<Response>, label: &Response, text: &str) {
     if let Some(mark) = mark.filter(|_| !label.hovered()) {
-        ui.tooltip(&mark, text);
+        crate::tooltip(ui, theme, &mark, text).window_delay().side(Side::Bottom).align(Align::Start);
     }
 }
 
-/// Top-level page or section heading with an optional tooltip subtitle.
+/// Top-level page or section heading (at [`SegalTypography::title`], 18 px at 100% scaling) with
+/// an optional tooltip subtitle.
 ///
-/// The subtitle is exposed via CPUI's `.tooltip(...)` on pointer hover, via a keyboard-focusable
-/// info mark (`DESIGN.md`: "a heading's mark takes focus itself"), and as the info mark's
-/// accessible description even before hover or focus.
+/// The subtitle is exposed via [`crate::tooltip`] on pointer hover, via a keyboard-focusable info
+/// mark (`DESIGN.md`: "a heading's mark takes focus itself"), and as the info mark's accessible
+/// description even before hover or focus.
 pub fn section_header(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle: Option<&str>) {
     ui.row().w_fill().items_center().children(|ui| heading_label(ui, theme, title, subtitle));
 }
 
-/// A page title with optional help, an inline status and trailing actions.
+/// A page title (at [`SegalTypography::title`], 18 px at 100% scaling) with optional help, an
+/// inline status and trailing actions.
 /// Pass an empty closure to omit the status. Actions wrap below the title
 /// when space is tight. Put a separator after any page-specific tabs.
 pub fn page_header(
@@ -343,7 +332,7 @@ fn heading_label(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle: Opt
             let widget = TooltipLabel {
                 text: title,
                 description: sub,
-                text_size: theme.typography.heading,
+                text_size: theme.typography.title,
                 font_weight: FontWeight::SEMIBOLD,
                 text_color: theme.palette.text,
                 fixed_width: None,
@@ -357,14 +346,15 @@ fn heading_label(ui: &mut Ui<'_>, theme: &SegalTheme, title: &str, subtitle: Opt
                 mark_after_last_line: false,
                 icon: Some(&mut info),
             };
-            let label_resp = ui.add(widget).tooltip(sub).response();
-            info_mark_tooltip(ui, info, &label_resp, sub);
+            let label_resp = ui.add(widget).response();
+            crate::tooltip(ui, theme, &label_resp, sub).window_delay().side(Side::Bottom).align(Align::Start);
+            info_mark_tooltip(ui, theme, info, &label_resp, sub);
         }
         None => {
             ui.text(title)
                 .aria_role(Role::Heading)
                 .aria_label(title)
-                .text_size(theme.typography.heading)
+                .text_size(theme.typography.title)
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.palette.text);
         }
@@ -437,8 +427,9 @@ pub fn setting_group_with_hint(
                     mark_after_last_line: false,
                     icon: Some(&mut info),
                 };
-                let label_resp = ui.add(widget).tooltip(words).response();
-                info_mark_tooltip(ui, info, &label_resp, words);
+                let label_resp = ui.add(widget).response();
+                crate::tooltip(ui, theme, &label_resp, words).window_delay().side(Side::Bottom).align(Align::Start);
+                info_mark_tooltip(ui, theme, info, &label_resp, words);
             }
             None => {
                 ui.text(title)
@@ -483,7 +474,7 @@ impl<W: Widget> RowDescription for cpui::Element<'_, '_, W> {
 
 /// One settings row with a label, optional tooltip description, and right-aligned control.
 ///
-/// The optional `description` is exposed via CPUI's `.tooltip(...)` on pointer hover, via a
+/// The optional `description` is exposed via [`crate::tooltip`] on pointer hover, via a
 /// focusable info mark for keyboard users, and in AccessKit before hover. `control` gives its
 /// controls the same words ([`RowDescription::row_description`]). Callers that want
 /// focusing the row's own control to reveal the tooltip without adding an extra Tab stop on the
@@ -851,20 +842,20 @@ fn render_setting_row(
     // The tooltip belongs to what carries the info mark: the name, or the sentence after it.
     let description = words.hint();
     if let (Some(desc), Some(resp)) = (description, label_resp) {
-        info_mark_tooltip(ui, info, &resp, desc);
+        info_mark_tooltip(ui, theme, info, &resp, desc);
     }
     if let (Some(desc), Some(resp)) = (description, label_resp)
         && control_focused
         && !resp.hovered()
     {
-        // Cap focus tooltip width to a compact readable measure (never wider than the label column
-        // or 280 px at 100% scale) so it never sprawls over open dropdowns or rows below.
-        let tip_cap = (280.0 * scale).round();
+        // Cap focus tooltip width to match Segal/CPUI tooltips (320 px at 100% scale, never wider
+        // than the label column) so it stays aligned with hover tooltips and never overlaps dropdowns.
+        let tip_cap = (320.0 * scale).round();
         let max_w = label_width.map(|w| w.min(tip_cap)).or_else(|| {
             let avail = ui.available_width();
             (avail > 0.0).then_some(avail.min(tip_cap))
         });
-        show_focus_tooltip(ui, resp.rect(), desc, max_w, stacked);
+        show_focus_tooltip(ui, theme, resp.rect(), desc, max_w, stacked);
     }
     interaction
 }
@@ -922,7 +913,9 @@ fn row_words(
             mark_after_last_line: true,
             icon: Some(info),
         };
-        sentence = Some(ui.add(widget).tooltip(details).response());
+        let resp = ui.add(widget).response();
+        crate::tooltip(ui, theme, &resp, details).window_delay().side(Side::Bottom).align(Align::Start);
+        sentence = Some(resp);
     });
     sentence
 }
@@ -959,7 +952,9 @@ fn row_label(
                 mark_after_last_line: false,
                 icon: Some(info),
             };
-            Some(ui.add(widget).tooltip(desc).response())
+            let resp = ui.add(widget).response();
+            crate::tooltip(ui, theme, &resp, desc).window_delay().side(Side::Bottom).align(Align::Start);
+            Some(resp)
         }
         None => {
             // The same box and the same width for the text as a label with a description gets
@@ -1019,8 +1014,10 @@ fn status_icon(tone: ReadoutTone) -> IconName {
     }
 }
 
-/// A compact status with a visible name. Use Active for an established connection,
-/// Warning while retrying and Failed when the connection has failed.
+/// A runtime, connection, warning or failure status badge with a leading status icon.
+///
+/// Use [`status_badge`] for live or alert states (Active for an established connection, Warning
+/// while retrying, Failed on error). For static metadata tags or counts, use [`badge`].
 pub fn status_badge(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, badge: &str) {
     let width = badge_label_width(ui, theme, badge);
     draw_badge(ui, theme, tone, badge, width);
@@ -1042,7 +1039,7 @@ fn draw_badge(ui: &mut Ui<'_>, theme: &SegalTheme, tone: ReadoutTone, badge: &st
         .bg(colors.background)
         .when(theme.glass, |row| row.bg_gradient(theme.readout_gradient()))
         .border(1.0, colors.rule)
-        .rounded(theme.radii.control)
+        .rounded(theme.radii.group)
         .children(|ui| {
             ui.icon(status_icon(tone)).size(theme.typography.body).text_color(colors.text);
             let label = ui.text(badge);
@@ -1144,8 +1141,12 @@ pub enum BadgeStyle {
     State(ReadoutTone),
 }
 
-/// Draw a tag or count. Pass an accessible action name such as "Remove Rust" to
-/// show a close button. Returns true when the user requests removal.
+/// Draw a static metadata tag, category or count.
+///
+/// Pass an accessible action name such as `"Remove Rust"` to show a close button; returns true
+/// when removal is requested. Shares the pill corner radius ([`SegalRadii::group`](crate::SegalRadii::group))
+/// with [`status_badge`]. For live runtime or warning states that carry a status icon, use
+/// [`status_badge`].
 pub fn badge(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, style: BadgeStyle, remove: Option<&str>) -> bool {
     let p = theme.control_palette();
     let (ink, fill) = match style {
@@ -1191,7 +1192,10 @@ pub fn badge(ui: &mut Ui<'_>, theme: &SegalTheme, label: &str, style: BadgeStyle
         })
 }
 
-/// A short state label, with the state in words as well as color.
+/// Thin alias for [`badge`] with [`BadgeStyle::State`] and no remove button.
+///
+/// Prefer [`status_badge`] when a runtime or warning state should include a status icon, or
+/// [`badge`] directly when mixing badge styles.
 pub fn state_chip(ui: &mut Ui<'_>, theme: &SegalTheme, words: &str, tone: ReadoutTone) {
     badge(ui, theme, words, BadgeStyle::State(tone), None);
 }
@@ -2654,5 +2658,143 @@ mod tests {
         click(&mut target, &mut step, &mut ctx, &mut app, mid_x, mid_y);
         assert!(app.on, "clicking disabled switch row must not toggle");
         assert_eq!(app.toggles, 3);
+    }
+
+    #[test]
+    fn section_and_page_headers_use_title_typography() {
+        use cpui::accesskit::Role;
+
+        struct HeaderApp(SegalTheme);
+        impl App for HeaderApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(600.0).gap(8.0).children(|ui| {
+                    section_header(ui, &self.0, "Section Heading", None);
+                    page_header(ui, &self.0, "Page Heading", None, |_| {}, |_| {});
+                    ui.text("Title Reference").text_size(self.0.typography.title).font_weight(FontWeight::SEMIBOLD);
+                    ui.text("Heading Reference").text_size(self.0.typography.heading).font_weight(FontWeight::SEMIBOLD);
+                });
+            }
+        }
+
+        let theme = SegalTheme::lilac().with_reduced_motion(true);
+        let font_set = crate::FontConfig::default().to_cpui_font_set();
+        let mut target = Offscreen::with_fonts(640.0, 240.0, 1.0, &font_set).expect("offscreen");
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        let mut app = HeaderApp(theme);
+        ctx.frame(&mut target, &mut app);
+        ctx.frame(&mut target, &mut app);
+
+        let height_of = |role: Role, text: &str| {
+            let tree = ctx.accessibility();
+            let node = &tree
+                .nodes
+                .iter()
+                .find(|(_, n)| n.role() == role && (n.value() == Some(text) || n.label() == Some(text)))
+                .unwrap_or_else(|| panic!("missing {role:?} {text}"))
+                .1;
+            let b = node.bounds().expect("bounds");
+            b.y1 - b.y0
+        };
+        let title_h = height_of(Role::Label, "Title Reference");
+        let heading_h = height_of(Role::Label, "Heading Reference");
+        let section_h = height_of(Role::Heading, "Section Heading");
+        let page_h = height_of(Role::Heading, "Page Heading");
+        assert!((section_h - title_h).abs() <= 0.5, "section_header={section_h}, title={title_h}");
+        assert!((page_h - title_h).abs() <= 0.5, "page_header={page_h}, title={title_h}");
+        assert!(section_h < heading_h, "section_header ({section_h}) should be smaller than heading ({heading_h})");
+    }
+
+    #[test]
+    fn focus_and_info_mark_tooltips_use_inverted_pill_background() {
+        use cpui::Key;
+        use cpui::accesskit::Role;
+        use std::time::{Duration, Instant};
+
+        const SUB: &str = "Subtitle shown inside inverted arrowed pill";
+        const DESC: &str = "Row focus tooltip shown inside inverted arrowed pill";
+
+        struct TipStyleApp {
+            theme: SegalTheme,
+            enabled: bool,
+        }
+        impl App for TipStyleApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().fill().p(16.0).gap(12.0).children(|ui| {
+                    section_header(ui, &self.theme, "Audio", Some(SUB));
+                    setting_group(ui, &self.theme, "Output", |ui| {
+                        setting_row_with_focus(ui, &self.theme, "Mute", Some(DESC), |ui| {
+                            ui.switch(&mut self.enabled, "").aria_label("Mute").response().focused()
+                        });
+                    });
+                });
+            }
+        }
+
+        let theme = SegalTheme::lilac().with_reduced_motion(true);
+        let font_set = crate::FontConfig::default().to_cpui_font_set();
+        let mut target = Offscreen::with_fonts(800.0, 320.0, 1.0, &font_set).expect("offscreen");
+        let mut ctx = Context::new(theme.to_cpui_theme());
+        ctx.set_window_focused(true);
+        let mut app = TipStyleApp { theme, enabled: false };
+        let t0 = Instant::now();
+        let mut ms = 0_u64;
+        let mut tick = |ctx: &mut Context, target: &mut Offscreen, app: &mut TipStyleApp| {
+            ms += 16;
+            ctx.input.time = Some(t0 + Duration::from_millis(ms));
+            ctx.frame(target, app);
+        };
+        tick(&mut ctx, &mut target, &mut app);
+        tick(&mut ctx, &mut target, &mut app);
+
+        let inverted = theme.palette.text;
+        let expected = [
+            (inverted.r * 255.0).round() as u8,
+            (inverted.g * 255.0).round() as u8,
+            (inverted.b * 255.0).round() as u8,
+        ];
+        let has_inverted_bg = |target: &Offscreen, bounds: cpui::accesskit::Rect| {
+            let snap = target.snapshot();
+            let x0 = (bounds.x0.floor().max(0.0) as u32).saturating_sub(12);
+            let y0 = (bounds.y0.floor().max(0.0) as u32).saturating_sub(12);
+            let x1 = ((bounds.x1.ceil() as u32) + 12).min(snap.width);
+            let y1 = ((bounds.y1.ceil() as u32) + 12).min(snap.height);
+            let mut hits = 0_usize;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let argb = snap.pixels[(y * snap.width + x) as usize];
+                    let rgb = [(argb >> 16) as u8, (argb >> 8) as u8, argb as u8];
+                    if rgb.iter().zip(expected).all(|(a, b)| a.abs_diff(b) <= 3) {
+                        hits += 1;
+                    }
+                }
+            }
+            hits > 20
+        };
+
+        // Tab 1 focuses info mark -> info_mark_tooltip paints inverted pill.
+        ctx.input.push_key(Key::Tab);
+        tick(&mut ctx, &mut target, &mut app);
+        tick(&mut ctx, &mut target, &mut app);
+        let mark_tip = ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, n)| n.role() == Role::Tooltip)
+            .and_then(|(_, n)| n.bounds())
+            .expect("info_mark_tooltip bounds");
+        assert!(has_inverted_bg(&target, mark_tip), "info_mark_tooltip must paint inverted pill fill");
+
+        // Tab 2 focuses switch -> show_focus_tooltip paints inverted pill.
+        ctx.input.push_key(Key::Tab);
+        tick(&mut ctx, &mut target, &mut app);
+        tick(&mut ctx, &mut target, &mut app);
+        let focus_tip = ctx
+            .accessibility()
+            .nodes
+            .into_iter()
+            .find(|(_, n)| n.role() == Role::Tooltip)
+            .and_then(|(_, n)| n.bounds())
+            .expect("show_focus_tooltip bounds");
+        assert!(has_inverted_bg(&target, focus_tip), "show_focus_tooltip must paint inverted pill fill");
     }
 }

@@ -560,6 +560,12 @@ impl EmitCtx {
             }
             "dropdown_menu" => self.emit_menu(el, "dropdown_menu", "trigger"),
             "context_menu" => self.emit_menu(el, "context_menu", "target"),
+            "dialog_footer" => {
+                ensure_no_attrs(el, "dialog_footer")?;
+                let span = el.name.span();
+                let body = self.emit_ui_closure(&el.children, span)?;
+                Ok(self.call_segal_fn("dialog_footer", &[body], span))
+            }
             "sheet_footer" => {
                 ensure_no_attrs(el, "sheet_footer")?;
                 let span = el.name.span();
@@ -1124,10 +1130,37 @@ impl EmitCtx {
 
     fn emit_dialog(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
         let span = el.name.span();
-        let attrs = AttrMap::collect(el, &["key", "title"])?;
+        let attrs = AttrMap::collect(el, &["key", "title", "size", "close_button", "close_label", "options"])?;
         let key = attrs.require("key", span)?;
         let title = attrs.require("title", span)?;
         let body = self.emit_ui_closure(&el.children, span)?;
+        let has_fields =
+            attrs.find("size").is_some() || attrs.find("close_button").is_some() || attrs.find("close_label").is_some();
+        if let Some(options) = attrs.opt_raw("options") {
+            if has_fields {
+                return Err((
+                    span,
+                    "`<dialog>` cannot combine `options` with `size`, `close_button`, or `close_label`".into(),
+                ));
+            }
+            return Ok(self.call_segal_fn("dialog_with", &[key, title, options, body], span));
+        }
+        if has_fields {
+            let size = attrs.opt_or("size", "::segal_cpui::DialogSize::Medium", span);
+            let close_button = attrs.opt_bool("close_button", span);
+            let close_label = attrs.opt_some("close_label", span);
+            let mut opts = Vec::new();
+            opts.extend(emit_code("::segal_cpui::DialogOptions", span));
+            let mut fields = Vec::new();
+            fields.extend(emit_code("size:", span));
+            fields.extend(size);
+            fields.extend(emit_code(", close_button:", span));
+            fields.extend(close_button);
+            fields.extend(emit_code(", close_label:", span));
+            fields.extend(close_label);
+            opts.push(brace(TokenStream::from_iter(fields), span));
+            return Ok(self.call_segal_fn("dialog_with", &[key, title, TokenStream::from_iter(opts), body], span));
+        }
         Ok(self.call_segal_fn("dialog", &[key, title, body], span))
     }
 
@@ -1592,11 +1625,16 @@ impl EmitCtx {
     }
 
     fn emit_fold(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
-        let attrs = AttrMap::collect(el, &["title", "open"])?;
+        let attrs = AttrMap::collect(el, &["title", "hint", "open"])?;
         let title = attrs.require("title", el.name.span())?;
         let open = attrs.require("open", el.name.span())?;
         let body = self.emit_ui_closure(&el.children, el.name.span())?;
-        Ok(self.call_segal_fn("fold", &[title, open, body], el.name.span()))
+        if let Some(hint) = attrs.opt_raw("hint") {
+            let hint_opt = wrap_option_if_literal(hint, el.name.span());
+            Ok(self.call_segal_fn("fold_with_hint", &[title, hint_opt, open, body], el.name.span()))
+        } else {
+            Ok(self.call_segal_fn("fold", &[title, open, body], el.name.span()))
+        }
     }
 
     fn emit_danger_button(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
