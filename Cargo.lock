@@ -2006,7 +2006,7 @@ dependencies = [
 
 [[package]]
 name = "segal-cpui"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "cpui 0.4.2",
  "cpui 0.5.0",
@@ -2017,7 +2017,7 @@ dependencies = [
 
 [[package]]
 name = "segal-cpui-macros"
-version = "0.7.0"
+version = "0.7.1"
 
 [[package]]
 name = "semver"

@@ -17,12 +17,12 @@ microphone selection, copying text, star ratings, statistics, timelines, labeled
 
 ## Getting started
 
-Create a project with `cargo new segal-demo`. For Segal 0.7.0, use the following dependencies in `segal-demo/Cargo.toml`.
+Create a project with `cargo new segal-demo`. For Segal 0.7.1, use the following dependencies in `segal-demo/Cargo.toml`.
 
 ```toml
 [dependencies]
 cpui = "=0.5.0"
-segal-cpui = "=0.7.0"
+segal-cpui = "=0.7.1"
 ```
 
 To use this checkout, clone the repository next to `segal-demo` and replace the Segal dependency with this line.
@@ -31,12 +31,12 @@ To use this checkout, clone the repository next to `segal-demo` and replace the 
 segal-cpui = { path = "../segal" }
 ```
 
-Segal 0.7.0 also supports CPUI 0.4.1 through 0.4.3. To use any of these versions, disable default features and enable `cpui-04`. Replace `=0.4.2` below with the exact version your app uses.
+Segal 0.7.1 also supports CPUI 0.4.1 through 0.4.3. To use any of these versions, disable default features and enable `cpui-04`. Replace `=0.4.2` below with the exact version your app uses.
 
 ```toml
 [dependencies]
 cpui = "=0.4.2"
-segal-cpui = { version = "=0.7.0", default-features = false, features = ["cpui-04"] }
+segal-cpui = { version = "=0.7.1", default-features = false, features = ["cpui-04"] }
 ```
 
 Choose one CPUI feature across the dependency graph. Cargo combines features, so any dependency that keeps the default `cpui-05` will conflict with `cpui-04`. Segal exposes CPUI types such as `Ui` and `Theme` in its public API. You can import `segal_cpui::cpui` instead of declaring CPUI separately. Both `view!` and `style!` use that same crate.
@@ -352,14 +352,14 @@ One spring cycle takes twice the normal duration. One `DrawAttention` ring cycle
 
 | Segal checkout | CPUI | Configuration or test result |
 | --- | --- | --- |
-| 0.7.0 | 0.5.0 | Default (`cpui-05`) |
-| 0.7.0 | 0.4.1 | Disable default features and enable `cpui-04` |
-| 0.7.0 | 0.4.2 | Disable default features and enable `cpui-04` |
-| 0.7.0 | 0.4.3 | Disable default features and enable `cpui-04` |
+| 0.7.1 | 0.5.0 | Default (`cpui-05`) |
+| 0.7.1 | 0.4.1 | Disable default features and enable `cpui-04` |
+| 0.7.1 | 0.4.2 | Disable default features and enable `cpui-04` |
+| 0.7.1 | 0.4.3 | Disable default features and enable `cpui-04` |
 | 0.5.1 | 0.4.1 | Workspace build, tests and native showcase build passed |
 | 0.5.1 | 0.4.2 | Workspace build, tests and native showcase build passed |
 
-Both Windows x86-64 (GNU) runs on the 0.5.1 checkout used `cpui-icons` and `cpui-render` 0.4.2. For Segal 0.7.0, [Cargo.lock] selects CPUI, icons and renderer 0.5.0 by default and 0.4.2 with `cpui-04`. CI also tests 0.4.1 and 0.4.3 with temporary lockfiles.
+Both Windows x86-64 (GNU) runs on the 0.5.1 checkout used `cpui-icons` and `cpui-render` 0.4.2. For Segal 0.7.1, [Cargo.lock] selects CPUI, icons and renderer 0.5.0 by default and 0.4.2 with `cpui-04`. CI also tests 0.4.1 and 0.4.3 with temporary lockfiles.
 
 [Cargo.lock]: https://github.com/kein5/segal/blob/main/Cargo.lock
 

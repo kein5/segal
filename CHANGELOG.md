@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 - 2027-01-02
+
+- Light themes now use stronger highlights for selected navigation items, list rows and tabs.
+- CI now runs tests on macOS alongside Linux and Windows.
+
+No API changes or migration steps are required when upgrading from 0.7.0.
+
 ## 0.7.0 - 2027-01-01
 
 ### Upgrading from 0.6
