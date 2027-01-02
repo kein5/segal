@@ -519,16 +519,16 @@ impl SegalPalette {
         let sakura = id == "sakura";
         // Keep Sakura's pale pink tints softer than the high-contrast button fill.
         let tint_chroma = if sakura { 0.12 } else { accent.chroma };
-        let b50 = make_step(0.955, tint_chroma * 0.16, accent.hue);
-        let b100 = make_step(0.922, tint_chroma * 0.28, accent.hue);
-        let b200 = make_step(if sakura { 0.885 } else { 0.840 }, tint_chroma * 0.45, accent.hue);
+        let b50 = make_step(neutral_lightness(0.955), tint_chroma * 0.16, accent.hue);
+        let b100 = make_step(neutral_lightness(0.872), tint_chroma * 0.42, accent.hue);
+        let b200 = make_step(if sakura { 0.855 } else { neutral_lightness(0.810) }, tint_chroma * 0.54, accent.hue);
         let b300 = if sakura {
-            make_step(0.85, 0.085, accent.hue)
+            make_step(0.825, 0.085, accent.hue)
         } else {
-            make_step(0.720, accent.chroma * 0.72, accent.hue)
+            make_step(0.710, accent.chroma * 0.72, accent.hue)
         };
 
-        let row = tint_over(to_color(b100).alpha(crate::item_list::SELECTED_GROUND), to_color(n300));
+        let row = tint_over(to_color(b100).alpha(crate::item_list::LIGHT_SELECTED_GROUND), to_color(n300));
         let selected_row = rgb_of(row);
 
         // Dark neutral roles (500..900), strictly decreasing in OKLCH lightness.
@@ -1234,6 +1234,38 @@ mod tests {
             let theme = SegalTheme::for_setting(preset.id, "#123456", "#abcdef");
             assert_eq!(theme, SegalTheme::from_colors(preset.colors));
             assert!(!theme.to_cpui_theme().is_dark());
+        }
+    }
+
+    #[test]
+    fn light_presets_keep_visible_selection_contrast_on_rail_and_list() {
+        for preset in ALL_PRESETS.iter().filter(|preset| preset.colors.is_light()) {
+            let p = SegalPalette::from_colors(preset.colors);
+            let row = tint_over(crate::item_list::selected_ground(&p), p.rail);
+            assert!(
+                contrast_ratio(p.selected, p.rail) >= 1.18,
+                "{}: selected/rail {:.2}",
+                preset.id,
+                contrast_ratio(p.selected, p.rail)
+            );
+            assert!(
+                contrast_ratio(row, p.rail) >= 1.15,
+                "{}: item_list row/rail {:.2}",
+                preset.id,
+                contrast_ratio(row, p.rail)
+            );
+            assert!(
+                contrast_ratio(p.selected, p.canvas) >= 1.28,
+                "{}: selected/canvas {:.2}",
+                preset.id,
+                contrast_ratio(p.selected, p.canvas)
+            );
+            assert!(
+                contrast_ratio(p.selected, p.surface) >= 1.34,
+                "{}: selected/surface {:.2}",
+                preset.id,
+                contrast_ratio(p.selected, p.surface)
+            );
         }
     }
 
