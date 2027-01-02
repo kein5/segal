@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="628" viewBox="0 0 460 628">
+<style>
+svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+
+</style>
+<rect x="0.5" y="0.5" width="459" height="627" rx="12" fill="#1e1e1e" stroke="#454545"/>
+<text x="16" y="31.5" font-size="15.5" font-weight="600" fill="#fafafa">Five motion curves (src/motion.rs)</text>
+<rect x="16.5" y="46" width="207" height="145" rx="8" fill="#2b2b2b" stroke="#454545"/>
+<text x="28" y="72.5" font-size="15" font-weight="600" fill="#fafafa">EaseIn</text>
+<line x1="28" y1="154.5" x2="212" y2="154.5" stroke="#454545"/>
+<line x1="28" y1="96.5" x2="212" y2="96.5" stroke="#a5a5a5" stroke-dasharray="4 3"/>
+<path d="M28 154.5 L32 154.5 L35.5 154.5 L39.5 154.5 L43.5 154.5 L47 154.5 L51 154.5 L55 154.5 L58.5 154 L62.5 154 L66.5 154 L70 154 L74 153.5 L78 153.5 L81.5 153 L85.5 152.5 L89.5 152.5 L93 152 L97 151.5 L101 151 L104.5 150.5 L108.5 149.5 L112.5 149 L116 148 L120 147 L124 146.5 L127.5 145.5 L131.5 144 L135.5 143 L139 141.5 L143 140.5 L147 139 L150.5 137.5 L154.5 135.5 L158.5 134 L162 132 L166 130 L170 128 L173.5 125.5 L177.5 123.5 L181.5 121 L185 118.5 L189 115.5 L193 113 L196.5 110 L200.5 106.5 L204.5 103.5 L208 100 L212 96.5" fill="none" stroke="#9ca8e1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="28" cy="154.5" r="3" fill="#9ca8e1"/>
+<circle cx="212" cy="96.5" r="3" fill="#9ca8e1"/>
+<text x="28" y="179.5" font-size="15" fill="#c9c9c9">Exit · 120 ms</text>
+<rect x="236.5" y="46" width="207" height="145" rx="8" fill="#2b2b2b" stroke="#454545"/>
+<text x="248" y="72.5" font-size="15" font-weight="600" fill="#fafafa">EaseOut</text>
+<line x1="248" y1="154.5" x2="432" y2="154.5" stroke="#454545"/>
+<line x1="248" y1="96.5" x2="432" y2="96.5" stroke="#a5a5a5" stroke-dasharray="4 3"/>
+<path d="M248 154.5 L252 151 L255.5 147.5 L259.5 144.5 L263.5 141 L267 138 L271 135.5 L275 132.5 L278.5 130 L282.5 127.5 L286.5 125 L290 123 L294 121 L298 119 L301.5 117 L305.5 115.5 L309.5 113.5 L313 112 L317 110.5 L321 109 L324.5 108 L328.5 107 L332.5 105.5 L336 104.5 L340 103.5 L344 103 L347.5 102 L351.5 101.5 L355.5 100.5 L359 100 L363 99.5 L367 99 L370.5 98.5 L374.5 98 L378.5 98 L382 97.5 L386 97.5 L390 97 L393.5 97 L397.5 97 L401.5 96.5 L405 96.5 L409 96.5 L413 96.5 L416.5 96.5 L420.5 96.5 L424.5 96.5 L428 96.5 L432 96.5" fill="none" stroke="#9ca8e1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="248" cy="154.5" r="3" fill="#9ca8e1"/>
+<circle cx="432" cy="96.5" r="3" fill="#9ca8e1"/>
+<text x="248" y="179.5" font-size="15" fill="#c9c9c9">Enter · Dialog</text>
+<rect x="16.5" y="204" width="207" height="145" rx="8" fill="#2b2b2b" stroke="#454545"/>
+<text x="28" y="230.5" font-size="15" font-weight="600" fill="#fafafa">EaseOutQuint</text>
+<line x1="28" y1="312.5" x2="212" y2="312.5" stroke="#454545"/>
+<line x1="28" y1="254.5" x2="212" y2="254.5" stroke="#a5a5a5" stroke-dasharray="4 3"/>
+<path d="M28 312.5 L32 306.5 L35.5 301.5 L39.5 296.5 L43.5 292 L47 288 L51 284 L55 281 L58.5 278 L62.5 275 L66.5 272.5 L70 270 L74 268 L78 266.5 L81.5 265 L85.5 263.5 L89.5 262 L93 261 L97 260 L101 259 L104.5 258.5 L108.5 257.5 L112.5 257 L116 256.5 L120 256.5 L124 256 L127.5 255.5 L131.5 255.5 L135.5 255 L139 255 L143 255 L147 255 L150.5 254.5 L154.5 254.5 L158.5 254.5 L162 254.5 L166 254.5 L170 254.5 L173.5 254.5 L177.5 254.5 L181.5 254.5 L185 254.5 L189 254.5 L193 254.5 L196.5 254.5 L200.5 254.5 L204.5 254.5 L208 254.5 L212 254.5" fill="none" stroke="#9ca8e1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="28" cy="312.5" r="3" fill="#9ca8e1"/>
+<circle cx="212" cy="254.5" r="3" fill="#9ca8e1"/>
+<text x="28" y="337.5" font-size="15" fill="#c9c9c9">Selection · 200 ms</text>
+<rect x="236.5" y="204" width="207" height="145" rx="8" fill="#2b2b2b" stroke="#454545"/>
+<text x="248" y="230.5" font-size="15" font-weight="600" fill="#fafafa">EaseInOut</text>
+<line x1="248" y1="312.5" x2="432" y2="312.5" stroke="#454545"/>
+<line x1="248" y1="254.5" x2="432" y2="254.5" stroke="#a5a5a5" stroke-dasharray="4 3"/>
+<path d="M248 312.5 L252 312.5 L255.5 312 L259.5 312 L263.5 311.5 L267 310.5 L271 310 L275 309 L278.5 308 L282.5 307 L286.5 306 L290 304.5 L294 303.5 L298 302 L301.5 300.5 L305.5 299 L309.5 297.5 L313 296 L317 294 L321 292.5 L324.5 290.5 L328.5 289 L332.5 287 L336 285.5 L340 283.5 L344 281.5 L347.5 280 L351.5 278 L355.5 276.5 L359 274.5 L363 273 L367 271 L370.5 269.5 L374.5 268 L378.5 266.5 L382 265 L386 263.5 L390 262 L393.5 261 L397.5 260 L401.5 258.5 L405 258 L409 257 L413 256 L416.5 255.5 L420.5 255 L424.5 254.5 L428 254.5 L432 254.5" fill="none" stroke="#9ca8e1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="248" cy="312.5" r="3" fill="#9ca8e1"/>
+<circle cx="432" cy="254.5" r="3" fill="#9ca8e1"/>
+<text x="248" y="337.5" font-size="15" fill="#c9c9c9">Press · 120 ms</text>
+<rect x="16.5" y="362" width="427" height="145" rx="8" fill="#2b2b2b" stroke="#454545"/>
+<text x="28" y="388.5" font-size="15" font-weight="600" fill="#fafafa">ArrivalSpring</text>
+<line x1="28" y1="470.5" x2="432" y2="470.5" stroke="#454545"/>
+<line x1="28" y1="412.5" x2="432" y2="412.5" stroke="#a5a5a5" stroke-dasharray="4 3"/>
+<path d="M28 470.5 L36.5 468 L45 461 L53.5 451.5 L61.5 441 L70 430 L78.5 420 L87 411.5 L95.5 405 L104 401 L112 398.5 L120.5 397.5 L129 398.5 L137.5 400 L146 402.5 L154.5 405 L162.5 408 L171 410.5 L179.5 412.5 L188 414 L196.5 415.5 L205 416 L213 416 L221.5 416 L230 415.5 L238.5 415 L247 414 L255.5 413.5 L263.5 413 L272 412.5 L280.5 412 L289 411.5 L297.5 411.5 L306 411.5 L314 411.5 L322.5 411.5 L331 411.5 L339.5 412 L348 412 L356.5 412 L364.5 412.5 L373 412.5 L381.5 412.5 L390 412.5 L398.5 412.5 L407 412.5 L415 412.5 L423.5 412.5 L432 412.5" fill="none" stroke="#9ca8e1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="28" cy="470.5" r="3" fill="#9ca8e1"/>
+<circle cx="432" cy="412.5" r="3" fill="#9ca8e1"/>
+<text x="28" y="495.5" font-size="15" fill="#c9c9c9">Arrival · 400 ms</text>
+<line x1="16" y1="521.5" x2="444" y2="521.5" stroke="#454545"/>
+<rect x="16.5" y="536" width="209" height="33" rx="6" fill="#2b2b2b" stroke="#454545"/>
+<text x="26" y="558" font-size="15" font-weight="600" fill="#fafafa">fast</text>
+<text x="216" y="558" class="mono" font-size="15" text-anchor="end" fill="#c9c9c9">120 ms</text>
+<rect x="234.5" y="536" width="209" height="33" rx="6" fill="#2b2b2b" stroke="#454545"/>
+<text x="244" y="558" font-size="15" font-weight="600" fill="#fafafa">normal</text>
+<text x="434" y="558" class="mono" font-size="15" text-anchor="end" fill="#c9c9c9">200 ms</text>
+<rect x="16.5" y="578" width="209" height="33" rx="6" fill="#2b2b2b" stroke="#454545"/>
+<text x="26" y="600" font-size="15" font-weight="600" fill="#fafafa">spring</text>
+<text x="216" y="600" class="mono" font-size="15" text-anchor="end" fill="#c9c9c9">400 ms</text>
+<rect x="234.5" y="578" width="209" height="33" rx="6" fill="#2b2b2b" stroke="#454545"/>
+<text x="244" y="600" font-size="15" font-weight="600" fill="#fafafa">ring</text>
+<text x="434" y="600" class="mono" font-size="15" text-anchor="end" fill="#c9c9c9">1,000 ms</text>
+</svg>

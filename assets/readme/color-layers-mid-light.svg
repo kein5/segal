@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="277" viewBox="0 0 620 277">
+<style>
+svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+
+</style>
+<rect x="0.5" y="0.5" width="619" height="276" rx="12" fill="#f6f7fb" stroke="#d1d2d5"/>
+<text x="18" y="32.5" font-size="14.5" font-weight="600" fill="#19191b">60-30-10 proportions (Diurnal light)</text>
+<rect x="18" y="44.5" width="346" height="34" rx="6" fill="#e7e8eb" stroke="#d1d2d5"/>
+<rect x="368" y="44.5" width="173" height="34" rx="6" fill="#cfd2db" stroke="#d1d2d5"/>
+<rect x="545" y="44.5" width="57" height="34" rx="6" fill="#4853bd"/>
+<text x="191" y="66.5" font-size="14" font-weight="600" text-anchor="middle" fill="#19191b">60% Grounds</text>
+<text x="454.5" y="66.5" font-size="14" font-weight="600" text-anchor="middle" fill="#19191b">30%</text>
+<text x="573.5" y="66.5" font-size="14" font-weight="600" text-anchor="middle" fill="#ffffff">10%</text>
+<rect x="18" y="90.5" width="12" height="12" rx="3" fill="#e7e8eb" stroke="#d1d2d5"/>
+<text x="36" y="101.5" font-size="14" fill="#4c505b">60% Backgrounds and rails</text>
+<rect x="232" y="90.5" width="12" height="12" rx="3" fill="#cfd2db" stroke="#d1d2d5"/>
+<text x="250" y="101.5" font-size="14" fill="#4c505b">30% Surfaces and borders</text>
+<rect x="442" y="90.5" width="12" height="12" rx="3" fill="#4853bd" stroke="#d1d2d5"/>
+<text x="460" y="101.5" font-size="14" fill="#4c505b">10% Accents (max)</text>
+<line x1="18" y1="120.5" x2="602" y2="120.5" stroke="#d1d2d5"/>
+<text x="18" y="151" font-size="14.5" font-weight="600" fill="#19191b">Dark-mode depth: lighter as layers rise (Graphite)</text>
+<rect x="18" y="185" width="138.5" height="74" rx="8" fill="#161616" stroke="#555555"/>
+<text x="30" y="209" font-size="14" font-weight="600" fill="#fafafa">Rails</text>
+<text x="30" y="230" class="mono" font-size="14" fill="#c9c9c9">rail</text>
+<text x="30" y="249" class="mono" font-size="14" fill="#c9c9c9">#161616</text>
+<rect x="166.5" y="179" width="138.5" height="74" rx="8" fill="#1e1e1e" stroke="#555555"/>
+<text x="178.5" y="203" font-size="14" font-weight="600" fill="#fafafa">Background</text>
+<text x="178.5" y="224" class="mono" font-size="14" fill="#c9c9c9">canvas</text>
+<text x="178.5" y="243" class="mono" font-size="14" fill="#c9c9c9">#1e1e1e</text>
+<rect x="315" y="173" width="138.5" height="74" rx="8" fill="#2b2b2b" stroke="#555555"/>
+<text x="327" y="197" font-size="14" font-weight="600" fill="#fafafa">Input fields</text>
+<text x="327" y="218" class="mono" font-size="14" fill="#c9c9c9">surface</text>
+<text x="327" y="237" class="mono" font-size="14" fill="#c9c9c9">#2b2b2b</text>
+<rect x="463.5" y="167" width="138.5" height="74" rx="8" fill="#363e73" stroke="#555555"/>
+<text x="475.5" y="191" font-size="14" font-weight="600" fill="#fafafa">Selected tab</text>
+<text x="475.5" y="212" class="mono" font-size="14" fill="#c9c9c9">selected</text>
+<text x="475.5" y="231" class="mono" font-size="14" fill="#c9c9c9">#363e73</text>
+</svg>

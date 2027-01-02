@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="324" height="810" viewBox="0 0 324 810">
+<style>
+svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+
+</style>
+<rect x="0.5" y="0.5" width="323" height="809" rx="12" fill="#f6f7fb" stroke="#d1d2d5"/>
+<text x="12" y="26.5" font-size="14.5" font-weight="600" fill="#19191b">Dark presets</text>
+<rect x="12.5" y="39.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#4853bd" stroke-width="1.5"/>
+<rect x="18" y="45" width="133" height="73" rx="6" fill="#1e1e1e"/>
+<rect x="18" y="45" width="38.5" height="73" rx="6" fill="#161616"/>
+<rect x="50.5" y="45" width="6" height="73" fill="#161616"/>
+<rect x="22" y="56.5" width="30.5" height="13" rx="3" fill="#363e73"/>
+<rect x="26.5" y="62" width="18.5" height="3.5" rx="1.5" fill="#c9c9c9"/>
+<rect x="26.5" y="78" width="14.5" height="3.5" rx="1.5" fill="#c9c9c9"/>
+<rect x="26.5" y="94" width="21.5" height="3.5" rx="1.5" fill="#c9c9c9"/>
+<rect x="66" y="60.5" width="38.5" height="4.5" rx="2" fill="#fafafa"/>
+<rect x="63" y="73.5" width="81" height="28.5" rx="4" fill="#2b2b2b"/>
+<rect x="70" y="86" width="32" height="3.5" rx="2" fill="#c9c9c9"/>
+<rect x="116.5" y="82" width="21.5" height="11" rx="5.5" fill="#8491d6"/>
+<rect x="128" y="83.5" width="8" height="8" rx="4" fill="#1e1e1e"/>
+<rect x="18.5" y="45.5" width="132" height="72" rx="6" fill="none" stroke="#454545"/>
+<text x="84.5" y="140" font-size="14.5" font-weight="600" text-anchor="middle" fill="#19191b">Graphite *</text>
+<rect x="167.5" y="39.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="173" y="45" width="133" height="73" rx="6" fill="#1c1a19"/>
+<rect x="173" y="45" width="38.5" height="73" rx="6" fill="#121110"/>
+<rect x="205.5" y="45" width="6" height="73" fill="#121110"/>
+<rect x="177" y="56.5" width="30.5" height="13" rx="3" fill="#643601"/>
+<rect x="181.5" y="62" width="18.5" height="3.5" rx="1.5" fill="#c3c2c1"/>
+<rect x="181.5" y="78" width="14.5" height="3.5" rx="1.5" fill="#c3c2c1"/>
+<rect x="181.5" y="94" width="21.5" height="3.5" rx="1.5" fill="#c3c2c1"/>
+<rect x="221" y="60.5" width="38.5" height="4.5" rx="2" fill="#f4f3f3"/>
+<rect x="218" y="73.5" width="81" height="28.5" rx="4" fill="#272625"/>
+<rect x="225" y="86" width="32" height="3.5" rx="2" fill="#c3c2c1"/>
+<rect x="271.5" y="82" width="21.5" height="11" rx="5.5" fill="#ff9414"/>
+<rect x="283" y="83.5" width="8" height="8" rx="4" fill="#1c1a19"/>
+<rect x="173.5" y="45.5" width="132" height="72" rx="6" fill="none" stroke="#41403e"/>
+<text x="239.5" y="140" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Amber</text>
+<rect x="12.5" y="157.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="18" y="163" width="133" height="73" rx="6" fill="#19191b"/>
+<rect x="18" y="163" width="38.5" height="73" rx="6" fill="#111213"/>
+<rect x="50.5" y="163" width="6" height="73" fill="#111213"/>
+<rect x="22" y="174.5" width="30.5" height="13" rx="3" fill="#144181"/>
+<rect x="26.5" y="180" width="18.5" height="3.5" rx="1.5" fill="#c2c2c3"/>
+<rect x="26.5" y="196" width="14.5" height="3.5" rx="1.5" fill="#c2c2c3"/>
+<rect x="26.5" y="212" width="21.5" height="3.5" rx="1.5" fill="#c2c2c3"/>
+<rect x="66" y="178.5" width="38.5" height="4.5" rx="2" fill="#f3f3f3"/>
+<rect x="63" y="191.5" width="81" height="28.5" rx="4" fill="#262728"/>
+<rect x="70" y="204" width="32" height="3.5" rx="2" fill="#c2c2c3"/>
+<rect x="116.5" y="200" width="21.5" height="11" rx="5.5" fill="#5f97ea"/>
+<rect x="128" y="201.5" width="8" height="8" rx="4" fill="#19191b"/>
+<rect x="18.5" y="163.5" width="132" height="72" rx="6" fill="none" stroke="#3f4042"/>
+<text x="84.5" y="258" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Nocturnal</text>
+<rect x="167.5" y="157.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="173" y="163" width="133" height="73" rx="6" fill="#191a1a"/>
+<rect x="173" y="163" width="38.5" height="73" rx="6" fill="#111212"/>
+<rect x="205.5" y="163" width="6" height="73" fill="#111212"/>
+<rect x="177" y="174.5" width="30.5" height="13" rx="3" fill="#00512c"/>
+<rect x="181.5" y="180" width="18.5" height="3.5" rx="1.5" fill="#c2c3c3"/>
+<rect x="181.5" y="196" width="14.5" height="3.5" rx="1.5" fill="#c2c3c3"/>
+<rect x="181.5" y="212" width="21.5" height="3.5" rx="1.5" fill="#c2c3c3"/>
+<rect x="221" y="178.5" width="38.5" height="4.5" rx="2" fill="#f4f4f4"/>
+<rect x="218" y="191.5" width="81" height="28.5" rx="4" fill="#252626"/>
+<rect x="225" y="204" width="32" height="3.5" rx="2" fill="#c2c3c3"/>
+<rect x="271.5" y="200" width="21.5" height="11" rx="5.5" fill="#46ae73"/>
+<rect x="283" y="201.5" width="8" height="8" rx="4" fill="#191a1a"/>
+<rect x="173.5" y="163.5" width="132" height="72" rx="6" fill="none" stroke="#3e3f3f"/>
+<text x="239.5" y="258" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Forest</text>
+<rect x="12.5" y="275.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="18" y="281" width="133" height="73" rx="6" fill="#1a191e"/>
+<rect x="18" y="281" width="38.5" height="73" rx="6" fill="#131216"/>
+<rect x="50.5" y="281" width="6" height="73" fill="#131216"/>
+<rect x="22" y="292.5" width="30.5" height="13" rx="3" fill="#4e2293"/>
+<rect x="26.5" y="298" width="18.5" height="3.5" rx="1.5" fill="#c2c2c5"/>
+<rect x="26.5" y="314" width="14.5" height="3.5" rx="1.5" fill="#c2c2c5"/>
+<rect x="26.5" y="330" width="21.5" height="3.5" rx="1.5" fill="#c2c2c5"/>
+<rect x="66" y="296.5" width="38.5" height="4.5" rx="2" fill="#f4f4f4"/>
+<rect x="63" y="309.5" width="81" height="28.5" rx="4" fill="#26252b"/>
+<rect x="70" y="322" width="32" height="3.5" rx="2" fill="#c2c2c5"/>
+<rect x="116.5" y="318" width="21.5" height="11" rx="5.5" fill="#a178ff"/>
+<rect x="128" y="319.5" width="8" height="8" rx="4" fill="#1a191e"/>
+<rect x="18.5" y="281.5" width="132" height="72" rx="6" fill="none" stroke="#403f45"/>
+<text x="84.5" y="376" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Indigo</text>
+<rect x="167.5" y="275.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="173" y="281" width="133" height="73" rx="6" fill="#1d1919"/>
+<rect x="173" y="281" width="38.5" height="73" rx="6" fill="#141112"/>
+<rect x="205.5" y="281" width="6" height="73" fill="#141112"/>
+<rect x="177" y="292.5" width="30.5" height="13" rx="3" fill="#722237"/>
+<rect x="181.5" y="298" width="18.5" height="3.5" rx="1.5" fill="#c4c2c2"/>
+<rect x="181.5" y="314" width="14.5" height="3.5" rx="1.5" fill="#c4c2c2"/>
+<rect x="181.5" y="330" width="21.5" height="3.5" rx="1.5" fill="#c4c2c2"/>
+<rect x="221" y="296.5" width="38.5" height="4.5" rx="2" fill="#f4f3f3"/>
+<rect x="218" y="309.5" width="81" height="28.5" rx="4" fill="#292525"/>
+<rect x="225" y="322" width="32" height="3.5" rx="2" fill="#c4c2c2"/>
+<rect x="271.5" y="318" width="21.5" height="11" rx="5.5" fill="#d86e83"/>
+<rect x="283" y="319.5" width="8" height="8" rx="4" fill="#1d1919"/>
+<rect x="173.5" y="281.5" width="132" height="72" rx="6" fill="none" stroke="#433f3f"/>
+<text x="239.5" y="376" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Burgundy</text>
+<line x1="12" y1="392" x2="312" y2="392" stroke="#d1d2d5"/>
+<text x="12" y="415.5" font-size="14.5" font-weight="600" fill="#19191b">Light presets</text>
+<rect x="12.5" y="428.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="18" y="434" width="133" height="73" rx="6" fill="#eef2f1"/>
+<rect x="18" y="434" width="38.5" height="73" rx="6" fill="#e5e9e8"/>
+<rect x="50.5" y="434" width="6" height="73" fill="#e5e9e8"/>
+<rect x="22" y="445.5" width="30.5" height="13" rx="3" fill="#c8dad0"/>
+<rect x="26.5" y="451" width="18.5" height="3.5" rx="1.5" fill="#202422"/>
+<rect x="26.5" y="467" width="14.5" height="3.5" rx="1.5" fill="#202422"/>
+<rect x="26.5" y="483" width="21.5" height="3.5" rx="1.5" fill="#202422"/>
+<rect x="66" y="449.5" width="38.5" height="4.5" rx="2" fill="#171a19"/>
+<rect x="63" y="462.5" width="81" height="28.5" rx="4" fill="#f6f9f7"/>
+<rect x="70" y="475" width="32" height="3.5" rx="2" fill="#202422"/>
+<rect x="116.5" y="471" width="21.5" height="11" rx="5.5" fill="#436c58"/>
+<rect x="128" y="472.5" width="8" height="8" rx="4" fill="#fdfefd"/>
+<rect x="18.5" y="434.5" width="132" height="72" rx="6" fill="none" stroke="#cfd3d2"/>
+<text x="84.5" y="529" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Tabloid</text>
+<rect x="167.5" y="428.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="173" y="434" width="133" height="73" rx="6" fill="#f8f1db"/>
+<rect x="173" y="434" width="38.5" height="73" rx="6" fill="#efe8d2"/>
+<rect x="205.5" y="434" width="6" height="73" fill="#efe8d2"/>
+<rect x="177" y="445.5" width="30.5" height="13" rx="3" fill="#e1d3b7"/>
+<rect x="181.5" y="451" width="18.5" height="3.5" rx="1.5" fill="#282211"/>
+<rect x="181.5" y="467" width="14.5" height="3.5" rx="1.5" fill="#282211"/>
+<rect x="181.5" y="483" width="21.5" height="3.5" rx="1.5" fill="#282211"/>
+<rect x="221" y="449.5" width="38.5" height="4.5" rx="2" fill="#1e1909"/>
+<rect x="218" y="462.5" width="81" height="28.5" rx="4" fill="#fdf9ec"/>
+<rect x="225" y="475" width="32" height="3.5" rx="2" fill="#282211"/>
+<rect x="271.5" y="471" width="21.5" height="11" rx="5.5" fill="#7c5d0c"/>
+<rect x="283" y="472.5" width="8" height="8" rx="4" fill="#fffefb"/>
+<rect x="173.5" y="434.5" width="132" height="72" rx="6" fill="none" stroke="#d9d2bc"/>
+<text x="239.5" y="529" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Papyrus</text>
+<rect x="12.5" y="546.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="18" y="552" width="133" height="73" rx="6" fill="#f0f1f4"/>
+<rect x="18" y="552" width="38.5" height="73" rx="6" fill="#e7e8eb"/>
+<rect x="50.5" y="552" width="6" height="73" fill="#e7e8eb"/>
+<rect x="22" y="563.5" width="30.5" height="13" rx="3" fill="#c7d2ff"/>
+<rect x="26.5" y="569" width="18.5" height="3.5" rx="1.5" fill="#222325"/>
+<rect x="26.5" y="585" width="14.5" height="3.5" rx="1.5" fill="#222325"/>
+<rect x="26.5" y="601" width="21.5" height="3.5" rx="1.5" fill="#222325"/>
+<rect x="66" y="567.5" width="38.5" height="4.5" rx="2" fill="#19191b"/>
+<rect x="63" y="580.5" width="81" height="28.5" rx="4" fill="#f8f8fb"/>
+<rect x="70" y="593" width="32" height="3.5" rx="2" fill="#222325"/>
+<rect x="116.5" y="589" width="21.5" height="11" rx="5.5" fill="#4853bd"/>
+<rect x="128" y="590.5" width="8" height="8" rx="4" fill="#fdfeff"/>
+<rect x="18.5" y="552.5" width="132" height="72" rx="6" fill="none" stroke="#d1d2d5"/>
+<text x="84.5" y="647" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Diurnal</text>
+<rect x="167.5" y="546.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="173" y="552" width="133" height="73" rx="6" fill="#f0f9fe"/>
+<rect x="173" y="552" width="38.5" height="73" rx="6" fill="#e6eff4"/>
+<rect x="205.5" y="552" width="6" height="73" fill="#e6eff4"/>
+<rect x="177" y="563.5" width="30.5" height="13" rx="3" fill="#bcdff9"/>
+<rect x="181.5" y="569" width="18.5" height="3.5" rx="1.5" fill="#1f2529"/>
+<rect x="181.5" y="585" width="14.5" height="3.5" rx="1.5" fill="#1f2529"/>
+<rect x="181.5" y="601" width="21.5" height="3.5" rx="1.5" fill="#1f2529"/>
+<rect x="221" y="567.5" width="38.5" height="4.5" rx="2" fill="#161c1f"/>
+<rect x="218" y="580.5" width="81" height="28.5" rx="4" fill="#f9fdfe"/>
+<rect x="225" y="593" width="32" height="3.5" rx="2" fill="#1f2529"/>
+<rect x="271.5" y="589" width="21.5" height="11" rx="5.5" fill="#01699c"/>
+<rect x="283" y="590.5" width="8" height="8" rx="4" fill="#feffff"/>
+<rect x="173.5" y="552.5" width="132" height="72" rx="6" fill="none" stroke="#d0d9de"/>
+<text x="239.5" y="647" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Celeste</text>
+<rect x="12.5" y="664.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="18" y="670" width="133" height="73" rx="6" fill="#fdf5f8"/>
+<rect x="18" y="670" width="38.5" height="73" rx="6" fill="#f3ebee"/>
+<rect x="50.5" y="670" width="6" height="73" fill="#f3ebee"/>
+<rect x="22" y="681.5" width="30.5" height="13" rx="3" fill="#f6cdd9"/>
+<rect x="26.5" y="687" width="18.5" height="3.5" rx="1.5" fill="#292225"/>
+<rect x="26.5" y="703" width="14.5" height="3.5" rx="1.5" fill="#292225"/>
+<rect x="26.5" y="719" width="21.5" height="3.5" rx="1.5" fill="#292225"/>
+<rect x="66" y="685.5" width="38.5" height="4.5" rx="2" fill="#1e191b"/>
+<rect x="63" y="698.5" width="81" height="28.5" rx="4" fill="#fffbfc"/>
+<rect x="70" y="711" width="32" height="3.5" rx="2" fill="#292225"/>
+<rect x="116.5" y="707" width="21.5" height="11" rx="5.5" fill="#bd4073"/>
+<rect x="128" y="708.5" width="8" height="8" rx="4" fill="#fffefe"/>
+<rect x="18.5" y="670.5" width="132" height="72" rx="6" fill="none" stroke="#ddd5d8"/>
+<text x="84.5" y="765" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Sakura</text>
+<rect x="167.5" y="664.5" width="144" height="107" rx="8" fill="#ffffff" stroke="#d1d2d5" stroke-width="1"/>
+<rect x="173" y="670" width="133" height="73" rx="6" fill="#f8f6fd"/>
+<rect x="173" y="670" width="38.5" height="73" rx="6" fill="#efedf4"/>
+<rect x="205.5" y="670" width="6" height="73" fill="#efedf4"/>
+<rect x="177" y="681.5" width="30.5" height="13" rx="3" fill="#ded1ff"/>
+<rect x="181.5" y="687" width="18.5" height="3.5" rx="1.5" fill="#252329"/>
+<rect x="181.5" y="703" width="14.5" height="3.5" rx="1.5" fill="#252329"/>
+<rect x="181.5" y="719" width="21.5" height="3.5" rx="1.5" fill="#252329"/>
+<rect x="221" y="685.5" width="38.5" height="4.5" rx="2" fill="#1c1a20"/>
+<rect x="218" y="698.5" width="81" height="28.5" rx="4" fill="#fcfbfe"/>
+<rect x="225" y="711" width="32" height="3.5" rx="2" fill="#252329"/>
+<rect x="271.5" y="707" width="21.5" height="11" rx="5.5" fill="#7143b6"/>
+<rect x="283" y="708.5" width="8" height="8" rx="4" fill="#fefeff"/>
+<rect x="173.5" y="670.5" width="132" height="72" rx="6" fill="none" stroke="#d8d6dd"/>
+<text x="239.5" y="765" font-size="14.5" font-weight="500" text-anchor="middle" fill="#19191b">Wisteria</text>
+<text x="12" y="798" font-size="14" fill="#4c505b">* Graphite is the default preset.</text>
+</svg>
