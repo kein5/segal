@@ -4,7 +4,7 @@ members = [".", "macros"]
 [package]
 name = "segal-cpui"
 version = "0.7.2"
-description = "A design system for CPUI with light and dark themes, responsive settings layouts and widgets"
+description = "A shadcn/ui-inspired design system for native Rust desktop apps: components, themes, and tokens. No WebView. No GPU required."
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/kein5/segal"
