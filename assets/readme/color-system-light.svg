@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="838" height="273" viewBox="0 0 838 273">
+<style>
+svg{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+
+</style>
+<rect x="0.5" y="0.5" width="837" height="272" rx="12" fill="#f6f7fb" stroke="#d1d2d5"/>
+<text x="18" y="34" font-size="16" font-weight="600" fill="#19191b">Brand</text>
+<rect x="18" y="46" width="75" height="44" rx="5" fill="#e9ecf8" stroke="#c9ccd4"/>
+<text x="55.5" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">50</text>
+<text x="55.5" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#e9ecf8</text>
+<rect x="99" y="46" width="75" height="44" rx="5" fill="#dadff4" stroke="#c9ccd4"/>
+<text x="136" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">100</text>
+<text x="136" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#dadff4</text>
+<rect x="179.5" y="46" width="75" height="44" rx="5" fill="#cad1ef"/>
+<text x="217" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">200</text>
+<text x="217" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#cad1ef</text>
+<rect x="260.5" y="46" width="75" height="44" rx="5" fill="#b3bde9"/>
+<text x="298" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">300</text>
+<text x="298" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#b3bde9</text>
+<rect x="341" y="46" width="75" height="44" rx="5" fill="#9ca8e1"/>
+<text x="378.5" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">400</text>
+<text x="378.5" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#9ca8e1</text>
+<rect x="420" y="44" width="79" height="48" rx="8" fill="#1e1e1e"/>
+<rect x="423" y="47" width="73" height="42" rx="5" fill="#8491d6" stroke="#ffffff" stroke-width="2"/>
+<text x="459.5" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">500</text>
+<text x="459.5" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#8491d6</text>
+<rect x="503" y="46" width="75" height="44" rx="5" fill="#7a87cd"/>
+<text x="540" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">600</text>
+<text x="540" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#7a87cd</text>
+<rect x="583.5" y="46" width="75" height="44" rx="5" fill="#5b66a3"/>
+<text x="621" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">700</text>
+<text x="621" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#5b66a3</text>
+<rect x="664.5" y="46" width="75" height="44" rx="5" fill="#4f5994"/>
+<text x="702" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">800</text>
+<text x="702" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#4f5994</text>
+<rect x="745" y="46" width="75" height="44" rx="5" fill="#363e73"/>
+<text x="782.5" y="73" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">900</text>
+<text x="782.5" y="108" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#363e73</text>
+<line x1="18" y1="123" x2="820" y2="123" stroke="#d1d2d5"/>
+<text x="18" y="149" font-size="16" font-weight="600" fill="#19191b">Neutral</text>
+<rect x="18" y="161" width="75" height="44" rx="5" fill="#fafafa" stroke="#c9ccd4"/>
+<text x="55.5" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">50</text>
+<text x="55.5" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#fafafa</text>
+<rect x="99" y="161" width="75" height="44" rx="5" fill="#c9c9c9"/>
+<text x="136" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">100</text>
+<text x="136" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#c9c9c9</text>
+<rect x="179.5" y="161" width="75" height="44" rx="5" fill="#a5a5a5"/>
+<text x="217" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">200</text>
+<text x="217" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#a5a5a5</text>
+<rect x="260.5" y="161" width="75" height="44" rx="5" fill="#808080"/>
+<text x="298" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#0d0d0d">300</text>
+<text x="298" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#808080</text>
+<rect x="341" y="161" width="75" height="44" rx="5" fill="#454545"/>
+<text x="378.5" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">400</text>
+<text x="378.5" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#454545</text>
+<rect x="422" y="161" width="75" height="44" rx="5" fill="#373737"/>
+<text x="459.5" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">500</text>
+<text x="459.5" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#373737</text>
+<rect x="503" y="161" width="75" height="44" rx="5" fill="#2b2b2b"/>
+<text x="540" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">600</text>
+<text x="540" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#2b2b2b</text>
+<rect x="581.5" y="159" width="79" height="48" rx="8" fill="#1e1e1e"/>
+<rect x="584.5" y="162" width="73" height="42" rx="5" fill="#1e1e1e" stroke="#ffffff" stroke-width="2"/>
+<text x="621" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">700</text>
+<text x="621" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#1e1e1e</text>
+<rect x="664.5" y="161" width="75" height="44" rx="5" fill="#161616"/>
+<text x="702" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">800</text>
+<text x="702" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#161616</text>
+<rect x="745" y="161" width="75" height="44" rx="5" fill="#0d0d0d"/>
+<text x="782.5" y="188" font-size="14.5" font-weight="700" text-anchor="middle" fill="#fafafa">900</text>
+<text x="782.5" y="223" class="mono" font-size="13" text-anchor="middle" fill="#4c505b">#0d0d0d</text>
+<text x="18" y="253" font-size="13" fill="#4c505b">White outlines: Brand 500 (primary) and Neutral 700 (canvas)</text>
+</svg>
