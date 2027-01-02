@@ -848,9 +848,9 @@ fn render_setting_row(
         && control_focused
         && !resp.hovered()
     {
-        // Cap focus tooltip width to a compact readable measure (never wider than the label column
-        // or 280 px at 100% scale) so it never sprawls over open dropdowns or rows below.
-        let tip_cap = (280.0 * scale).round();
+        // Cap focus tooltip width to match Segal/CPUI tooltips (320 px at 100% scale, never wider
+        // than the label column) so it stays aligned with hover tooltips and never overlaps dropdowns.
+        let tip_cap = (320.0 * scale).round();
         let max_w = label_width.map(|w| w.min(tip_cap)).or_else(|| {
             let avail = ui.available_width();
             (avail > 0.0).then_some(avail.min(tip_cap))
