@@ -505,6 +505,9 @@ fn fold_theme(base: &Theme, theme: &SegalTheme) -> Theme {
 ///
 /// Returns what `body` returns, or `None` while closed. The height follows the theme's motion,
 /// and changes at once under reduced motion.
+///
+/// To place a focusable info icon directly after `title` with a tooltip hint, use
+/// [`fold_with_hint`].
 pub fn fold<R>(
     ui: &mut Ui<'_>,
     theme: &SegalTheme,
@@ -512,16 +515,71 @@ pub fn fold<R>(
     open: &mut bool,
     body: impl FnOnce(&mut Ui<'_>) -> R,
 ) -> Option<R> {
+    fold_with_hint(ui, theme, title, None, open, body)
+}
+
+/// A [`fold`] with an optional hint tucked behind a focusable info icon placed directly after
+/// `title` (matching [`crate::setting_group_with_hint`]).
+///
+/// When `hint` is `None`, renders identically to [`fold`]. When `hint` is `Some(words)`, the
+/// info icon sits immediately beside `title`, exposes `words` via [`tooltip`] on hover or
+/// keyboard focus, and stays clear of the trailing chevron even on narrow windows.
+pub fn fold_with_hint<R>(
+    ui: &mut Ui<'_>,
+    theme: &SegalTheme,
+    title: &str,
+    hint: Option<&str>,
+    open: &mut bool,
+    body: impl FnOnce(&mut Ui<'_>) -> R,
+) -> Option<R> {
     let outer = ui.theme();
     let scoped = fold_theme(&outer, theme);
     let mut section = open.then_some(0);
     let result = ui.column().w_fill().bg(theme.control_palette().surface).rounded(theme.radii.group).children(|ui| {
-        ui.with_theme(scoped, |ui| {
+        let bar_w = ui.available_width();
+        let result = ui.with_theme(scoped, |ui| {
             // What stands in the fold keeps the look it has anywhere else.
             ui.accordion()
                 .value(&mut section)
                 .children(|sections| sections.item(title).children(|ui| ui.with_theme(outer, body)))
-        })
+        });
+        if let Some(words) = hint {
+            // Place the info mark immediately after the title text (matching TooltipLabel)
+            // while keeping clear of CPUI's trailing 10 px chevron and 8 px gap/padding.
+            let icon_size = (theme.typography.description + 2.0).max(12.0);
+            let icon_gap = theme.spacing.xsmall + 2.0;
+            let hit = icon_size.max(24.0);
+            let pad = (hit - icon_size) * 0.5;
+            let font = cpui::Font::ui(scoped.font_size).weight(FontWeight::MEDIUM);
+            let title_w = ui.font_system().measure(font, title).ceil();
+            let desired_left = (ITEM_PADDING + title_w + icon_gap - pad).max(ITEM_PADDING);
+            let icon_left = if bar_w > 0.0 {
+                let max_left = (bar_w - ITEM_PADDING - 10.0 - 8.0 - hit).max(ITEM_PADDING);
+                desired_left.min(max_left)
+            } else {
+                desired_left
+            };
+            let icon_top = 4.0 + ((scoped.row_height - hit) * 0.5).max(0.0);
+            let icon_color = theme.palette.description_text;
+            let mark = ui.row().absolute().left(icon_left).top(icon_top).children(|ui| {
+                ui.canvas(hit, hit)
+                    .rounded(hit * 0.5)
+                    .focusable()
+                    .aria_role(Role::Button)
+                    .aria_label(title)
+                    .aria_description(words)
+                    .paint(|p| {
+                        let color = if p.response().focused() || p.response().hovered() {
+                            p.theme().foreground
+                        } else {
+                            icon_color
+                        };
+                        p.icon(IconName::Info, Rect::new(pad, pad, icon_size, icon_size), color);
+                    })
+            });
+            tooltip(ui, theme, &mark, words).window_delay().side(cpui::Side::Bottom).align(cpui::Align::Start);
+        }
+        result
     });
     *open = section == Some(0);
     if *open { result } else { None }
@@ -5489,5 +5547,83 @@ mod tests {
         bench.click_at(box_rect.x + 6.0, box_rect.y + 6.0);
         assert!(bench.app.agreed);
         assert_eq!(bench.app.changes, 3);
+    }
+
+    #[test]
+    fn fold_with_hint_places_info_icon_after_title_and_opens_tooltip() {
+        const TITLE: &str = "Advanced";
+        const HINT: &str = "Options for custom endpoints and timeouts.";
+
+        struct FoldHintApp {
+            theme: SegalTheme,
+            open: bool,
+        }
+        impl App for FoldHintApp {
+            fn ui(&mut self, ui: &mut Ui<'_>) {
+                ui.column().w(480.0).p(16.0).children(|ui| {
+                    fold_with_hint(ui, &self.theme, TITLE, Some(HINT), &mut self.open, |ui| {
+                        ui.button("Reset");
+                    });
+                });
+            }
+        }
+
+        let theme = SegalTheme::default().with_reduced_motion(true);
+        let mut bench = Bench::new(theme, FoldHintApp { theme, open: false });
+
+        let tree = bench.ctx.accessibility();
+        let fold_btn = &tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(TITLE) && n.is_expanded().is_some())
+            .expect("fold toggle button")
+            .1;
+        let info_btn = &tree
+            .nodes
+            .iter()
+            .find(|(_, n)| n.role() == Role::Button && n.label() == Some(TITLE) && n.description() == Some(HINT))
+            .expect("fold hint info button")
+            .1;
+        let bar_rect = rect_of(fold_btn);
+        let info_rect = rect_of(info_btn);
+
+        // Info icon sits directly after the short title (left half of the wide bar), not at the far right.
+        assert!(info_rect.x > bar_rect.x + 32.0, "info icon follows title: {info_rect:?} in {bar_rect:?}");
+        assert!(
+            info_rect.x + info_rect.w < bar_rect.x + bar_rect.w * 0.5,
+            "info icon stays close to title rather than drifting to the chevron: {info_rect:?} in {bar_rect:?}"
+        );
+        assert!(info_rect.y >= bar_rect.y && info_rect.y + info_rect.h <= bar_rect.y + bar_rect.h + 0.5);
+
+        // Clicking the info icon does not toggle the fold.
+        bench.click_at(info_rect.x + info_rect.w * 0.5, info_rect.y + info_rect.h * 0.5);
+        assert!(!bench.app.open, "clicking info icon must not expand the fold");
+
+        // Clicking the title area expands the fold.
+        bench.click_at(bar_rect.x + 16.0, bar_rect.y + bar_rect.h * 0.5);
+        assert!(bench.app.open, "clicking the fold bar expands it");
+
+        // Focusing the info icon opens the inverted arrowed tooltip with HINT; Escape closes it.
+        bench.app.open = false;
+        bench.frames(2);
+        for _ in 0..8 {
+            let tree = bench.ctx.accessibility();
+            if tree
+                .nodes
+                .iter()
+                .any(|(id, n)| *id == tree.focus && n.role() == Role::Button && n.description() == Some(HINT))
+            {
+                break;
+            }
+            bench.key(Key::Tab);
+        }
+        let has_tip = |b: &Bench<FoldHintApp>| {
+            let tree = b.ctx.accessibility();
+            tree.nodes.iter().any(|(_, n)| n.role() == Role::Tooltip)
+                && tree.nodes.iter().any(|(_, n)| n.value() == Some(HINT))
+        };
+        assert!(has_tip(&bench), "focusing fold info icon opens tooltip");
+        bench.key(Key::Escape);
+        assert!(!has_tip(&bench), "Escape closes fold info tooltip");
     }
 }

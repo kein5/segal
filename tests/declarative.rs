@@ -980,3 +980,24 @@ fn dialog_options_and_footer_match_imperative_pixels_across_presets() {
     }
     assert_pixels_identical("dialog-confirm", 600., 360., 520., imp_confirm, dec_confirm);
 }
+
+#[test]
+fn fold_with_hint_matches_imperative_pixels_across_presets() {
+    fn imp(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut open = ui.local("open", || false);
+        fold_with_hint(ui, t, "Advanced", Some("Extra network options"), &mut open, |ui| {
+            ui.text("Timeout: 30s");
+        });
+        ui.local_mut("open", || false, |kept| *kept = open);
+    }
+    fn dec(ui: &mut Ui<'_>, t: &SegalTheme) {
+        let mut open = ui.local("open", || false);
+        view!(ui, t, {
+            <fold title="Advanced" hint="Extra network options" open={&mut open}>
+                <text>"Timeout: 30s"</text>
+            </fold>
+        });
+        ui.local_mut("open", || false, |kept| *kept = open);
+    }
+    assert_pixels_identical("fold-with-hint", 360., 120., 320., imp, dec);
+}

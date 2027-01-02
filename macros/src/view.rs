@@ -1625,11 +1625,16 @@ impl EmitCtx {
     }
 
     fn emit_fold(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
-        let attrs = AttrMap::collect(el, &["title", "open"])?;
+        let attrs = AttrMap::collect(el, &["title", "hint", "open"])?;
         let title = attrs.require("title", el.name.span())?;
         let open = attrs.require("open", el.name.span())?;
         let body = self.emit_ui_closure(&el.children, el.name.span())?;
-        Ok(self.call_segal_fn("fold", &[title, open, body], el.name.span()))
+        if let Some(hint) = attrs.opt_raw("hint") {
+            let hint_opt = wrap_option_if_literal(hint, el.name.span());
+            Ok(self.call_segal_fn("fold_with_hint", &[title, hint_opt, open, body], el.name.span()))
+        } else {
+            Ok(self.call_segal_fn("fold", &[title, open, body], el.name.span()))
+        }
     }
 
     fn emit_danger_button(&self, el: &ElementNode) -> Result<TokenStream, (Span, String)> {
