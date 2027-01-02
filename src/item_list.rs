@@ -1462,6 +1462,16 @@ mod tests {
                         fit_title(p, scale, LONG, room("")),
                         fit_title(p, scale, LONG, room("12 / 12")),
                     ];
+                    // Font metrics need not scale linearly. At each size the title must fit,
+                    // but keeping one more character of the ASCII name must overflow.
+                    let font = Font::ui(14. * scale);
+                    let widths = [name_width(p, scale, ROW_INSET_X, ""), room(""), room("12 / 12")];
+                    for (title, width) in self.1[2..].iter().zip(widths) {
+                        let n = title.replace('…', "").len() + 1;
+                        let next = format!("{}…{}", &LONG[..n.div_ceil(2)], &LONG[LONG.len() - n / 2..]);
+                        assert!(p.measure(font, title) <= width, "{scale}x: {title} exceeds {width}");
+                        assert!(p.measure(font, &next) > width, "{scale}x: {next} fits in {width}");
+                    }
                     let small = Font::ui(12. * scale);
                     self.2 = vec![
                         name_width(p, scale, name_start(scale, None), ""),
@@ -1474,7 +1484,6 @@ mod tests {
                 });
             }
         }
-        let mut counts = Vec::new();
         for scale in [1., 2.] {
             let mut probe = Probe(scale, Vec::new(), Vec::new());
             let mut ctx = Context::new(SegalTheme::lilac().to_cpui_theme());
@@ -1490,7 +1499,6 @@ mod tests {
             }
             // The mark takes room from the name, and the position shown during a move takes more.
             assert!(shown(marked) < shown(plain) && shown(moving) < shown(marked), "{:?}", probe.1);
-            counts.push([plain, marked, moving].map(shown));
             // The mark and its gap take 24 px at 100% and 32 px at 200%. A move keeps the position's width, or 16 px
             // for a short one, and a 4 px gap before it.
             let [plain, marked, short_move, long_move, short, long] = probe.2[..] else { panic!("{:?}", probe.2) };
@@ -1500,11 +1508,6 @@ mod tests {
             for (found, room) in [plain, marked, short_move, long_move].into_iter().zip(rooms) {
                 assert!((found - room).abs() < 0.01, "{scale}x: {:?} and {rooms:?}", probe.2);
             }
-        }
-        // The letters and their room grow together, so as many fit at 200%. A font's hinting may
-        // move the cut by a letter at each end.
-        for (small, large) in counts[0].into_iter().zip(counts[1]) {
-            assert!(small.abs_diff(large) <= 2, "{counts:?}");
         }
     }
 
