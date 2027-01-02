@@ -1,6 +1,6 @@
 # Declarative syntax for SEGAL
 
-Design specification for Segal 0.7.1, based on Decision Set 592. SEGAL
+Design specification for Segal 0.7.2, based on Decision Set 592. SEGAL
 provides a compile-time declarative layer on top of its existing immediate-mode
 API so screens can describe nested structure with tags and visual appearance
 with Tailwind-style utility classes backed by `SegalTheme` tokens.

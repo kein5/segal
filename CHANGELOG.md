@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.2 - 2027-01-02
+
+- Choose a dialog width and add an optional close button with `dialog_with`. Use `dialog_footer` to right-align actions below a separator. Both features are also available in `view!`.
+- Add a hint to a collapsible section with `fold_with_hint` or the `hint` attribute on `<fold>`.
+- Pointer and keyboard tooltips now share the same arrow and width limit. Badges and state chips use the same corner radius.
+
+No breaking changes or migration steps are required when upgrading from 0.7.1.
+
 ## 0.7.1 - 2027-01-02
 
 - Light themes now use stronger highlights for selected navigation items, list rows and tabs.
