@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+A shadcn/ui-inspired design system for native Rust desktop apps: components, themes, and tokens. No WebView. No GPU required.
+
 Segal is a Rust library of themes, widgets and layouts for CPUI. Its settings rows stack when the window narrows.
 
 Browse [74 component examples] or compare animations in the [motion playground].
