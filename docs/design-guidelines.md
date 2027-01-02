@@ -116,6 +116,24 @@ Treat these four cases distinctly:
   brand fills for the primary action in a context, matching SEGAL's 60-30-10
   color rule.
 
+### Modals, tooltips and badges
+
+- **Standardize dialogs on two patterns.** Use `dialog_with` with
+  `close_button: true` (top-right close button inline with the title) for viewing
+  modals, and `close_button: false` paired with `dialog_footer` (horizontal,
+  right-aligned actions below a separator) for confirmation, consent and input
+  modals. Size presets (`DialogSize::Small`, `Medium`, `Large`, `Custom`) keep
+  dialog widths consistent across screens.
+- **Standardize tooltips on the inverted arrowed pill.** Use `segal_cpui::tooltip`
+  for interactive hints so pointer hover and keyboard-focus hints share the same
+  inverted surface (`palette.text` background, `palette.canvas` ink) and anchor
+  arrow across headers, settings rows and controls.
+- **Distinguish badge roles while unifying corner radius.** All badges (`badge`,
+  `status_badge`, `state_chip`) share the `radii.group` pill corner radius. Use
+  `badge` for static metadata tags or counts and `status_badge` (with its
+  leading status icon) for runtime, connection or warning states; `state_chip`
+  is a thin alias for `badge(..., BadgeStyle::State(tone), None)`.
+
 ## 3. Density, motion, typography and copy
 
 - **Protect readability and hit targets under compact layouts.** When a caller

@@ -441,3 +441,35 @@ fn parts_of_the_same_height_share_the_control_radius() {
         assert_close(&format!("{name} radius"), radius, expected);
     }
 }
+
+#[test]
+fn all_badge_variants_share_the_group_corner_radius() {
+    let theme = SegalTheme::lilac().with_reduced_motion(true);
+    type BadgePart = (&'static str, fn(&mut Ui<'_>, &SegalTheme));
+    let parts: [BadgePart; 5] = [
+        ("badge neutral", |ui, theme| {
+            badge(ui, theme, "Draft", BadgeStyle::Neutral, None);
+        }),
+        ("badge brand", |ui, theme| {
+            badge(ui, theme, "12", BadgeStyle::Brand, None);
+        }),
+        ("badge state", |ui, theme| {
+            badge(ui, theme, "Online", BadgeStyle::State(ReadoutTone::Active), None);
+        }),
+        ("status_badge", |ui, theme| {
+            status_badge(ui, theme, ReadoutTone::Active, "Online");
+        }),
+        ("state_chip", |ui, theme| {
+            state_chip(ui, theme, "Online", ReadoutTone::Active);
+        }),
+    ];
+    for (name, part) in parts {
+        let shot = draw(theme, (240., 96.), move |ui| {
+            ui.column().fill().center().children(|ui| part(ui, &theme));
+        });
+        let (shape, radius) = shot.corner(Rect::new(0., 0., 240., 96.), theme.palette.canvas);
+        // Radii larger than half the pill height clamp to a full pill arc (shape.h / 2).
+        let expected = theme.radii.group.min(shape.h / 2.0);
+        assert_close(&format!("{name} radius"), radius, expected);
+    }
+}
