@@ -105,13 +105,14 @@ pub fn group<R>(ui: &mut Ui<'_>, style: Style, label: &str, body: impl FnOnce(&m
     region(ui, style, Role::Group, label, body)
 }
 
-/// The tab bar has a transparent background. Each tab is as tall as a compact control,
-/// and the selected tab uses the raised surface.
+/// The tab bar has a transparent background. Each tab is as tall as a compact control.
+/// Dark themes raise the selected tab with `surface_elevated`; light themes use the
+/// selection fill so the active tab stays distinct on light grounds.
 fn tabs_theme(base: &Theme, theme: &SegalTheme) -> Theme {
     let p = theme.control_palette();
     Theme {
         muted: clear(p.surface),
-        surface: p.surface_elevated,
+        surface: if p.is_light() { p.selected } else { p.surface_elevated },
         shadow: clear(p.shadow),
         foreground: p.text,
         muted_foreground: p.secondary_text,
@@ -123,7 +124,8 @@ fn tabs_theme(base: &Theme, theme: &SegalTheme) -> Theme {
 
 /// A tab bar choosing one of `tabs`, named `label` for assistive technology.
 ///
-/// One hairline surrounds the tabs and the selected one is raised. Tab reaches the bar once;
+/// One hairline surrounds the tabs; the selected tab is raised in dark themes and uses the
+/// selection fill in light themes. Tab reaches the bar once;
 /// Left and Right change the tab, and Home and End go to the first and the last. Declare the
 /// selected tab's page after it, in [`tab_panel`].
 ///
@@ -2453,14 +2455,15 @@ mod tests {
             assert_pixel(&stage, (bar.x + bar.w / 2.0, bar.y), p.border, &format!("{name}: the hairline on top"));
             let (first, second) = (stage.rect(Role::Tab, PAGES[0].1), stage.rect(Role::Tab, PAGES[1].1));
             assert_eq!((first.h, first.y - bar.y), (32.0, 3.0), "{name}");
-            assert_pixel(&stage, left_of(first, 3.0), p.surface_elevated, &format!("{name}: the selected tab"));
+            let active = if p.is_light() { p.selected } else { p.surface_elevated };
+            assert_pixel(&stage, left_of(first, 3.0), active, &format!("{name}: the selected tab"));
             assert_pixel(&stage, left_of(second, 3.0), p.canvas, &format!("{name}: a tab at rest has no fill"));
             assert_pixel(&stage, left_of(bar, 1.5), p.canvas, &format!("{name}: no fill under the tabs"));
 
             stage.tab_to(Role::TabList, TABS_LABEL);
             stage.key(Key::Right);
             assert_eq!(stage.app.page, 1, "{name}");
-            assert_pixel(&stage, left_of(second, 3.0), p.surface_elevated, &format!("{name}: the mark follows"));
+            assert_pixel(&stage, left_of(second, 3.0), active, &format!("{name}: the mark follows"));
             assert_pixel(&stage, left_of(first, 3.0), p.canvas, &format!("{name}: and leaves the first tab"));
         }
     }
@@ -3066,7 +3069,8 @@ mod tests {
                 assert!(contrast_ratio(a, b) >= min, "{name}: {what} {:.2}", contrast_ratio(a, b));
             };
             // Tabs: the selected tab's words on its fill; the others' on the grounds.
-            reaches(p.text, p.surface_elevated, 4.5, "selected tab");
+            let active_tab = if p.is_light() { p.selected } else { p.surface_elevated };
+            reaches(p.text, active_tab, 4.5, "selected tab");
             for ground in [p.canvas, p.surface, p.rail, p.dialog] {
                 reaches(p.secondary_text, ground, 4.5, "tab at rest");
             }

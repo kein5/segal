@@ -30,13 +30,17 @@ const ROW_CONTROL_GAP: f32 = 4.;
 const ROW_END: f32 = ROW_INSET_X - crate::widgets::SWITCH_END_GAP;
 /// The space between the boxes of two rows. A press there still reaches the name.
 const ROW_GAP: f32 = 4.;
-/// How much of the selection's color the ground of the selected row has. In full it is too light for
-/// the groove of a switch that is off.
+/// How much of the selection's color the ground of the selected row has in dark themes. In full it
+/// is too light for the groove of a switch that is off.
 pub(crate) const SELECTED_GROUND: f32 = 0.65;
+/// Light themes keep a higher share of the soft selection tint so selected rows stay distinct on
+/// the rail while keeping switches and inactive marks above 3:1.
+pub(crate) const LIGHT_SELECTED_GROUND: f32 = 0.85;
 
 /// The ground of the selected row, over the color the list stands on.
 pub(crate) fn selected_ground(palette: &SegalPalette) -> Color {
-    palette.selected.alpha(SELECTED_GROUND)
+    let alpha = if palette.is_light() { LIGHT_SELECTED_GROUND } else { SELECTED_GROUND };
+    palette.selected.alpha(alpha)
 }
 
 fn row_height(scale: f32) -> f32 {
