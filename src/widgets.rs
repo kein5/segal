@@ -1111,14 +1111,17 @@ pub fn dialog_with<R>(
                         let pad = scoped.spacing * 2.5;
                         let title_h = theme.typography.title * 1.4;
                         let close_top = (pad + (title_h - outer.control_height_sm) * 0.5).max(theme.spacing.small);
+                        let close_theme = Theme { spacing: 0.0, ..ui.theme() };
                         let btn = ui.row().absolute().top(close_top).right(pad).children(|ui| {
-                            ui.button("")
-                                .small()
-                                .ghost()
-                                .icon(IconName::Close)
-                                .icon_only()
-                                .aria_label(close_label)
-                                .response()
+                            ui.with_theme(close_theme, |ui| {
+                                ui.button("")
+                                    .w(close_theme.control_height_sm)
+                                    .small()
+                                    .ghost()
+                                    .icon(IconName::Close)
+                                    .aria_label(close_label)
+                                    .response()
+                            })
                         });
                         tooltip(ui, theme, &btn, close_label).window_delay();
                         if btn.clicked() {
@@ -5444,7 +5447,16 @@ mod tests {
         let theme = SegalTheme::default().with_reduced_motion(true);
         let mut bench = Bench::new(theme, ConsentApp { theme, agreed: false, disabled: false, changes: 0 });
         let box_rect = rect_of(&bench.node(Role::CheckBox, CONSENT));
-        let label_rect = rect_of(&bench.node(Role::Label, CONSENT));
+        let label_rect = rect_of(
+            &bench
+                .ctx
+                .accessibility()
+                .nodes
+                .into_iter()
+                .find(|(_, n)| n.role() == Role::Label && n.value() == Some(CONSENT))
+                .expect("wrapped checkbox label")
+                .1,
+        );
         assert!(label_rect.x + label_rect.w <= 220.5, "wrapped label stays inside container: {label_rect:?}");
         assert!(
             label_rect.h > 2.0 * theme.typography.body,
